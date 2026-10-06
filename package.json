@@ -1,0 +1,21 @@
+{
+  "name": "baltic-nexus-app",
+  "private": true,
+  "packageManager": "pnpm@10.32.1",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "bootstrap": "pnpm --filter api build && pnpm --filter api db:deploy && pnpm --filter api db:seed",
+    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "build": "pnpm --filter \"./apps/*\" build",
+    "test": "pnpm --filter api test",
+    "seed": "pnpm --filter api build && pnpm --filter api db:seed",
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down",
+    "local:infra": "node scripts/local-infra.mjs"
+  },
+  "devDependencies": {
+    "embedded-postgres": "18.4.0-beta.17"
+  }
+}

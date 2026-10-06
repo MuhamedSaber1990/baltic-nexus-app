@@ -1,0 +1,11 @@
+packages:
+  - apps/*
+onlyBuiltDependencies:
+  - "@prisma/engines"
+  - prisma
+  - esbuild
+  - sharp
+  - "@parcel/watcher"
+  - unrs-resolver
+  - embedded-postgres
+  - "@embedded-postgres/linux-x64"

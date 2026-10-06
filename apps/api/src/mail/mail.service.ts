@@ -54,7 +54,8 @@ export class MailService implements OnModuleInit {
     const c = config();
     try {
       if (c.SMTP_HOST) {
-        const t = nodemailer.createTransport({ host: c.SMTP_HOST, port: c.SMTP_PORT, secure: false });
+        const t = nodemailer.createTransport({ host: c.SMTP_HOST, port: c.SMTP_PORT, secure: c.SMTP_SECURE,
+          ...(c.SMTP_USER ? { auth: { user: c.SMTP_USER, pass: c.SMTP_PASS } } : {}) });
         await t.sendMail({ from: c.MAIL_FROM, to: row.recipient, subject: row.subject, text: row.bodyText });
       } else {
         this.log.log(`[mail:log] to=${row.recipient} subject="${row.subject}"`);

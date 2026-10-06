@@ -61,8 +61,9 @@ export class OAuthService {
     if (!uiRes.ok) throw new BadRequestException('Sign-in failed reading the profile');
     const ui = (await uiRes.json()) as { sub: string; email?: string; email_verified?: boolean; name?: string };
     if (!ui.sub || !ui.email) throw new BadRequestException('The account has no email address');
-    // Google states email_verified. Microsoft work/school accounts are verified by the tenant (documented assumption).
-    const verified = p === 'google' ? ui.email_verified === true : true;
+    // Google always states email_verified. Microsoft includes it only for some account types; when absent,
+    // work/school accounts are treated as verified by their tenant (documented assumption).
+    const verified = typeof ui.email_verified === 'boolean' ? ui.email_verified : p === 'microsoft';
     const authProvider = p === 'google' ? 'GOOGLE' as const : 'MICROSOFT' as const;
     // Keyed by provider + subject; never merged with another provider's account on email alone.
     const user = await this.prisma.user.upsert({
@@ -70,6 +71,10 @@ export class OAuthService {
       create: { authProvider, providerSubject: ui.sub, email: ui.email, displayName: ui.name ?? ui.email, emailVerifiedAt: verified ? new Date() : null },
       update: { email: ui.email, ...(verified ? { emailVerifiedAt: new Date() } : {}) },
     });
+    // Bootstrap admins from configuration: only for verified emails, and only ever upgrades.
+    if (verified && user.platformRole !== 'ADMIN' && config().ADMIN_EMAILS.includes(ui.email.toLowerCase())) {
+      return { user: await this.prisma.user.update({ where: { id: user.id }, data: { platformRole: 'ADMIN' } }), returnTo: st.returnTo ?? '/' };
+    }
     return { user, returnTo: st.returnTo ?? '/' };
   }
 }

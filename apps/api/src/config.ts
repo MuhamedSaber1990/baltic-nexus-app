@@ -12,6 +12,10 @@ const schema = z.object({
   REDIS_URL: z.string().default('redis://localhost:6379'),
   SMTP_HOST: z.string().default(''),
   SMTP_PORT: z.coerce.number().default(1025),
+  // Authenticated SMTP for a real provider (e.g. Resend: smtp.resend.com, port 465, user "resend", password = API key).
+  SMTP_USER: z.string().default(''),
+  SMTP_PASS: z.string().default(''),
+  SMTP_SECURE: bool.default(false),
   MAIL_FROM: z.string().default('Baltic Nexus <no-reply@baltic-nexus.local>'),
   STORAGE_DRIVER: z.enum(['s3', 'local']).default('local'),
   S3_ENDPOINT: z.string().default(''),
@@ -27,6 +31,13 @@ const schema = z.object({
   SCHEDULER_ENABLED: bool.default(true),
   // Run jobs in-process instead of through Redis (tests only).
   JOBS_INLINE: bool.default(false),
+  // Run the background worker in this process. Turn off to run API-only replicas.
+  WORKER_ENABLED: bool.default(true),
+  // Verified emails that become platform admins when they sign in (comma-separated).
+  ADMIN_EMAILS: z.string().default('').transform((s) => s.split(',').map((x) => x.trim().toLowerCase()).filter(Boolean)),
+  // Number of reverse proxies in front of the API (Caddy = 1). Needed for correct client IPs in rate limits and logs.
+  TRUST_PROXY: z.coerce.number().int().min(0).default(1),
+  RATE_LIMIT_ENABLED: bool.default(true),
 });
 
 export type AppConfig = z.infer<typeof schema>;
@@ -38,8 +49,11 @@ export function config(): AppConfig {
     if (!parsed.success) {
       throw new Error('Invalid environment: ' + parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '));
     }
-    if (parsed.data.NODE_ENV === 'production' && parsed.data.DEMO_MODE) {
-      throw new Error('DEMO_MODE must not be enabled in production');
+    if (parsed.data.NODE_ENV === 'production') {
+      if (parsed.data.DEMO_MODE) throw new Error('DEMO_MODE must not be enabled in production');
+      if (parsed.data.SESSION_SECRET.length < 32 || /change-me|dev-only/.test(parsed.data.SESSION_SECRET)) {
+        throw new Error('Set SESSION_SECRET to a random string of at least 32 characters in production');
+      }
     }
     cached = parsed.data;
   }

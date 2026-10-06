@@ -32,6 +32,7 @@
     "node-ical": "^0.27.3",
     "nodemailer": "^10.0.15",
     "pg": "^8.23.1",
+    "prisma": "7.10.0",
     "reflect-metadata": "^0.2.2",
     "rss-parser": "^3.13.0",
     "rxjs": "^7.8.2",
@@ -47,7 +48,6 @@
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
     "concurrently": "^10.0.5",
-    "prisma": "7.10.0",
     "supertest": "^7.3.1",
     "typescript": "^7.0.2",
     "vitest": "^5.0.3"

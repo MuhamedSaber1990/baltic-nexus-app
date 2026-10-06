@@ -7,7 +7,7 @@ import { fromLocalInput } from '@/lib/format';
 export default function SubmitEvent() {
   const { data: meta } = useApi<{ audiences: string[]; topics: string[] }>('/events/meta');
   const [f, setF] = useState({ title: '', organizerName: '', city: 'Vilnius', start: '', end: '', venueName: '', canonicalUrl: '', format: 'IN_PERSON', priceType: 'FREE',
-    audienceTags: [] as string[], topicTags: [] as string[], summary: '', language: 'en', submitterEmail: '', permission: false });
+    audienceTags: [] as string[], topicTags: [] as string[], summary: '', language: 'en', submitterEmail: '', permission: false, website: '' });
   const [done, setDone] = useState(false);
   const [err, setErr] = useState<Error>();
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
@@ -18,7 +18,7 @@ export default function SubmitEvent() {
       await api('/events/submissions', { method: 'POST', json: {
         title: f.title, organizerName: f.organizerName, city: f.city, startsAt: f.start ? fromLocalInput(f.start) : undefined, endsAt: f.end ? fromLocalInput(f.end) : undefined,
         venueName: f.venueName || undefined, canonicalUrl: f.canonicalUrl, format: f.format, priceType: f.priceType, audienceTags: f.audienceTags, topicTags: f.topicTags,
-        summary: f.summary || undefined, language: f.language, submitterEmail: f.submitterEmail, permissionConfirmed: f.permission || undefined } });
+        summary: f.summary || undefined, language: f.language, submitterEmail: f.submitterEmail, permissionConfirmed: f.permission || undefined, website: f.website || undefined } });
       setDone(true);
     } catch (x) { setErr(x as Error); }
   }
@@ -44,7 +44,11 @@ export default function SubmitEvent() {
         <span className="formlabel">Who is it for</span>{meta && <Chips options={meta.audiences} value={f.audienceTags} onChange={(audienceTags) => setF({ ...f, audienceTags })} />}
         <span className="formlabel">Topics (up to 4)</span>{meta && <Chips options={meta.topics} value={f.topicTags} onChange={(topicTags) => setF({ ...f, topicTags: topicTags.slice(0, 4) })} />}
         <Field label="Short description"><textarea className="field" maxLength={600} value={f.summary} onChange={set('summary')} /></Field>
+        <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, overflow: 'hidden' }}>
+          <label>Leave this empty<input tabIndex={-1} autoComplete="off" value={f.website} onChange={(e) => setF({ ...f, website: e.target.value })} /></label>
+        </div>
         <label className="check" style={{ marginTop: 14 }}><input type="checkbox" checked={f.permission} onChange={(e) => setF({ ...f, permission: e.target.checked })} /><span>I organize this event or have permission to submit it.</span></label>
+        <p className="small muted">We use your email only to ask about this submission. See the <a href="/privacy">privacy notice</a>.</p>
         <ErrorBox error={err} />
         <div className="btnrow"><button className="btn" type="submit">Submit for review</button></div>
       </form>

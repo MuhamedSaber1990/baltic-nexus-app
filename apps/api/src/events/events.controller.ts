@@ -21,6 +21,8 @@ const submission = z.object({
   audienceTags: z.array(z.string()).max(6).default([]), topicTags: z.array(z.string()).max(4).default([]),
   summary: z.string().max(600).optional(), language: z.enum(['en', 'lt', 'lv', 'et']).default('en'),
   submitterEmail: z.email(), permissionConfirmed: z.literal(true),
+  // Spam trap: hidden from people, filled in by bots.
+  website: z.string().max(200).optional(),
 });
 
 const report = z.object({ reason: z.enum(['WRONG_DETAILS', 'CHANGED', 'CANCELLED', 'DUPLICATE', 'OTHER']), message: z.string().max(1000).optional(), email: z.email().optional() });
@@ -111,6 +113,7 @@ export class EventsController {
   @Post('submissions')
   @Limit.submission()
   async submit(@Body(new ZodPipe(submission)) b: z.infer<typeof submission>, @Req() req: AuthedRequest) {
+    if (b.website) return { id: 'received', status: 'PENDING_REVIEW' }; // looks normal to the bot, stores nothing
     if (b.endsAt && b.endsAt <= b.startsAt) throw new ForbiddenException('End must be after start');
     const src = await this.prisma.eventSource.findFirst({ where: { type: 'ORGANIZER_SUBMISSION' } });
     const e = await this.prisma.event.create({ data: {

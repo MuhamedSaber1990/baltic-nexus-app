@@ -164,6 +164,18 @@ describe('Events Hub ingestion', () => {
   });
 });
 
+describe('Spam trap', () => {
+  it('answers a bot that fills the hidden field normally but stores nothing', async () => {
+    const before = await prisma.event.count();
+    const r = await request(app.getHttpServer()).post('/api/events/submissions').set('X-Forwarded-For', '203.0.113.9')
+      .send({ title: `Bot ${RUN}`, organizerName: 'Bot', city: 'Vilnius', startsAt: new Date(Date.now() + 86_400_000).toISOString(), canonicalUrl: 'https://example.com/b',
+        format: 'IN_PERSON', priceType: 'FREE', submitterEmail: 'bot@example.com', permissionConfirmed: true, website: 'http://spam.example' });
+    expect(r.status).toBe(201);
+    expect(r.body.status).toBe('PENDING_REVIEW');
+    expect(await prisma.event.count()).toBe(before);
+  });
+});
+
 describe('Rate limits', () => {
   it('rejects the sixth event submission from one address within an hour', async () => {
     const http = request(app.getHttpServer());

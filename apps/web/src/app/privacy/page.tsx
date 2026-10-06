@@ -1,0 +1,75 @@
+import Link from 'next/link';
+import { site } from '@/lib/site';
+
+export const metadata = { title: 'Privacy notice · Baltic Nexus' };
+
+export default function Privacy() {
+  const mail = <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>;
+  return (
+    <article className="prose">
+      <div className="eyebrow">Last updated {site.updated}</div>
+      <h1>Privacy notice</h1>
+      <p>This notice explains what personal data Baltic Nexus processes, why, for how long, and what rights you have. Baltic Nexus is a pilot service run by {site.controller}, who is responsible for your data (the controller). Contact: {mail}.</p>
+
+      <h2>What we collect</h2>
+      <table>
+        <thead><tr><th>When</th><th>Data</th></tr></thead>
+        <tbody>
+          <tr><td>You sign in</td><td>Your name and email address from Google or Microsoft, an account identifier from that provider, and the date you joined. We never receive your password.</td></tr>
+          <tr><td>You browse or use the service</td><td>Your IP address and the pages and actions you request, in short-lived server logs used for security and abuse protection.</td></tr>
+          <tr><td>You save interests or events</td><td>The cities, topics and events you choose, and whether you want the weekly digest.</td></tr>
+          <tr><td>You submit or report an event</td><td>The event details you give, your email address, and any message you add.</td></tr>
+          <tr><td>You list a startup</td><td>Company details, contact email and phone, fundraising information and an optional pitch deck. These are shown to an investor only after you accept their request and choose to share them.</td></tr>
+          <tr><td>You join an investor firm</td><td>Your name, your firm, and the introduction requests you send.</td></tr>
+          <tr><td>A host organization plans a visit</td><td>For guests: name, organization, role, business email, country, an optional public profile link and an optional phone number (visible to coordinators only). For partner contacts: name, role, business email and optional phone. Agenda, documents and feedback given through visit links.</td></tr>
+          <tr><td>We invite a company to claim a profile</td><td>Basic business information from a public source (company name, country, website, public description, source link) and the business email we write to. No founder contact details from third parties.</td></tr>
+        </tbody>
+      </table>
+      <p>Events published from public calendars contain information organizers made public, such as event titles, venues and organizer names. Each listing links to its source.</p>
+
+      <h2>Why we use it, and on what legal basis</h2>
+      <ul>
+        <li><b>To provide the service you asked for</b> (your account, startup profile, introductions, saved events): performance of a contract, GDPR Article 6(1)(b).</li>
+        <li><b>To send the weekly digest</b>: your consent, Article 6(1)(a). Turn it off any time in “For you”.</li>
+        <li><b>To plan visits</b> with guests and partners: the legitimate interest of the host organization and of Baltic Nexus in organizing the visit, Article 6(1)(f).</li>
+        <li><b>To list public events and invite companies</b> to claim a profile: our legitimate interest in helping the ecosystem find events and investors, Article 6(1)(f). You can object at any time.</li>
+        <li><b>To keep the service secure</b> (logs, rate limits, audit history): our legitimate interest in preventing abuse, Article 6(1)(f).</li>
+      </ul>
+
+      <h2>Who else processes it</h2>
+      <p>We use these providers to run the service. They process data only on our instructions.</p>
+      <table>
+        <thead><tr><th>Provider</th><th>Purpose</th><th>Location</th></tr></thead>
+        <tbody>
+          <tr><td>Oracle Cloud</td><td>Servers, database and file storage</td><td>Frankfurt, Germany (EU)</td></tr>
+          <tr><td>Vercel</td><td>Hosting the website pages</td><td>Global network; USA-based company</td></tr>
+          <tr><td>Resend</td><td>Sending notification emails</td><td>USA</td></tr>
+          <tr><td>Google, Microsoft</td><td>Sign-in, when you choose them</td><td>Under their own privacy policies</td></tr>
+          <tr><td>Cloudflare</td><td>Domain name system (DNS) only</td><td>Global</td></tr>
+        </tbody>
+      </table>
+      <p>Transfers to the USA rely on the EU–US Data Privacy Framework or the European Commission’s standard contractual clauses. We do not sell personal data and do not use advertising or tracking services.</p>
+      <p>Within the service, information is shared only as described above: investors see a startup’s identity only after it accepts; partners see only their own meetings; guests see their programme.</p>
+
+      <h2>How long we keep it</h2>
+      <ul>
+        <li>Sign-in sessions: 14 days.</li>
+        <li>Your account: until you delete it. Deleting it anonymizes your account at once and ends all sessions.</li>
+        <li>Visit records: anonymized 24 months after the visit is closed.</li>
+        <li>Unanswered company invitations: removed 90 days after the invitation. If a company asks not to be contacted, we keep only its name to respect that request.</li>
+        <li>Server logs: rotated automatically and kept only for a short time.</li>
+        <li>Backups: 14 days, then deleted.</li>
+      </ul>
+
+      <h2>Your rights</h2>
+      <p>You can ask to access, correct, delete or receive a copy of your data, restrict its use, or object to it. Signed-in users can <Link href="/account">download their data and delete their account</Link> directly. For anything else, write to {mail}; we reply within one month.</p>
+      <p>You can also complain to the State Data Protection Inspectorate of Lithuania (Valstybinė duomenų apsaugos inspekcija), <a href="https://vdai.lrv.lt/en/" target="_blank" rel="noopener noreferrer">vdai.lrv.lt</a>, or to the authority in your own country.</p>
+
+      <h2>Cookies</h2>
+      <p>We use one cookie, <code>bn_session</code>, to keep you signed in. It is essential for the service and needs no consent. We use no analytics, advertising or tracking cookies.</p>
+
+      <h2>Changes</h2>
+      <p>If this notice changes in a way that matters, we will say so on this page and, for signed-in users, by email.</p>
+    </article>
+  );
+}

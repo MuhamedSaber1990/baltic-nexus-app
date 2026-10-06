@@ -6,11 +6,13 @@ import { InviteLinkController, StartupInvitationsController } from './invitation
 import { VisitAccess } from './visits.access.js';
 import { VisitsService } from './visits.service.js';
 import { VisitJobs } from './visits.jobs.js';
+import { HostInvites, HostsController } from './hosts.controller.js';
 import { QueueService } from '../queue/queue.service.js';
 
 @Module({
-  controllers: [VisitsController, PartnersController, LinksController, StartupInvitationsController, InviteLinkController],
-  providers: [VisitAccess, VisitsService, VisitJobs],
+  controllers: [VisitsController, PartnersController, LinksController, StartupInvitationsController, InviteLinkController, HostsController],
+  providers: [VisitAccess, VisitsService, VisitJobs, HostInvites],
+  exports: [HostInvites],
 })
 export class VisitsModule implements OnApplicationBootstrap {
   constructor(private readonly queue: QueueService) {}

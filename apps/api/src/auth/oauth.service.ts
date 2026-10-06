@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { PrismaService } from '../prisma.service.js';
 import { hashToken, newToken } from '../common/tokens.js';
 import { config } from '../config.js';
+import { HostInvites } from '../visits/hosts.controller.js';
 
 export type Provider = 'google' | 'microsoft';
 
@@ -28,7 +29,7 @@ export function providerEnabled(p: Provider) { const i = info(p); return !!(i.cl
 /** Authorization-code flow with PKCE and a one-time hashed state. */
 @Injectable()
 export class OAuthService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly hostInvites: HostInvites) {}
 
   redirectUri(p: Provider) { return `${config().WEB_ORIGIN}/api/auth/${p}/callback`; }
 
@@ -71,6 +72,8 @@ export class OAuthService {
       create: { authProvider, providerSubject: ui.sub, email: ui.email, displayName: ui.name ?? ui.email, emailVerifiedAt: verified ? new Date() : null },
       update: { email: ui.email, ...(verified ? { emailVerifiedAt: new Date() } : {}) },
     });
+    // Coordinator invitations for this verified email become memberships now.
+    if (verified) await this.hostInvites.attach(user.id, ui.email);
     // Bootstrap admins from configuration: only for verified emails, and only ever upgrades.
     if (verified && user.platformRole !== 'ADMIN' && config().ADMIN_EMAILS.includes(ui.email.toLowerCase())) {
       return { user: await this.prisma.user.update({ where: { id: user.id }, data: { platformRole: 'ADMIN' } }), returnTo: st.returnTo ?? '/' };

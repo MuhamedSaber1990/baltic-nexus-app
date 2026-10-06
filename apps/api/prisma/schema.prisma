@@ -620,6 +620,7 @@ model HostOrganization {
   createdAt DateTime @default(now())
 
   memberships HostMembership[]
+  invites     HostInvite[]
   partners    PartnerOrganization[]
   visits      Visit[]
 }
@@ -627,6 +628,21 @@ model HostOrganization {
 enum HostRole {
   COORDINATOR
   HOST_ADMIN
+}
+
+/** Coordinator invited by email before they have an account; attached on their first verified sign-in. */
+model HostInvite {
+  id                 String           @id @default(uuid())
+  hostOrganizationId String
+  host               HostOrganization @relation(fields: [hostOrganizationId], references: [id], onDelete: Cascade)
+  email              String
+  role               HostRole         @default(COORDINATOR)
+  invitedByUserId    String
+  createdAt          DateTime         @default(now())
+  acceptedAt         DateTime?
+
+  @@unique([hostOrganizationId, email])
+  @@index([email])
 }
 
 model HostMembership {

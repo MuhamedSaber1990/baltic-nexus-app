@@ -33,6 +33,7 @@ export function Shell({ children }: { children: ReactNode }) {
       { href: '/visits', label: 'Visits', icon: '▣' },
       { href: '/visits/new', label: 'New visit', icon: '＋' },
       { href: '/visits/partners', label: 'Partner directory', icon: '☰' },
+      { href: '/visits/team', label: 'Coordinators', icon: '◉', show: !!(ws?.admin || ws?.hosts.some((h) => h.role === 'HOST_ADMIN')) },
     ],
     deals: [
       { href: '/deals', label: 'Discover', icon: '⌕' },
@@ -46,6 +47,7 @@ export function Shell({ children }: { children: ReactNode }) {
       { href: '/admin/events/duplicates', label: 'Duplicates', icon: '⧉' },
       { href: '/admin/events/sources', label: 'Sources', icon: '⚙' },
       { href: '/admin/prospects', label: 'Prospects', icon: '☰' },
+      { href: '/visits/team', label: 'Host coordinators', icon: '◉' },
       { href: '/admin/mail', label: 'Email outbox', icon: '✉' },
     ],
   };

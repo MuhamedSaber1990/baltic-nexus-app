@@ -199,3 +199,28 @@ describe('Account data rights', () => {
     expect(await prisma.session.count({ where: { userId: owner.user.id } })).toBe(0);
   });
 });
+
+describe('Coordinator management', () => {
+  it('adds existing users at once, invites unknown emails, and limits who can manage', async () => {
+    const admin = await persona(app, prisma, 'host-admin', { platformRole: 'ADMIN' });
+    const host = (await admin.agent.post('/api/hosts').send({ name: `Host ${RUN}` }).expect(201)).body;
+    // An existing, verified, non-demo user is added immediately.
+    const existing = await prisma.user.create({ data: { authProvider: 'GOOGLE', providerSubject: `g-${RUN}`, email: `coord-${RUN}@example.com`, displayName: 'Coord', emailVerifiedAt: new Date() } });
+    expect((await admin.agent.post(`/api/hosts/${host.id}/members`).send({ email: `COORD-${RUN}@example.com` }).expect(201)).body).toEqual({ added: true, invited: false });
+    // An unknown email becomes an invitation, applied at first verified sign-in.
+    expect((await admin.agent.post(`/api/hosts/${host.id}/members`).send({ email: `new-${RUN}@example.com`, role: 'HOST_ADMIN' }).expect(201)).body).toEqual({ added: false, invited: true });
+    const { HostInvites } = await import('../dist/visits/hosts.controller.js');
+    const later = await prisma.user.create({ data: { authProvider: 'MICROSOFT', providerSubject: `m-${RUN}`, email: `new-${RUN}@example.com`, displayName: 'Later', emailVerifiedAt: new Date() } });
+    expect(await app.get(HostInvites).attach(later.id, later.email)).toBe(1);
+    const view = (await admin.agent.get('/api/hosts/manage').expect(200)).body.find((h: any) => h.id === host.id);
+    expect(view.members.map((m: any) => m.email).sort()).toEqual([`coord-${RUN}@example.com`, `new-${RUN}@example.com`]);
+    expect(view.invites).toHaveLength(0);
+    // Ordinary users cannot manage coordinators.
+    const outsider = await persona(app, prisma, 'host-outsider');
+    await outsider.agent.post(`/api/hosts/${host.id}/members`).send({ email: 'x@example.com' }).expect(403);
+    // Removing a coordinator takes away access to the host's visits.
+    const coordMember = view.members.find((m: any) => m.email === existing.email);
+    await admin.agent.post(`/api/hosts/${host.id}/members/${coordMember.id}/remove`).expect(201);
+    expect(await prisma.hostMembership.count({ where: { userId: existing.id, status: 'ACTIVE' } })).toBe(0);
+  });
+});

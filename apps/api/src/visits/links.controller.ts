@@ -6,6 +6,7 @@ import { ZodPipe } from '../common/zod.pipe.js';
 import { VisitAccess } from './visits.access.js';
 import { VisitsService } from './visits.service.js';
 import { formatInTimeZone } from 'date-fns-tz';
+import { Limit } from '../common/rate-limit.js';
 
 const propose = z.object({ startsAt: z.coerce.date(), endsAt: z.coerce.date(), message: z.string().max(600).optional() });
 const fb = z.object({ agendaItemId: z.string().nullable().optional(), rating: z.number().int().min(1).max(5).optional(), comments: z.string().max(2000).optional(),
@@ -14,6 +15,7 @@ const hm = (d: Date) => formatInTimeZone(d, 'Europe/Vilnius', 'EEE d MMM HH:mm')
 
 /** Partner and guest access by personal link. No account; the token is the only credential, so every action re-checks its scope. */
 @Controller('link/:token')
+@Limit.tokenLink()
 export class LinksController {
   constructor(private readonly prisma: PrismaService, private readonly access: VisitAccess, private readonly visits: VisitsService) {}
 

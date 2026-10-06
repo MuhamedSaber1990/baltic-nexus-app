@@ -1,10 +1,11 @@
-import { Body, Controller, Delete, ForbiddenException, Get, HttpException, NotFoundException, Param, Post, Put, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, ForbiddenException, Get, NotFoundException, Param, Post, Put, Query, Req, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { PrismaService } from '../prisma.service.js';
 import { ZodPipe } from '../common/zod.pipe.js';
 import { CurrentUser, RequireUser, type AuthUser, type AuthedRequest } from '../common/auth.js';
 import { AUDIENCES, HUB_CITIES, TOPICS } from './taxonomy.js';
+import { Limit } from '../common/rate-limit.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
 const listQuery = z.object({
@@ -23,14 +24,6 @@ const submission = z.object({
 });
 
 const report = z.object({ reason: z.enum(['WRONG_DETAILS', 'CHANGED', 'CANCELLED', 'DUPLICATE', 'OTHER']), message: z.string().max(1000).optional(), email: z.email().optional() });
-
-/** Small in-memory rate limit for public forms (X-04). */
-const hits = new Map<string, number[]>();
-function limit(key: string, max: number, windowMs: number) {
-  const now = Date.now(); const arr = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
-  if (arr.length >= max) throw new HttpException('Too many submissions. Please try again later.', 429);
-  arr.push(now); hits.set(key, arr);
-}
 
 export function publicEvent(e: any, savedIds?: Set<string>) {
   return {
@@ -106,8 +99,8 @@ export class EventsController {
   }
 
   @Post(':id/report')
+  @Limit.report()
   async report(@Param('id') id: string, @Body(new ZodPipe(report)) b: z.infer<typeof report>, @Req() req: AuthedRequest) {
-    limit(`report:${req.ip}`, 10, 3600_000);
     const e = await this.prisma.event.findUnique({ where: { id } });
     if (!e) throw new NotFoundException();
     await this.prisma.eventReport.create({ data: { eventId: id, reason: b.reason, message: b.message, reporterEmail: b.email, reporterUserId: req.user?.id } });
@@ -116,8 +109,8 @@ export class EventsController {
 
   /** Organizer submission: always waits for admin approval. Facebook or LinkedIn event links are stored as links only. */
   @Post('submissions')
+  @Limit.submission()
   async submit(@Body(new ZodPipe(submission)) b: z.infer<typeof submission>, @Req() req: AuthedRequest) {
-    limit(`submit:${req.ip}`, 5, 3600_000);
     if (b.endsAt && b.endsAt <= b.startsAt) throw new ForbiddenException('End must be after start');
     const src = await this.prisma.eventSource.findFirst({ where: { type: 'ORGANIZER_SUBMISSION' } });
     const e = await this.prisma.event.create({ data: {

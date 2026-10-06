@@ -5,6 +5,7 @@ import { ZodPipe } from '../common/zod.pipe.js';
 import { CurrentUser, RequireUser, type AuthUser } from '../common/auth.js';
 import { hashToken } from '../common/tokens.js';
 import { VisitsService } from './visits.service.js';
+import { Limit } from '../common/rate-limit.js';
 
 const decision = new ZodPipe(z.enum(['accept', 'decline']));
 
@@ -37,6 +38,7 @@ export class StartupInvitationsController {
 
 /** Off-platform startups answer through their personal invitation link. */
 @Controller('invite/:token')
+@Limit.tokenLink()
 export class InviteLinkController {
   constructor(private readonly prisma: PrismaService, private readonly visits: VisitsService) {}
 

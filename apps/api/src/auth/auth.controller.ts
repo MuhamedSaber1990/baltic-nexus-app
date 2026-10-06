@@ -7,6 +7,7 @@ import { SESSION_COOKIE, SessionService } from './session.service.js';
 import { CurrentUser, type AuthUser, type AuthedRequest } from '../common/auth.js';
 import { ZodPipe } from '../common/zod.pipe.js';
 import { config } from '../config.js';
+import { Limit } from '../common/rate-limit.js';
 
 const providerSchema = z.enum(['google', 'microsoft']);
 
@@ -21,11 +22,13 @@ export class AuthController {
   }
 
   @Get(':provider/start')
+  @Limit.signIn()
   async start(@Param('provider', new ZodPipe(providerSchema)) p: Provider, @Query('returnTo') returnTo: string | undefined, @Res() res: Response) {
     res.redirect(await this.oauth.start(p, returnTo));
   }
 
   @Get(':provider/callback')
+  @Limit.signIn()
   async callback(@Param('provider', new ZodPipe(providerSchema)) p: Provider, @Query('code') code: string, @Query('state') state: string, @Res() res: Response) {
     if (!code || !state) return res.redirect('/login?error=cancelled');
     try {
@@ -46,6 +49,7 @@ export class AuthController {
   }
 
   @Post('demo')
+  @Limit.signIn()
   async demo(@Body(new ZodPipe(z.object({ persona: z.string() }))) body: { persona: string }, @Res({ passthrough: true }) res: Response) {
     if (!config().DEMO_MODE) throw new ForbiddenException('Demo sign-in is disabled');
     const user = await this.prisma.user.findUnique({ where: { authProvider_providerSubject: { authProvider: 'DEMO', providerSubject: body.persona } } });

@@ -11,6 +11,7 @@ import { config } from '../config.js';
 import { anonymousCard } from './present.js';
 import { DAILY_LIMIT, DealflowService } from './dealflow.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { Limit } from '../common/rate-limit.js';
 
 const COUNTRY = z.enum(['EE', 'LV', 'LT', 'FI', 'SE', 'NO', 'DK', 'PL', 'DE', 'GB', 'US', 'OTHER']);
 const SECTOR = z.enum(['AI_DATA', 'SOFTWARE_SAAS', 'FINTECH', 'HEALTH_LIFE_SCIENCES', 'CLIMATE_ENERGY', 'MANUFACTURING_HARDWARE', 'MOBILITY_LOGISTICS', 'CONSUMER_RETAIL', 'FOOD_AGRICULTURE', 'CYBERSECURITY', 'OTHER']);
@@ -52,6 +53,7 @@ export class DiscoveryController {
   }
 
   @Post(':id/request')
+  @Limit.introRequest()
   @UseGuards(RequireUser)
   async request(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(new ZodPipe(z.object({ note: z.string().max(600).optional() }))) b: { note?: string }) {
     const r = await this.deals.createRequest(u, id, b.note);
@@ -241,6 +243,7 @@ export class AdminDealflowController {
 
 /** A company claims or declines a private pre-profile through its invitation link. */
 @Controller('claim/:token')
+@Limit.tokenLink()
 export class ClaimController {
   constructor(private readonly prisma: PrismaService, private readonly audit: AuditService, private readonly mail: MailService) {}
 

@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { api } from '@/lib/api';
 import { useSession } from './providers';
+import { Footer } from './footer';
 
 type Item = { href: string; label: string; icon: string; show?: boolean };
 
@@ -12,7 +13,9 @@ export function Shell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { me, refresh } = useSession();
   const ws = me?.workspaces;
+  // Link views and sign-in show no workspace tabs; public information pages show tabs but no sidebar.
   const bare = path.startsWith('/l/') || path.startsWith('/invite/') || path === '/login';
+  const pageOnly = bare || ['/', '/about', '/privacy', '/terms', '/account'].includes(path);
 
   const area = path.startsWith('/visits') ? 'visits' : path.startsWith('/deals') ? 'deals' : path.startsWith('/admin') ? 'admin' : 'events';
   const tabs = [
@@ -60,24 +63,24 @@ export function Shell({ children }: { children: ReactNode }) {
     <>
       <header className="topbar">
         <Link href="/events" className="brand"><span className="brandmark">bn</span><span>Baltic Nexus</span></Link>
-        {!bare && <nav className="tabs" aria-label="Workspace">{tabs.map((t) => <Link key={t.key} href={t.href} className={`tab ${area === t.key ? 'active' : ''}`}>{t.label}</Link>)}</nav>}
+        {!bare && <nav className="tabs" aria-label="Workspace">{tabs.map((t) => <Link key={t.key} href={t.href} className={`tab ${area === t.key && !pageOnly ? 'active' : ''}`}>{t.label}</Link>)}</nav>}
         <div className="userbox">
           {me?.user ? (
             <>
-              <span className="who">{me.user.displayName}</span>
+              <Link className="who" href="/account" style={{ color: 'inherit', textDecoration: 'none' }}>{me.user.displayName}</Link>
               <span className="avatar" title={me.user.email}>{me.user.displayName.slice(0, 1)}</span>
               <button className="textbtn" onClick={logout}>Sign out</button>
             </>
           ) : me ? <Link className="btn small" href={`/login?returnTo=${encodeURIComponent(path)}`}>Sign in</Link> : null}
         </div>
       </header>
-      {bare ? <main className="content" style={{ margin: '0 auto' }}>{children}</main> : (
+      {pageOnly ? <main className="content" style={{ margin: '0 auto' }}>{children}<Footer /></main> : (
         <div className="layout">
           <aside className="side">
             <div className="label">{area === 'deals' ? 'Deal flow' : area[0]!.toUpperCase() + area.slice(1)}</div>
             {items.map((i) => <Link key={i.href} href={i.href} className={`navitem ${active(i.href) || path === i.href ? 'active' : ''}`}><span>{i.icon}</span>{i.label}</Link>)}
           </aside>
-          <main className="content">{children}</main>
+          <main className="content">{children}<Footer /></main>
         </div>
       )}
     </>

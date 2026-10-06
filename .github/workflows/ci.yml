@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: bn
+          POSTGRES_PASSWORD: bn
+          POSTGRES_DB: baltic_nexus_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U bn -d baltic_nexus_test"
+          --health-interval 5s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql://bn:bn@localhost:5432/baltic_nexus_test
+      DATABASE_URL: postgresql://bn:bn@localhost:5432/baltic_nexus_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile --filter api
+      # The test script builds first; the type check covers the tests, which import the build output.
+      - run: pnpm --filter api test
+      - run: pnpm --filter api typecheck
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile --filter web
+      - run: pnpm --filter web exec tsc --noEmit
+      - run: pnpm --filter web lint
+      - run: pnpm --filter web build
+        env:
+          NEXT_PUBLIC_API_URL: https://api.example.com

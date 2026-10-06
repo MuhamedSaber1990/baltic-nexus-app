@@ -1,0 +1,15 @@
+# HTTPS for the API with automatic Let's Encrypt certificates.
+# The API's DNS record must point straight at this server (Cloudflare: "DNS only", grey cloud),
+# so certificates can be issued and the API sees real client addresses.
+{
+	email {$ACME_EMAIL}
+}
+
+{$API_DOMAIN} {
+	encode zstd gzip
+	request_body {
+		max_size 30MB
+	}
+	header -Server
+	reverse_proxy api:4000
+}

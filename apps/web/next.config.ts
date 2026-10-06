@@ -1,11 +1,24 @@
 import type { NextConfig } from 'next';
 
-const api = process.env.API_INTERNAL_URL ?? 'http://localhost:4000';
+// Development: the browser calls /api on this origin and Next.js proxies it to the local API.
+// Production: NEXT_PUBLIC_API_URL is set and the browser calls the API directly, so no proxy is configured.
+const publicApi = process.env.NEXT_PUBLIC_API_URL;
+const devApi = process.env.API_INTERNAL_URL ?? 'http://localhost:4000';
+
+const securityHeaders = [
+  { key: 'X-Frame-Options', value: 'DENY' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=()' },
+  { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
+];
 
 const nextConfig: NextConfig = {
-  // The browser only talks to this origin; /api is proxied to the NestJS API so session cookies stay first-party.
   async rewrites() {
-    return [{ source: '/api/:path*', destination: `${api}/api/:path*` }];
+    return publicApi ? [] : [{ source: '/api/:path*', destination: `${devApi}/api/:path*` }];
+  },
+  async headers() {
+    return [{ source: '/:path*', headers: securityHeaders }];
   },
   poweredByHeader: false,
   agentRules: false,

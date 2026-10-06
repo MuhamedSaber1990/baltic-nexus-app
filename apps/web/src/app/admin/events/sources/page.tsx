@@ -21,6 +21,11 @@ function Sources() {
       await api(`/admin/events/sources/${s.id}/status`, { method: 'POST', json: { status: to, termsChecked } }); reload();
     } catch (e) { toast((e as Error).message, 'error'); }
   }
+  async function withdraw(s: Src) {
+    if (!confirm(`Withdraw "${s.name}"? Fetching stops, events only this source listed are unpublished, and its links are removed from merged events.`)) return;
+    try { const r = await api<{ unpublished: number; unlinked: number }>(`/admin/events/sources/${s.id}/withdraw`, { method: 'POST' }); toast(`Withdrawn: ${r.unpublished} events unpublished, ${r.unlinked} merged events unlinked.`); reload(); }
+    catch (e) { toast((e as Error).message, 'error'); }
+  }
   async function fetchNow(s: Src) {
     setBusy(s.id);
     try { const r = await api<{ counts: Record<string, number> }>(`/admin/events/sources/${s.id}/fetch`, { method: 'POST' }); toast(`Fetched: ${Object.entries(r.counts).filter(([, v]) => v).map(([k, v]) => `${v} ${k}`).join(', ') || 'nothing new'}`); reload(); }
@@ -40,12 +45,13 @@ function Sources() {
             <td>{label(s.type)}</td>
             <td><Status value={s.status} /></td>
             <td className="small">{s.lastFetchedAt ? fmtDateTime(s.lastFetchedAt) : 'Never'}<div className="muted">{s.lastFetchStatus}</div></td>
-            <td className="small">{s.termsCheckedAt ? `Checked ${fmtDateTime(s.termsCheckedAt)}` : 'Not checked'}<div className="muted">{s.termsNote}</div></td>
+            <td className="small">{s.termsCheckedAt ? `Checked ${fmtDateTime(s.termsCheckedAt)}` : 'Not checked'}{s.termsNote?.toLowerCase().includes('permission assumed') && <div><span className="badge warn">Permission assumed</span></div>}<div className="muted">{s.termsNote}</div></td>
             <td><div className="stack" style={{ gap: 6 }}>
               {s.status !== 'APPROVED' && s.status !== 'REJECTED' && <button className="textbtn" onClick={() => status(s, 'APPROVED')}>Approve</button>}
               {s.status === 'APPROVED' && <button className="textbtn" onClick={() => status(s, 'PAUSED')}>Pause</button>}
               {s.status === 'CANDIDATE' && <button className="textbtn danger" onClick={() => status(s, 'REJECTED')}>Reject</button>}
               {s.status === 'APPROVED' && s.url && <button className="textbtn" disabled={busy === s.id} onClick={() => fetchNow(s)}>{busy === s.id ? 'Fetching…' : 'Fetch now'}</button>}
+              {s.status !== 'REJECTED' && s.type !== 'ORGANIZER_SUBMISSION' && <button className="textbtn danger" onClick={() => withdraw(s)}>Withdraw</button>}
             </div></td>
           </tr>))}
       </tbody></table></div>

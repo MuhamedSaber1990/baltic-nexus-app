@@ -48,6 +48,15 @@ export class MailService implements OnModuleInit {
     return row;
   }
 
+  /** Best-effort alert to the configured admins, at most once per key per day. */
+  async alertAdmins(key: string, subject: string, text: string) {
+    const day = new Date().toISOString().slice(0, 10);
+    for (const to of config().ADMIN_EMAILS) {
+      await this.send({ key: `ops:${key}:${day}:${to}`, type: 'ops.alert', to, subject: `[Baltic Nexus] ${subject}`, text });
+    }
+    this.log.error(`ALERT ${subject}: ${text.split('\n')[0]}`);
+  }
+
   async deliver(id: string) {
     const row = await this.prisma.emailNotification.findUnique({ where: { id } });
     if (!row || row.status === 'SENT') return;
@@ -62,7 +71,12 @@ export class MailService implements OnModuleInit {
       }
       await this.prisma.emailNotification.update({ where: { id }, data: { status: 'SENT', sentAt: new Date(), attempts: { increment: 1 } } });
     } catch (e) {
-      await this.prisma.emailNotification.update({ where: { id }, data: { status: 'FAILED', attempts: { increment: 1 }, lastError: String(e).slice(0, 500) } });
+      const failed = await this.prisma.emailNotification.update({ where: { id }, data: { status: 'FAILED', attempts: { increment: 1 }, lastError: String(e).slice(0, 500) } });
+      // After the last retry, tell the admins (unless the failing email is itself an alert).
+      if (failed.attempts >= 5 && failed.type !== 'ops.alert') {
+        await this.alertAdmins(`mail-failed-${failed.type}`, 'An email could not be delivered',
+          `Type: ${failed.type}\nRecipient: ${failed.recipient}\nError: ${failed.lastError}\n\nCheck the SMTP settings and Admin > Email outbox.`);
+      }
       throw e;
     }
   }

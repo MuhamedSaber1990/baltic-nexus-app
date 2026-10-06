@@ -51,6 +51,9 @@ export class EventsAdminController {
     return updated;
   }
 
+  @Post('sources/:id/withdraw')
+  withdraw(@Param('id') id: string, @CurrentUser() u: AuthUser) { return this.ingestion.withdrawSource(id, `user:${u.id}`); }
+
   @Post('sources/:id/fetch')
   async fetchNow(@Param('id') id: string) {
     const r = await this.ingestion.fetchSource(id);

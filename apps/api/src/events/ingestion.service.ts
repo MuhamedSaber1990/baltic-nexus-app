@@ -4,6 +4,7 @@ import { formatInTimeZone } from 'date-fns-tz';
 import { PrismaService } from '../prisma.service.js';
 import { QueueService } from '../queue/queue.service.js';
 import { AuditService } from '../common/audit.service.js';
+import { MailService } from '../mail/mail.service.js';
 import { ADAPTERS } from './adapters/index.js';
 import { evaluate, type NormalizedEvent } from './rules.js';
 import { decide, score, titleSimilarity } from './dedup.js';
@@ -16,7 +17,7 @@ const SYSTEM = 'system:ingestion';
 @Injectable()
 export class IngestionService implements OnModuleInit {
   private readonly log = new Logger('Ingestion');
-  constructor(private readonly prisma: PrismaService, private readonly queue: QueueService, private readonly audit: AuditService) {}
+  constructor(private readonly prisma: PrismaService, private readonly queue: QueueService, private readonly audit: AuditService, private readonly mail: MailService) {}
 
   onModuleInit() {
     this.queue.register('events.fetch', (d: { sourceId: string }) => this.fetchSource(d.sourceId));
@@ -44,6 +45,7 @@ export class IngestionService implements OnModuleInit {
       items = await adapter(src);
     } catch (e) {
       await this.prisma.eventSource.update({ where: { id: src.id }, data: { lastFetchedAt: new Date(), lastFetchStatus: `ERROR: ${String(e).slice(0, 200)}` } });
+      await this.mail.alertAdmins(`source-${src.id}`, `Event source failed: ${src.name}`, `${String(e).slice(0, 500)}\n\nThe source keeps its existing events. Check Admin > Sources.`);
       throw e;
     }
     const counts: Record<Outcome, number> = { published: 0, review: 0, merged: 0, held: 0, updated: 0, unchanged: 0 };
@@ -158,6 +160,25 @@ export class IngestionService implements OnModuleInit {
       if (candidateId) await tx.duplicateCandidate.update({ where: { id: candidateId }, data: { status: 'MERGED', reviewedAt: new Date(), reviewedByUserId: actor.startsWith('user:') ? actor.slice(5) : null } });
       await this.audit.record(actor, 'event.merge', 'Event', keep.id, { dropId: drop.id, candidateId, moved }, tx);
       return { keep: keep.id, dropped: drop.id };
+    });
+  }
+
+  /**
+   * Withdraw a source, for example when its owner asks to be removed: stop fetching, unpublish events that only
+   * this source listed, and remove its links from events other sources also list.
+   */
+  async withdrawSource(sourceId: string, actor: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const src = await tx.eventSource.update({ where: { id: sourceId }, data: { status: 'REJECTED' } });
+      const links = await tx.eventSourceLink.findMany({ where: { sourceId }, select: { id: true, eventId: true } });
+      const eventIds = [...new Set(links.map((l) => l.eventId))];
+      const others = await tx.eventSourceLink.groupBy({ by: ['eventId'], where: { eventId: { in: eventIds }, sourceId: { not: sourceId } } });
+      const shared = new Set(others.map((o) => o.eventId));
+      const onlyHere = eventIds.filter((id) => !shared.has(id));
+      await tx.event.updateMany({ where: { id: { in: onlyHere }, status: { in: ['PUBLISHED', 'PENDING_REVIEW'] } }, data: { status: 'UNPUBLISHED' } });
+      await tx.eventSourceLink.deleteMany({ where: { sourceId, eventId: { in: [...shared] } } });
+      await this.audit.record(actor, 'source.withdraw', 'EventSource', sourceId, { name: src.name, unpublished: onlyHere.length, unlinked: shared.size }, tx);
+      return { unpublished: onlyHere.length, unlinked: shared.size };
     });
   }
 

@@ -224,3 +224,28 @@ describe('Coordinator management', () => {
     expect(await prisma.hostMembership.count({ where: { userId: existing.id, status: 'ACTIVE' } })).toBe(0);
   });
 });
+
+describe('Source operations', () => {
+  it('alerts admins when a source fails, and withdraws a source cleanly', async () => {
+    const { IngestionService } = await import('../dist/events/ingestion.service.js');
+    const ing = app.get(IngestionService);
+    const broken = await prisma.eventSource.create({ data: { name: `Broken ${RUN}`, type: 'RSS', adapter: 'broken', url: 'https://broken.example', status: 'APPROVED' } });
+    await expect(ing.fetchSource(broken.id, { broken: async () => { throw new Error('feed returned 500'); } })).rejects.toThrow('feed returned 500');
+    const alert = await prisma.emailNotification.findFirst({ where: { type: 'ops.alert', recipient: 'ops@test.local', subject: { contains: `Broken ${RUN}` } } });
+    expect(alert?.bodyText).toContain('feed returned 500');
+
+    const a = await prisma.eventSource.create({ data: { name: `Withdrawn ${RUN}`, type: 'RSS', status: 'APPROVED' } });
+    const b = await prisma.eventSource.create({ data: { name: `Kept ${RUN}`, type: 'RSS', status: 'APPROVED' } });
+    const ev = (title: string) => prisma.event.create({ data: { title, startsAt: new Date(Date.now() + 86_400_000), city: 'Vilnius', country: 'Lithuania', status: 'PUBLISHED' } });
+    const onlyA = await ev(`Only A ${RUN}`); const both = await ev(`Both ${RUN}`);
+    await prisma.eventSourceLink.createMany({ data: [{ eventId: onlyA.id, sourceId: a.id, sourceUrl: 'https://a/1' }, { eventId: both.id, sourceId: a.id, sourceUrl: 'https://a/2' }, { eventId: both.id, sourceId: b.id, sourceUrl: 'https://b/2' }] });
+
+    const admin = await persona(app, prisma, 'source-admin', { platformRole: 'ADMIN' });
+    expect((await admin.agent.post(`/api/admin/events/sources/${a.id}/withdraw`).expect(201)).body).toEqual({ unpublished: 1, unlinked: 1 });
+    expect((await prisma.event.findUnique({ where: { id: onlyA.id } })).status).toBe('UNPUBLISHED');
+    const kept = await prisma.event.findUnique({ where: { id: both.id }, include: { links: true } });
+    expect(kept.status).toBe('PUBLISHED');
+    expect(kept.links.map((l: any) => l.sourceId)).toEqual([b.id]);
+    expect((await prisma.eventSource.findUnique({ where: { id: a.id } })).status).toBe('REJECTED');
+  });
+});

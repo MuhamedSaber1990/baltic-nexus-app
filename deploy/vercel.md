@@ -18,13 +18,15 @@ The web app (`apps/web`) runs on Vercel. The API runs on the Oracle server (see 
 
 Vercel finds `pnpm-lock.yaml` at the repository root by itself. Keep "Include files outside the root directory" switched on.
 
-## 2. Environment variable
+## 2. Environment variables
 
 | Name | Value | Environments |
 | --- | --- | --- |
 | `NEXT_PUBLIC_API_URL` | `https://api.<your-domain>` | Production (and Preview if you want previews to use the live API) |
+| `NEXT_PUBLIC_CONTROLLER_NAME` | Your full name (the person responsible for the data) | All |
+| `NEXT_PUBLIC_CONTACT_EMAIL` | The address people write to about privacy and takedowns | All |
 
-`NEXT_PUBLIC_` values are built into the pages, so redeploy after changing it.
+`NEXT_PUBLIC_` values are built into the pages, so redeploy after changing them. The last two appear in the footer, the About page, the privacy notice and the terms.
 
 ## 3. Domain
 

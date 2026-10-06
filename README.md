@@ -17,7 +17,7 @@ A platform for the Baltic startup ecosystem with three connected parts:
 | Email | SMTP; Mailpit catches everything in development |
 | Files | S3-compatible storage (MinIO in development) |
 
-The browser talks only to the web app. Requests to `/api/*` are proxied to the API, so session cookies stay first-party.
+In development the browser talks only to the web app, which proxies `/api/*` to the API. In production the web app runs on Vercel and the browser calls the API at `api.<domain>` directly (set `NEXT_PUBLIC_API_URL`); the session cookie is shared through `COOKIE_DOMAIN`. This keeps uploads and per-address rate limits working, which a Vercel proxy would break.
 
 ## Run it with Docker (recommended)
 
@@ -63,7 +63,9 @@ Never enable `DEMO_MODE` in production. The API refuses to start if `NODE_ENV=pr
 
 ## Real sign-in
 
-Sign-in buttons switch on automatically when their credentials are present in `.env`.
+Sign-in buttons switch on automatically when their credentials are present in `.env`. Addresses listed in `ADMIN_EMAILS` become admins when they sign in.
+
+In production, register the redirect URIs on the API domain instead: `https://api.<domain>/api/auth/google/callback` and `https://api.<domain>/api/auth/microsoft/callback`.
 
 **Google:** in Google Cloud Console, open APIs & Services, then Credentials, and create an OAuth client ID of type "Web application". Add the redirect URI `http://localhost:3000/api/auth/google/callback`. Copy the client ID and secret into `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
 
@@ -89,7 +91,9 @@ The API tests cover:
 - Startup names hidden until the startup accepts.
 - Event ingestion: unapproved sources skipped, out-of-scope events held with a reason, duplicates merged with both source links.
 
-Unit tests parse a saved snapshot of the real Startup Lithuania feed (`apps/api/test/fixtures`).
+- Rate limits per client address, the event-form spam trap, data export and account deletion, coordinator management and withdrawing a source.
+
+Unit tests parse saved snapshots of the real Startup Lithuania feed and the Vilnius Founders Luma calendar (`apps/api/test/fixtures`).
 
 ## Project structure
 
@@ -102,10 +106,27 @@ apps/api/
   src/visits/                 visits, agenda, partner and guest links, invitations, reports, jobs
   src/dealflow/               startups, discovery, requests, disclosures, decks, firms, prospects
   src/mail/ src/queue/ src/storage/   email outbox, BullMQ, private file storage
-  src/seed/                   demo data
+  src/account/                data export and account deletion
+  src/common/                 audit log, rate limits
+  src/seed/                   demo data (seed.ts) and the production source register (seed-prod.ts)
 apps/web/src/app/             pages: events, visits, deals, admin, links (l/), invitations
 docker-compose.yml            local infrastructure
+deploy/                       production: API image, Compose stack, Caddy, backups, VM setup, Vercel guide
+outreach/                     invitation texts for startups, partners and Go Vilnius
 ```
+
+## Production
+
+The production setup is one small Linux VM (Oracle Cloud Always Free, Frankfurt) running the API, worker, PostgreSQL, Valkey, Caddy for HTTPS and a nightly backup job with Docker Compose, plus the web app on Vercel.
+
+1. On the VM: `deploy/setup-vm.sh`, then fill in `deploy/.env.production` from `deploy/.env.production.example`.
+2. Start the stack with `deploy/update.sh`. It refuses to run while placeholders remain, then pulls, rebuilds and waits for the health check.
+3. Load the source register once: `docker compose -f deploy/docker-compose.prod.yml exec api node dist/seed/seed-prod.js`. It creates no demo data and refuses to run if demo users exist.
+4. Deploy the web app as described in `deploy/vercel.md`.
+
+`OPERATIONS.md` covers updates, logs, backups and restore, secrets, feeds, takedown requests and data-rights requests.
+
+Settings that matter in production, beyond the local ones: `PUBLIC_API_ORIGIN`, `COOKIE_DOMAIN`, `TRUST_PROXY`, `ADMIN_EMAILS` (who becomes admin and receives failure alerts), `SMTP_USER`, `SMTP_PASS`, `SMTP_SECURE`, `WORKER_ENABLED` and `RATE_LIMIT_ENABLED`. The API refuses to start in production with `DEMO_MODE=true` or a weak `SESSION_SECRET`.
 
 ## Key rules built into the API
 

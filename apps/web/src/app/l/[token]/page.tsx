@@ -1,7 +1,7 @@
 'use client';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
-import { api, useApi } from '@/lib/api';
+import { api, apiUrl, useApi } from '@/lib/api';
 import { Empty, Field, Loading, Stars, Status } from '@/components/ui';
 import { useToast } from '@/components/providers';
 import { fmtDate, fmtTime, fromLocalInput, toLocalInput } from '@/lib/format';
@@ -45,7 +45,7 @@ export default function LinkPage() {
   async function upload(itemId: string, file?: File) {
     if (!file) return;
     const fd = new FormData(); fd.append('file', file); fd.append('agendaItemId', itemId);
-    const r = await fetch(`/api/link/${token}/documents`, { method: 'POST', body: fd });
+    const r = await fetch(apiUrl(`/link/${token}/documents`), { method: 'POST', body: fd, credentials: 'include' });
     if (!r.ok) return toast((await r.json()).message ?? 'Upload failed', 'error');
     setData(await r.json()); toast('Uploaded. The coordinator can see it.');
   }

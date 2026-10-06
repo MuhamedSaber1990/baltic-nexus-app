@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { createHash } from 'node:crypto';
 import { PrismaService } from '../prisma.service.js';
 import { hashToken, newToken } from '../common/tokens.js';
-import { config } from '../config.js';
+import { apiOrigin, config } from '../config.js';
 import { HostInvites } from '../visits/hosts.controller.js';
 
 export type Provider = 'google' | 'microsoft';
@@ -31,7 +31,7 @@ export function providerEnabled(p: Provider) { const i = info(p); return !!(i.cl
 export class OAuthService {
   constructor(private readonly prisma: PrismaService, private readonly hostInvites: HostInvites) {}
 
-  redirectUri(p: Provider) { return `${config().WEB_ORIGIN}/api/auth/${p}/callback`; }
+  redirectUri(p: Provider) { return `${apiOrigin()}/api/auth/${p}/callback`; }
 
   async start(p: Provider, returnTo?: string): Promise<string> {
     if (!providerEnabled(p)) throw new NotFoundException(`${p} sign-in is not configured`);

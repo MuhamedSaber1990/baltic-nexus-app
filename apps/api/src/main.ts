@@ -31,8 +31,10 @@ async function bootstrap() {
   app.use(cookieParser());
   app.use(requestLog);
   app.useBodyParser('json', { limit: '1mb' });
-  // Correct client IPs behind Caddy (and Vercel's proxy) for rate limits and logs.
+  // Correct client IPs behind Caddy for rate limits and logs.
   app.set('trust proxy', c.TRUST_PROXY);
+  // In production the browser calls the API directly; only the web app's origin may send credentials.
+  if (c.PUBLIC_API_ORIGIN) app.enableCors({ origin: c.WEB_ORIGIN, credentials: true, maxAge: 600 });
   app.enableShutdownHooks();
   if (c.WORKER_ENABLED) app.get(QueueService).startWorker();
   await app.listen(c.API_PORT);

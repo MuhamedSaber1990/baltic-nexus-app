@@ -18,12 +18,13 @@ export class SessionService {
     await this.prisma.session.create({ data: { userId, tokenHash: hashToken(token), expiresAt: addDays(new Date(), SESSION_DAYS) } });
     res.cookie(SESSION_COOKIE, token, {
       httpOnly: true, sameSite: 'lax', secure: config().NODE_ENV === 'production', maxAge: SESSION_DAYS * 86_400_000, path: '/',
+      ...(config().COOKIE_DOMAIN ? { domain: config().COOKIE_DOMAIN } : {}),
     });
   }
 
   async destroy(token: string | undefined, res: Response) {
     if (token) await this.prisma.session.deleteMany({ where: { tokenHash: hashToken(token) } });
-    res.clearCookie(SESSION_COOKIE, { path: '/' });
+    res.clearCookie(SESSION_COOKIE, { path: '/', ...(config().COOKIE_DOMAIN ? { domain: config().COOKIE_DOMAIN } : {}) });
   }
 }
 

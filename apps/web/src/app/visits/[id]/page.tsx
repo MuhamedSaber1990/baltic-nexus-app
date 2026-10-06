@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
-import { api, useApi } from '@/lib/api';
+import { api, apiUrl, useApi } from '@/lib/api';
 import { ErrorBox, Field, Loading, PageHead, SignedIn, Status } from '@/components/ui';
 import { useToast } from '@/components/providers';
 import { fmtDate, fmtDateTime, fmtTime, fromLocalInput, label } from '@/lib/format';
@@ -87,7 +87,7 @@ function Builder() {
   async function upload() {
     if (!doc.file) return toast('Choose a file first.', 'error');
     const fd = new FormData(); fd.append('file', doc.file); fd.append('visibility', doc.visibility); if (doc.agendaItemId) fd.append('agendaItemId', doc.agendaItemId);
-    const res = await fetch(`/api/visits/${id}/documents`, { method: 'POST', body: fd });
+    const res = await fetch(apiUrl(`/visits/${id}/documents`), { method: 'POST', body: fd, credentials: 'include' });
     if (!res.ok) return toast((await res.json()).message ?? 'Upload failed', 'error');
     setDoc({ ...doc, file: undefined }); toast('Uploaded.'); reload();
   }

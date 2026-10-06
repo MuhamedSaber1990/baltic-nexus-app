@@ -1,7 +1,7 @@
 'use client';
 import { Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { api, useApi } from '@/lib/api';
+import { api, apiUrl, useApi } from '@/lib/api';
 import { useSession, useToast } from '@/components/providers';
 
 function Login() {
@@ -26,8 +26,8 @@ function Login() {
       <p className="sub">Use your work account. Your email is verified by the provider and never shown to other users without your consent.</p>
       {error && <div className="notice bad" style={{ marginTop: 14 }}>{error === 'cancelled' ? 'Sign-in was cancelled.' : 'Sign-in failed. Please try again.'}</div>}
       <div className="stack" style={{ marginTop: 18 }}>
-        <a className={`btn ${opts?.google ? '' : 'secondary'}`} aria-disabled={!opts?.google} href={opts?.google ? `/api/auth/google/start?returnTo=${encodeURIComponent(returnTo)}` : undefined}>Continue with Google</a>
-        <a className={`btn ${opts?.microsoft ? '' : 'secondary'}`} aria-disabled={!opts?.microsoft} href={opts?.microsoft ? `/api/auth/microsoft/start?returnTo=${encodeURIComponent(returnTo)}` : undefined}>Continue with Microsoft</a>
+        <a className={`btn ${opts?.google ? '' : 'secondary'}`} aria-disabled={!opts?.google} href={opts?.google ? apiUrl(`/auth/google/start?returnTo=${encodeURIComponent(returnTo)}`) : undefined}>Continue with Google</a>
+        <a className={`btn ${opts?.microsoft ? '' : 'secondary'}`} aria-disabled={!opts?.microsoft} href={opts?.microsoft ? apiUrl(`/auth/microsoft/start?returnTo=${encodeURIComponent(returnTo)}`) : undefined}>Continue with Microsoft</a>
         {opts && (!opts.google || !opts.microsoft) && <p className="small muted">Provider buttons switch on when their client ID and secret are set in .env.</p>}
       </div>
       {opts?.demo && (

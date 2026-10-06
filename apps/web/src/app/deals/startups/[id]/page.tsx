@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { api, useApi } from '@/lib/api';
+import { api, apiUrl, useApi } from '@/lib/api';
 import { ErrorBox, Field, Loading, PageHead, SignedIn, Status } from '@/components/ui';
 import { AnonCard } from '@/components/anon-card';
 import { emptyOpp, OppFields, oppPayload, ProfileFields, profilePayload, type OppForm, type ProfileForm } from '@/components/startup-form';
@@ -44,7 +44,7 @@ function EditorForm({ s, setData }: { s: Startup; setData: (s: Startup) => void 
   async function uploadDeck(file?: File) {
     if (!file) return;
     const fd = new FormData(); fd.append('file', file);
-    const r = await fetch(`/api/startups/${id}/deck`, { method: 'POST', body: fd });
+    const r = await fetch(apiUrl(`/startups/${id}/deck`), { method: 'POST', body: fd, credentials: 'include' });
     const j = await r.json(); if (!r.ok) return toast(j.message ?? 'Upload failed', 'error');
     setData(j); toast(`Deck version ${j.deck.version} uploaded. Investors with access now get this version.`);
   }

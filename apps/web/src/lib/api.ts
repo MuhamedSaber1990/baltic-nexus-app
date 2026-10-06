@@ -7,11 +7,18 @@ export class ApiError extends Error {
 
 type ErrorBody = { message?: string | string[]; issues?: { path: string; message: string }[] };
 
-/** JSON fetch against the same-origin /api proxy (session cookie is sent automatically). */
+/**
+ * Where the API lives. Empty in development: the web app proxies /api to it. In production the browser calls
+ * the API directly (e.g. https://api.balticnexus.dpdns.org), which keeps client IPs and large uploads intact.
+ */
+export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? '';
+export const apiUrl = (path: string) => `${API_BASE}/api${path}`;
+
+/** JSON fetch to the API. The session cookie is sent along; in production it is shared with the API's subdomain. */
 export async function api<T = unknown>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
   const { json, ...rest } = init;
-  const res = await fetch(`/api${path}`, {
-    credentials: 'same-origin', ...rest,
+  const res = await fetch(apiUrl(path), {
+    credentials: 'include', ...rest,
     headers: { ...(json !== undefined ? { 'content-type': 'application/json' } : {}), ...(rest.headers ?? {}) },
     body: json !== undefined ? JSON.stringify(json) : rest.body,
   });

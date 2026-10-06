@@ -30,13 +30,14 @@ export class AuthController {
   @Get(':provider/callback')
   @Limit.signIn()
   async callback(@Param('provider', new ZodPipe(providerSchema)) p: Provider, @Query('code') code: string, @Query('state') state: string, @Res() res: Response) {
-    if (!code || !state) return res.redirect('/login?error=cancelled');
+    const web = config().WEB_ORIGIN;
+    if (!code || !state) return res.redirect(`${web}/login?error=cancelled`);
     try {
       const { user, returnTo } = await this.oauth.finish(p, code, state);
       await this.sessions.create(user.id, res);
-      res.redirect(returnTo);
+      res.redirect(`${web}${returnTo}`);
     } catch {
-      res.redirect('/login?error=failed');
+      res.redirect(`${web}/login?error=failed`);
     }
   }
 

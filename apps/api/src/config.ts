@@ -6,6 +6,11 @@ const schema = z.object({
   NODE_ENV: z.string().default('development'),
   DEMO_MODE: bool.default(false),
   WEB_ORIGIN: z.string().default('http://localhost:3000'),
+  // Public address of this API when browsers call it directly (production: https://api.<domain>).
+  // Empty means the web app proxies /api on its own origin (local development).
+  PUBLIC_API_ORIGIN: z.string().default(''),
+  // Cookie domain shared by the web app and the API in production (e.g. balticnexus.dpdns.org). Empty = host-only.
+  COOKIE_DOMAIN: z.string().default(''),
   API_PORT: z.coerce.number().default(4000),
   SESSION_SECRET: z.string().min(8).default('dev-only-secret'),
   DATABASE_URL: z.string(),
@@ -59,6 +64,9 @@ export function config(): AppConfig {
   }
   return cached;
 }
+
+/** Where browsers reach the API: its own public origin in production, the web app's /api proxy in development. */
+export function apiOrigin(): string { return config().PUBLIC_API_ORIGIN || config().WEB_ORIGIN; }
 
 /** For tests: forget cached config after changing process.env. */
 export function resetConfig() { cached = undefined; }

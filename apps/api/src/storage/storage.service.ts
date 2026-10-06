@@ -5,7 +5,7 @@ import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Response } from 'express';
-import { config } from '../config.js';
+import { apiOrigin, config } from '../config.js';
 
 const LOCAL_DIR = path.resolve(process.cwd(), 'storage', 'files');
 const LINK_TTL_SECONDS = 120;
@@ -44,7 +44,7 @@ export class StorageService {
     }
     const exp = Math.floor(Date.now() / 1000) + LINK_TTL_SECONDS;
     const payload = Buffer.from(JSON.stringify({ key, filename, mimeType, exp })).toString('base64url');
-    return `/api/files/${payload}.${sign(payload)}`;
+    return `${apiOrigin()}/api/files/${payload}.${sign(payload)}`;
   }
 
   async readLocal(key: string) { return readFile(path.join(LOCAL_DIR, key)); }

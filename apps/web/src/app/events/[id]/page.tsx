@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { api, useApi } from '@/lib/api';
+import { api, apiUrl, useApi } from '@/lib/api';
 import { DateBox, ErrorBox, Field, Loading } from '@/components/ui';
 import { useSession, useToast } from '@/components/providers';
 import { fmtDate, fmtTime, label } from '@/lib/format';
@@ -62,7 +62,7 @@ export default function EventDetail() {
         </div>
         <p className="small muted" style={{ marginTop: 12 }}>Last checked {fmtDate(e.lastCheckedAt)} · {fmtTime(e.lastCheckedAt)}</p>
         <div className="btnrow">
-          <a className="btn" href={`/api/events/${id}/ics`}>Add to calendar</a>
+          <a className="btn" href={apiUrl(`/events/${id}/ics`)}>Add to calendar</a>
           <button className="btn secondary" onClick={toggleSave}>{e.saved ? '★ Saved' : 'Save event'}</button>
           {e.canonicalUrl && <a className="btn secondary" href={e.canonicalUrl} target="_blank" rel="noopener noreferrer">Event page ↗</a>}
           <Link className="btn secondary" href="/events">Back to events</Link>

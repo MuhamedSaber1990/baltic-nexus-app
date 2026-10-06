@@ -138,8 +138,9 @@ describe('Events Hub ingestion', () => {
     const ing = app.get(IngestionService);
     const src = await prisma.eventSource.create({ data: { name: 'Test feed', type: 'RSS', adapter: 'test', url: 'https://feed.example', status: 'PAUSED' } });
     const when = new Date(Date.now() + (20 + (parseInt(RUN.slice(-3), 36) % 300)) * 86_400_000); when.setUTCHours(15, 0, 0, 0);
+    // Titles, venues and organizers are unique per run so events from earlier runs on the same date never look like duplicates.
     const items = [
-      { externalId: `a-${RUN}`, title: `Climate Founders Meetup ${RUN}`, startsAt: when, city: 'Vilnius', venueName: 'Tech Park', organizerName: 'Org', isOnline: false, text: 'founders climate' },
+      { externalId: `a-${RUN}`, title: `Founders ${RUN}`, startsAt: when, city: 'Vilnius', venueName: `Venue ${RUN}`, organizerName: `Org ${RUN}`, isOnline: false, text: 'founders climate' },
       { externalId: `b-${RUN}`, title: `Kaunas Hack Day ${RUN}`, startsAt: when, city: 'Kaunas', isOnline: false, text: '' },
     ];
     const adapters = { test: async () => items };
@@ -156,9 +157,10 @@ describe('Events Hub ingestion', () => {
 
     // A near-identical listing from a second source merges automatically and keeps both links.
     const src2 = await prisma.eventSource.create({ data: { name: 'Second feed', type: 'RSS', adapter: 'test2', url: 'https://feed2.example', status: 'APPROVED' } });
-    const dup = [{ externalId: `x-${RUN}`, title: `Climate Founders Meetup ${RUN} 2026`, startsAt: new Date(when.getTime() + 15 * 60_000), city: 'Vilnius', venueName: 'Tech Park', organizerName: 'Org', isOnline: false, text: '', url: 'https://feed2.example/x' }];
+    const dup = [{ externalId: `x-${RUN}`, title: `Founders ${RUN} 2026`, startsAt: new Date(when.getTime() + 15 * 60_000), city: 'Vilnius', venueName: `Venue ${RUN}`, organizerName: `Org ${RUN}`, isOnline: false, text: '', url: 'https://feed2.example/x' }];
     expect((await ing.fetchSource(src2.id, { test2: async () => dup })).counts).toMatchObject({ merged: 1 });
-    const ev = await prisma.event.findFirst({ where: { title: `Climate Founders Meetup ${RUN}` }, include: { links: true } });
+    const ev = await prisma.event.findFirst({ where: { title: `Founders ${RUN}` }, include: { links: true } });
     expect(ev.links).toHaveLength(2);
   });
 });
+

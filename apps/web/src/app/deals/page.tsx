@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { useApi } from '@/lib/api';
 import { Empty, PageHead } from '@/components/ui';
@@ -24,7 +25,8 @@ export default function Discover() {
         <select className="field" value={f.maxEur} onChange={set('maxEur')} aria-label="Amount"><option value="">Any amount</option><option value="500000">Up to €500K</option><option value="1000000">Up to €1M</option><option value="3000000">Up to €3M</option></select>
       </div>
       <div className="between" style={{ marginBottom: 10 }}><b className="small">{data?.length ?? 0} opportunities</b><span className="mono">ANONYMOUS LISTINGS</span></div>
-      {data?.length ? <div className="cards">{data.map((c) => <AnonCard key={c.id} c={c} href={`/deals/${c.id}`} />)}</div> : <Empty>No listings match these filters.</Empty>}
+      {data?.length ? <div className="cards">{data.map((c) => <AnonCard key={c.id} c={c} href={`/deals/${c.id}`} />)}</div>
+        : <Empty>{Object.values(f).some(Boolean) ? 'No listings match these filters.' : <>No startups have opted in yet. Startups appear here only after they create a profile and choose to be discoverable. Running one? <Link href="/deals/startups">List it anonymously</Link>.</>}</Empty>}
     </>
   );
 }

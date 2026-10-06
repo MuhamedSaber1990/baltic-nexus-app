@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api, apiUrl, useApi } from '@/lib/api';
@@ -28,7 +29,8 @@ function Login() {
       <div className="stack" style={{ marginTop: 18 }}>
         <a className={`btn ${opts?.google ? '' : 'secondary'}`} aria-disabled={!opts?.google} href={opts?.google ? apiUrl(`/auth/google/start?returnTo=${encodeURIComponent(returnTo)}`) : undefined}>Continue with Google</a>
         <a className={`btn ${opts?.microsoft ? '' : 'secondary'}`} aria-disabled={!opts?.microsoft} href={opts?.microsoft ? apiUrl(`/auth/microsoft/start?returnTo=${encodeURIComponent(returnTo)}`) : undefined}>Continue with Microsoft</a>
-        {opts && (!opts.google || !opts.microsoft) && <p className="small muted">Provider buttons switch on when their client ID and secret are set in .env.</p>}
+        {opts && !opts.google && !opts.microsoft && !opts.demo && <p className="small muted">Sign-in is not configured yet.</p>}
+        <p className="small muted" style={{ margin: 0 }}>By signing in you agree to the <Link href="/terms">terms of use</Link> and confirm you have read the <Link href="/privacy">privacy notice</Link>.</p>
       </div>
       {opts?.demo && (
         <div style={{ marginTop: 24 }}>

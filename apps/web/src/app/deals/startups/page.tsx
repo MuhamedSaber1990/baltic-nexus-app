@@ -32,7 +32,7 @@ function MyStartups() {
         </Link>))}</div> : !creating && <Empty>You have no startup profiles yet.</Empty>}
       {!creating ? <div><button className="btn" onClick={() => setCreating(true)}>Add a startup profile</button></div> : (
         <form className="panel" onSubmit={create}>
-          <p className="notice">Eligible if incorporated or headquartered in Estonia, Latvia or Lithuania. Nothing is shown to investors until you preview your anonymous card and opt in.</p>
+          <p className="notice">Eligible if incorporated or headquartered in Estonia, Latvia or Lithuania. Nothing is shown to investors until you preview your anonymous card and opt in. Company details stay private until you accept an investor and choose what to share (see the <a href="/privacy">privacy notice</a>).</p>
           <p className="sectiontitle" style={{ marginTop: 16 }}>Company</p><ProfileFields p={p} set={setP} />
           <p className="sectiontitle" style={{ marginTop: 20 }}>Fundraising</p><OppFields o={o} set={setO} />
           <ErrorBox error={err} />

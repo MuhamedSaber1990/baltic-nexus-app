@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, useApi } from '@/lib/api';
@@ -40,7 +41,9 @@ export default function EventsPage() {
       <ErrorBox error={error} />
       <div className="between" style={{ marginBottom: 10 }}><b className="small">{data?.length ?? 0} events</b><span className="mono">TIMES IN VILNIUS TIME</span></div>
       {loading && !data ? <Loading /> : data?.length ? <div className="cards">{data.map((e) => <EventCard key={e.id} e={e} onSave={save} />)}</div>
-        : <Empty>No events match these filters. Try another city or a wider date range.</Empty>}
+        : <Empty>{f.q || f.audience || f.topic || f.format || f.lang || f.days
+            ? 'No events match these filters. Try another city or a wider date range.'
+            : <>No upcoming events listed{f.city ? ` in ${f.city}` : ''} yet. Organizing one? <Link href="/events/submit">Submit it</Link>.</>}</Empty>}
     </>
   );
 }

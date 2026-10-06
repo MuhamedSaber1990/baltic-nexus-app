@@ -25,7 +25,7 @@ function Intake() {
   }
   return (
     <form className="panel" style={{ maxWidth: 820 }} onSubmit={submit}>
-      <p className="notice">Collect only the business details the visit needs. No passport, health or travel booking data.</p>
+      <p className="notice">Collect only the business details the visit needs. No passport, health or travel booking data. Let the guest know their details are kept in Baltic Nexus for planning (see the <a href="/privacy">privacy notice</a>); visit records are anonymized 24 months after the visit closes.</p>
       <div className="formgrid">
         <Field label="Guest name"><input className="field" required value={f.name} onChange={set('name')} /></Field>
         <Field label="Organization"><input className="field" required value={f.organization} onChange={set('organization')} /></Field>

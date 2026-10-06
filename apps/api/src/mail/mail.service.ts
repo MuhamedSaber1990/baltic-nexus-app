@@ -1,0 +1,87 @@
+import { Controller, Get, Global, Injectable, Logger, Module, NotFoundException, OnApplicationBootstrap, OnModuleInit, UseGuards } from '@nestjs/common';
+import nodemailer from 'nodemailer';
+import { PrismaService } from '../prisma.service.js';
+import { QueueService } from '../queue/queue.service.js';
+import { config } from '../config.js';
+import { RequireAdmin } from '../common/auth.js';
+
+export interface OutgoingEmail {
+  key: string; // idempotency key: the same key never sends twice
+  type: string;
+  to: string;
+  subject: string;
+  text: string;
+  relatedType?: string;
+  relatedId?: string;
+}
+
+/** Email outbox: rows in PostgreSQL, delivery by a retried job. Uses Mailpit (SMTP) or logs when SMTP_HOST is empty. */
+@Injectable()
+export class MailService implements OnModuleInit {
+  private readonly log = new Logger('Mail');
+  constructor(private readonly prisma: PrismaService, private readonly queue: QueueService) {}
+
+  onModuleInit() {
+    this.queue.register('mail.send', (d: { id: string }) => this.deliver(d.id));
+    this.queue.register('mail.sweep', () => this.sweep());
+  }
+
+  /** Outbox safety net: re-queue emails that were never delivered (e.g. Redis was down when they were created). */
+  async sweep() {
+    const stale = await this.prisma.emailNotification.findMany({ where: { status: { in: ['PENDING', 'FAILED'] }, attempts: { lt: 5 }, createdAt: { lt: new Date(Date.now() - 60_000) } }, take: 100 });
+    for (const m of stale) await this.enqueue(m.id);
+    return stale.length;
+  }
+
+  private async enqueue(id: string) {
+    try { await this.queue.add('mail.send', { id }, { jobId: `mail-${id}-${Math.floor(Date.now() / 300_000)}` }); }
+    catch (e) { this.log.warn(`Could not queue email ${id}; the outbox sweep will retry: ${String(e)}`); }
+  }
+
+  async send(m: OutgoingEmail) {
+    const existing = await this.prisma.emailNotification.findUnique({ where: { idempotencyKey: m.key } });
+    if (existing) return existing;
+    const row = await this.prisma.emailNotification.create({ data: {
+      idempotencyKey: m.key, type: m.type, recipient: m.to, subject: m.subject, bodyText: m.text, relatedType: m.relatedType, relatedId: m.relatedId,
+    } });
+    await this.enqueue(row.id);
+    return row;
+  }
+
+  async deliver(id: string) {
+    const row = await this.prisma.emailNotification.findUnique({ where: { id } });
+    if (!row || row.status === 'SENT') return;
+    const c = config();
+    try {
+      if (c.SMTP_HOST) {
+        const t = nodemailer.createTransport({ host: c.SMTP_HOST, port: c.SMTP_PORT, secure: false });
+        await t.sendMail({ from: c.MAIL_FROM, to: row.recipient, subject: row.subject, text: row.bodyText });
+      } else {
+        this.log.log(`[mail:log] to=${row.recipient} subject="${row.subject}"`);
+      }
+      await this.prisma.emailNotification.update({ where: { id }, data: { status: 'SENT', sentAt: new Date(), attempts: { increment: 1 } } });
+    } catch (e) {
+      await this.prisma.emailNotification.update({ where: { id }, data: { status: 'FAILED', attempts: { increment: 1 }, lastError: String(e).slice(0, 500) } });
+      throw e;
+    }
+  }
+}
+
+/** Demo-mode inbox so judges can see outgoing email even without Mailpit. */
+@Controller('dev/mail')
+export class DevMailController {
+  constructor(private readonly prisma: PrismaService) {}
+  @Get()
+  @UseGuards(RequireAdmin)
+  async list() {
+    if (!config().DEMO_MODE) throw new NotFoundException();
+    return this.prisma.emailNotification.findMany({ orderBy: { createdAt: 'desc' }, take: 50 });
+  }
+}
+
+@Global()
+@Module({ controllers: [DevMailController], providers: [MailService], exports: [MailService] })
+export class MailModule implements OnApplicationBootstrap {
+  constructor(private readonly queue: QueueService) {}
+  async onApplicationBootstrap() { await this.queue.every('mail-sweep', 'mail.sweep', 5 * 60_000); }
+}

@@ -1,0 +1,948 @@
+// Baltic Nexus data model. Source of truth: MVP_BUILD_PLAN.md (Baltic Nexus docs folder).
+// Partial unique indexes, check constraints and pg_trgm live in hand-written SQL migrations.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================================ Identity
+
+enum AuthProvider {
+  GOOGLE
+  MICROSOFT
+  DEMO
+}
+
+enum PlatformRole {
+  USER
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  REVIEW
+  SUSPENDED
+}
+
+model User {
+  id              String        @id @default(uuid())
+  authProvider    AuthProvider
+  providerSubject String
+  email           String
+  emailVerifiedAt DateTime?
+  displayName     String
+  platformRole    PlatformRole  @default(USER)
+  status          AccountStatus @default(ACTIVE)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  sessions          Session[]
+  startupProfiles   StartupProfile[]
+  memberships       InvestorMembership[]
+  hostMemberships   HostMembership[]
+  interestProfile   EventInterestProfile?
+  eventSaves        EventSave[]
+  sentRequests      IntroductionRequest[] @relation("RequestSender")
+  submittedEvents   Event[]               @relation("EventCreator")
+
+  @@unique([authProvider, providerSubject])
+  @@index([email])
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model OAuthState {
+  id           String       @id @default(uuid())
+  stateHash    String       @unique
+  provider     AuthProvider
+  codeVerifier String
+  returnTo     String?
+  expiresAt    DateTime
+  createdAt    DateTime     @default(now())
+}
+
+// ============================================================ Deal flow: startups
+
+enum Country {
+  EE
+  LV
+  LT
+  FI
+  SE
+  NO
+  DK
+  PL
+  DE
+  GB
+  US
+  OTHER
+}
+
+enum Sector {
+  AI_DATA
+  SOFTWARE_SAAS
+  FINTECH
+  HEALTH_LIFE_SCIENCES
+  CLIMATE_ENERGY
+  MANUFACTURING_HARDWARE
+  MOBILITY_LOGISTICS
+  CONSUMER_RETAIL
+  FOOD_AGRICULTURE
+  CYBERSECURITY
+  OTHER
+}
+
+enum FundingStage {
+  IDEA
+  PRE_SEED
+  SEED
+  SERIES_A
+  SERIES_B_PLUS
+  OTHER
+}
+
+enum VisibilityStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  REMOVED
+}
+
+model StartupProfile {
+  id                   String           @id @default(uuid())
+  ownerUserId          String
+  owner                User             @relation(fields: [ownerUserId], references: [id])
+  companyName          String
+  shortSummary         String
+  fullDescription      String
+  website              String
+  linkedinCompanyUrl   String?
+  contactPhone         String?
+  companyContactEmail  String
+  incorporationCountry Country
+  headquartersCountry  Country
+  primarySector        Sector
+  sectorTags           Sector[]
+  visibilityStatus     VisibilityStatus @default(DRAFT)
+  optedInAt            DateTime?
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+
+  opportunities       FundraisingOpportunity[]
+  requests            IntroductionRequest[]
+  decks               PitchDeck[]
+  meetingInvitations  StartupMeetingInvitation[]
+  agendaItems         VisitAgendaItem[]
+
+  @@index([ownerUserId])
+}
+
+enum FundraisingStatus {
+  CURRENTLY_FUNDRAISING
+  NOT_CURRENTLY_FUNDRAISING
+}
+
+enum AmountMode {
+  EXACT
+  RANGE
+}
+
+enum OpportunityStatus {
+  ACTIVE
+  CLOSED
+}
+
+model FundraisingOpportunity {
+  id                  String            @id @default(uuid())
+  startupProfileId    String
+  startup             StartupProfile    @relation(fields: [startupProfileId], references: [id], onDelete: Cascade)
+  stage               FundingStage
+  fundraisingStatus   FundraisingStatus
+  amountMode          AmountMode?
+  amountMinEur        Int?
+  amountMaxEur        Int?
+  plannedUseOfFunds   String?
+  tractionSummary     String?
+  tractionMetricLabel String?
+  tractionMetricValue String?
+  tractionPeriod      String?
+  tractionVerified    Boolean           @default(false)
+  teamSize            Int?
+  status              OpportunityStatus @default(ACTIVE)
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  requests IntroductionRequest[]
+  decks    PitchDeck[]
+
+  @@index([startupProfileId])
+}
+
+// ============================================================ Deal flow: investors
+
+enum MembershipRole {
+  ADMIN
+  MEMBER
+}
+
+enum MembershipStatus {
+  INVITED
+  ACTIVE
+  REMOVED
+}
+
+model InvestorFirm {
+  id               String        @id @default(uuid())
+  name             String
+  investorType     String
+  focusCountries   Country[]
+  focusSectors     Sector[]
+  focusStages      FundingStage[]
+  checkSizeMinEur  Int?
+  checkSizeMaxEur  Int?
+  leadPreference   String?
+  investmentThesis String?
+  status           AccountStatus @default(ACTIVE)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  memberships InvestorMembership[]
+  requests    IntroductionRequest[]
+  dailyCounts FirmDailyRequestCount[]
+}
+
+model InvestorMembership {
+  id              String           @id @default(uuid())
+  investorFirmId  String
+  firm            InvestorFirm     @relation(fields: [investorFirmId], references: [id], onDelete: Cascade)
+  userId          String?
+  user            User?            @relation(fields: [userId], references: [id])
+  invitedEmail    String?
+  role            MembershipRole   @default(MEMBER)
+  status          MembershipStatus @default(INVITED)
+  inviteTokenHash String?          @unique
+  invitedAt       DateTime?
+  inviteExpiresAt DateTime?
+  joinedAt        DateTime?
+  removedAt       DateTime?
+
+  @@index([investorFirmId])
+  @@index([userId])
+}
+
+model FirmDailyRequestCount {
+  investorFirmId String
+  firm           InvestorFirm @relation(fields: [investorFirmId], references: [id], onDelete: Cascade)
+  localDate      String // YYYY-MM-DD in Europe/Vilnius
+  count          Int          @default(0)
+
+  @@id([investorFirmId, localDate])
+}
+
+enum RequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  EXPIRED
+  CLOSED_BY_STARTUP
+}
+
+model IntroductionRequest {
+  id                String                 @id @default(uuid())
+  startupProfileId  String
+  startup           StartupProfile         @relation(fields: [startupProfileId], references: [id])
+  opportunityId     String
+  opportunity       FundraisingOpportunity @relation(fields: [opportunityId], references: [id])
+  investorFirmId    String
+  firm              InvestorFirm           @relation(fields: [investorFirmId], references: [id])
+  requestedByUserId String
+  requestedBy       User                   @relation("RequestSender", fields: [requestedByUserId], references: [id])
+  note              String?
+  status            RequestStatus          @default(PENDING)
+  createdAt         DateTime               @default(now())
+  respondedAt       DateTime?
+  expiresAt         DateTime
+
+  disclosure  Disclosure?
+  deckAccess  DeckAccess[]
+
+  @@index([startupProfileId, status])
+  @@index([investorFirmId, status])
+}
+
+enum FollowUpChannel {
+  EMAIL
+  PHONE
+  VIRTUAL_MEETING
+  IN_PERSON_MEETING
+}
+
+model Disclosure {
+  id                    String              @id @default(uuid())
+  introductionRequestId String              @unique
+  request               IntroductionRequest @relation(fields: [introductionRequestId], references: [id], onDelete: Cascade)
+  companyName           Boolean             @default(false)
+  website               Boolean             @default(false)
+  contactEmail          Boolean             @default(false)
+  contactPhone          Boolean             @default(false)
+  linkedinCompanyUrl    Boolean             @default(false)
+  preferredFollowUp     FollowUpChannel
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+}
+
+model PitchDeck {
+  id               String                 @id @default(uuid())
+  startupProfileId String
+  startup          StartupProfile         @relation(fields: [startupProfileId], references: [id], onDelete: Cascade)
+  opportunityId    String
+  opportunity      FundraisingOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  storageKey       String
+  originalFilename String
+  mimeType         String
+  sizeBytes        Int
+  version          Int
+  uploadedAt       DateTime               @default(now())
+  replacedAt       DateTime?
+
+  access DeckAccess[]
+}
+
+enum GrantStatus {
+  ACTIVE
+  REVOKED
+}
+
+model DeckAccess {
+  id                    String              @id @default(uuid())
+  introductionRequestId String
+  request               IntroductionRequest @relation(fields: [introductionRequestId], references: [id], onDelete: Cascade)
+  pitchDeckId           String
+  deck                  PitchDeck           @relation(fields: [pitchDeckId], references: [id], onDelete: Cascade)
+  status                GrantStatus         @default(ACTIVE)
+  grantedAt             DateTime            @default(now())
+  revokedAt             DateTime?
+  updatedAt             DateTime            @updatedAt
+
+  @@index([introductionRequestId])
+}
+
+// ============================================================ Deal flow: admin prospects
+
+enum ProspectStatus {
+  UNCLAIMED
+  INVITED
+  CLAIMED
+  DECLINED
+  DO_NOT_CONTACT
+  EXPIRED
+}
+
+model CandidateProspect {
+  id                 String         @id @default(uuid())
+  companyName        String
+  country            Country
+  website            String?
+  publicDescription  String?
+  sourceUrl          String
+  dateChecked        DateTime
+  outreachChannel    String?
+  outreachOutcome    String?
+  status             ProspectStatus @default(UNCLAIMED)
+  claimedStartupId   String?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  invitations ClaimInvitation[]
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  EXPIRED
+}
+
+model ClaimInvitation {
+  id          String            @id @default(uuid())
+  prospectId  String
+  prospect    CandidateProspect @relation(fields: [prospectId], references: [id], onDelete: Cascade)
+  sentTo      String
+  tokenHash   String            @unique
+  sentAt      DateTime          @default(now())
+  expiresAt   DateTime
+  claimedAt   DateTime?
+  status      InvitationStatus  @default(PENDING)
+}
+
+// ============================================================ Events Hub
+
+enum SourceType {
+  ICAL
+  RSS
+  API
+  PARTNER_FEED
+  ORGANIZER_SUBMISSION
+  MANUAL
+}
+
+enum SourceStatus {
+  CANDIDATE
+  APPROVED
+  PAUSED
+  REJECTED
+}
+
+model EventSource {
+  id                   String       @id @default(uuid())
+  name                 String
+  type                 SourceType
+  adapter              String       @default("generic") // e.g. "startup-lithuania", "generic-rss", "ical"
+  url                  String?
+  termsUrl             String?
+  termsCheckedAt       DateTime?
+  termsNote            String?
+  attributionText      String?
+  status               SourceStatus @default(CANDIDATE)
+  fetchIntervalMinutes Int          @default(1440)
+  lastFetchedAt        DateTime?
+  lastFetchStatus      String?
+  approvedByUserId     String?
+  approvedAt           DateTime?
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
+
+  rawRecords RawEventRecord[]
+  links      EventSourceLink[]
+}
+
+enum RawStatus {
+  PUBLISHED
+  MERGED
+  HELD
+  REVIEW
+}
+
+model RawEventRecord {
+  id               String    @id @default(uuid())
+  sourceId         String
+  source           EventSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  externalId       String
+  fetchedAt        DateTime  @default(now())
+  payloadHash      String
+  title            String
+  url              String?
+  startsAt         DateTime?
+  endsAt           DateTime?
+  venueName        String?
+  city             String?
+  country          String?
+  organizerName    String?
+  isOnline         Boolean   @default(false)
+  textExcerpt      String?
+  status           RawStatus @default(REVIEW)
+  holdReason       String?
+  processedAt      DateTime?
+  canonicalEventId String?
+  canonicalEvent   Event?    @relation(fields: [canonicalEventId], references: [id], onDelete: SetNull)
+
+  @@unique([sourceId, externalId])
+  @@index([status])
+}
+
+enum EventFormat {
+  IN_PERSON
+  ONLINE
+  HYBRID
+}
+
+enum PriceType {
+  FREE
+  PAID
+  UNKNOWN
+}
+
+enum EventStatus {
+  PENDING_REVIEW
+  PUBLISHED
+  UNPUBLISHED
+  CANCELLED
+}
+
+model Event {
+  id              String      @id @default(uuid())
+  title           String
+  summary         String?
+  startsAt        DateTime
+  endsAt          DateTime?
+  timezone        String      @default("Europe/Vilnius")
+  city            String
+  country         String
+  venueName       String?
+  address         String?
+  format          EventFormat @default(IN_PERSON)
+  priceType       PriceType   @default(UNKNOWN)
+  language        String      @default("en")
+  audienceTags    String[]
+  topicTags       String[]
+  organizerName   String?
+  canonicalUrl    String?
+  status          EventStatus @default(PENDING_REVIEW)
+  publishedAt     DateTime?
+  lastCheckedAt   DateTime    @default(now())
+  createdByUserId String?
+  createdBy       User?       @relation("EventCreator", fields: [createdByUserId], references: [id])
+  submitterEmail  String?
+  mergedIntoId    String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  links        EventSourceLink[]
+  rawRecords   RawEventRecord[]
+  saves        EventSave[]
+  reports      EventReport[]
+  agendaItems  VisitAgendaItem[]
+
+  @@index([status, startsAt])
+}
+
+model EventSourceLink {
+  id               String      @id @default(uuid())
+  eventId          String
+  event            Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  sourceId         String
+  source           EventSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  rawEventRecordId String?
+  sourceUrl        String?
+  lastSeenAt       DateTime    @default(now())
+
+  @@unique([eventId, sourceId, sourceUrl])
+}
+
+enum DuplicateStatus {
+  PENDING
+  MERGED
+  NOT_DUPLICATE
+}
+
+model DuplicateCandidate {
+  id               String          @id @default(uuid())
+  eventAId         String
+  eventBId         String
+  score            Float
+  matchReasons     Json
+  status           DuplicateStatus @default(PENDING)
+  automatic        Boolean         @default(false)
+  reviewedByUserId String?
+  reviewedAt       DateTime?
+  createdAt        DateTime        @default(now())
+
+  @@unique([eventAId, eventBId])
+}
+
+enum DigestFrequency {
+  NONE
+  WEEKLY
+}
+
+model EventInterestProfile {
+  userId          String          @id
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cities          String[]
+  audienceTags    String[]
+  topicTags       String[]
+  formats         EventFormat[]
+  languages       String[]
+  digestFrequency DigestFrequency @default(NONE)
+  digestLastSentAt DateTime?
+  updatedAt       DateTime        @updatedAt
+}
+
+model EventSave {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, eventId])
+}
+
+enum ReportReason {
+  WRONG_DETAILS
+  CHANGED
+  CANCELLED
+  DUPLICATE
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+model EventReport {
+  id            String       @id @default(uuid())
+  eventId       String
+  event         Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  reporterEmail String?
+  reporterUserId String?
+  reason        ReportReason
+  message       String?
+  status        ReportStatus @default(OPEN)
+  createdAt     DateTime     @default(now())
+  resolvedAt    DateTime?
+}
+
+// ============================================================ Visit management
+
+model HostOrganization {
+  id        String   @id @default(uuid())
+  name      String
+  status    AccountStatus @default(ACTIVE)
+  createdAt DateTime @default(now())
+
+  memberships HostMembership[]
+  partners    PartnerOrganization[]
+  visits      Visit[]
+}
+
+enum HostRole {
+  COORDINATOR
+  HOST_ADMIN
+}
+
+model HostMembership {
+  id                 String           @id @default(uuid())
+  hostOrganizationId String
+  host               HostOrganization @relation(fields: [hostOrganizationId], references: [id], onDelete: Cascade)
+  userId             String
+  user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role               HostRole         @default(COORDINATOR)
+  status             MembershipStatus @default(ACTIVE)
+
+  @@unique([hostOrganizationId, userId])
+}
+
+enum PartnerType {
+  UNIVERSITY
+  AGENCY
+  VC
+  ACCELERATOR
+  CORPORATE
+  STARTUP
+  PUBLIC_SECTOR
+  OTHER
+}
+
+model PartnerOrganization {
+  id                 String           @id @default(uuid())
+  hostOrganizationId String
+  host               HostOrganization @relation(fields: [hostOrganizationId], references: [id], onDelete: Cascade)
+  name               String
+  type               PartnerType
+  website            String?
+  notes              String?
+  createdAt          DateTime         @default(now())
+
+  contacts    PartnerContact[]
+  agendaItems VisitAgendaItem[]
+  accessLinks VisitAccessLink[]
+}
+
+model PartnerContact {
+  id                    String              @id @default(uuid())
+  partnerOrganizationId String
+  partner               PartnerOrganization @relation(fields: [partnerOrganizationId], references: [id], onDelete: Cascade)
+  name                  String
+  role                  String?
+  email                 String
+  phone                 String?
+  active                Boolean             @default(true)
+
+  agendaItems VisitAgendaItem[]
+}
+
+enum GuestType {
+  INVESTOR
+  CONSULTANT
+  DELEGATION
+  OTHER
+}
+
+enum VisitStatus {
+  INTAKE
+  PLANNING
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CLOSED
+  CANCELLED
+}
+
+model Visit {
+  id                    String           @id @default(uuid())
+  hostOrganizationId    String
+  host                  HostOrganization @relation(fields: [hostOrganizationId], references: [id], onDelete: Cascade)
+  leadCoordinatorUserId String
+  title                 String
+  purpose               String?
+  guestType             GuestType
+  startDate             DateTime         @db.Date
+  endDate               DateTime         @db.Date
+  timezone              String           @default("Europe/Vilnius")
+  status                VisitStatus      @default(INTAKE)
+  interestSectors       Sector[]
+  interestStages        FundingStage[]
+  requestedMeetingTypes String[]
+  coordinatorSummary    String?
+  closedAt              DateTime?
+  anonymizedAt          DateTime?
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+
+  guests       VisitGuest[]
+  agendaItems  VisitAgendaItem[]
+  accessLinks  VisitAccessLink[]
+  documents    VisitDocument[]
+  feedback     VisitFeedback[]
+  invitations  StartupMeetingInvitation[]
+  history      VisitHistory[]
+}
+
+model VisitGuest {
+  id               String  @id @default(uuid())
+  visitId          String
+  visit            Visit   @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  name             String
+  organization     String
+  role             String?
+  email            String
+  phone            String? // coordinators only
+  country          String?
+  publicProfileUrl String?
+
+  accessLinks VisitAccessLink[]
+}
+
+enum AgendaItemType {
+  MEETING
+  SITE_VISIT
+  EVENT
+  TRANSFER
+  MEAL
+  FREE
+}
+
+enum AgendaStatus {
+  PROPOSED
+  SENT
+  CONFIRMED
+  CHANGE_REQUESTED
+  DECLINED
+  CANCELLED
+}
+
+model VisitAgendaItem {
+  id                    String               @id @default(uuid())
+  visitId               String
+  visit                 Visit                @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  type                  AgendaItemType
+  title                 String
+  startsAt              DateTime
+  endsAt                DateTime
+  location              String?
+  partnerOrganizationId String?
+  partner               PartnerOrganization? @relation(fields: [partnerOrganizationId], references: [id], onDelete: SetNull)
+  partnerContactId      String?
+  partnerContact        PartnerContact?      @relation(fields: [partnerContactId], references: [id], onDelete: SetNull)
+  startupProfileId      String?
+  startup               StartupProfile?      @relation(fields: [startupProfileId], references: [id], onDelete: SetNull)
+  eventId               String?
+  event                 Event?               @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  status                AgendaStatus         @default(PROPOSED)
+  notes                 String?
+  internalNotes         String?
+  reminderSentAt        DateTime?
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+
+  changeRequests AgendaChangeRequest[]
+  invitation     StartupMeetingInvitation?
+  documents      VisitDocument[]
+  feedback       VisitFeedback[]
+
+  @@index([visitId, startsAt])
+}
+
+enum ChangeStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+model AgendaChangeRequest {
+  id                      String          @id @default(uuid())
+  agendaItemId            String
+  agendaItem              VisitAgendaItem @relation(fields: [agendaItemId], references: [id], onDelete: Cascade)
+  requestedByAccessLinkId String
+  proposedStartsAt        DateTime
+  proposedEndsAt          DateTime
+  message                 String?
+  status                  ChangeStatus    @default(PENDING)
+  decidedByUserId         String?
+  decidedAt               DateTime?
+  createdAt               DateTime        @default(now())
+}
+
+model StartupMeetingInvitation {
+  id                 String           @id @default(uuid())
+  visitId            String
+  visit              Visit            @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  agendaItemId       String           @unique
+  agendaItem         VisitAgendaItem  @relation(fields: [agendaItemId], references: [id], onDelete: Cascade)
+  startupProfileId   String?
+  startup            StartupProfile?  @relation(fields: [startupProfileId], references: [id], onDelete: SetNull)
+  inviteeCompanyName String?
+  inviteeEmail       String?
+  tokenHash          String?          @unique
+  note               String?
+  status             InvitationStatus @default(PENDING)
+  expiresAt          DateTime
+  createdAt          DateTime         @default(now())
+  respondedAt        DateTime?
+  profileOfferSentAt DateTime?
+}
+
+enum LinkAudience {
+  GUEST
+  PARTNER
+}
+
+model VisitAccessLink {
+  id                    String               @id @default(uuid())
+  visitId               String
+  visit                 Visit                @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  audience              LinkAudience
+  partnerOrganizationId String?
+  partner               PartnerOrganization? @relation(fields: [partnerOrganizationId], references: [id], onDelete: Cascade)
+  visitGuestId          String?
+  guest                 VisitGuest?          @relation(fields: [visitGuestId], references: [id], onDelete: Cascade)
+  tokenHash             String               @unique
+  expiresAt             DateTime
+  revokedAt             DateTime?
+  lastUsedAt            DateTime?
+  createdByUserId       String
+  createdAt             DateTime             @default(now())
+}
+
+enum DocVisibility {
+  INTERNAL
+  PARTNERS
+  GUEST
+}
+
+model VisitDocument {
+  id                     String           @id @default(uuid())
+  visitId                String
+  visit                  Visit            @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  agendaItemId           String?
+  agendaItem             VisitAgendaItem? @relation(fields: [agendaItemId], references: [id], onDelete: SetNull)
+  storageKey             String
+  originalFilename       String
+  mimeType               String
+  sizeBytes              Int
+  visibility             DocVisibility
+  uploadedByUserId       String?
+  uploadedByAccessLinkId String?
+  uploadedAt             DateTime         @default(now())
+  deletedAt              DateTime?
+}
+
+enum FeedbackAuthor {
+  GUEST
+  PARTNER
+  COORDINATOR
+}
+
+model VisitFeedback {
+  id                 String           @id @default(uuid())
+  visitId            String
+  visit              Visit            @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  agendaItemId       String?
+  agendaItem         VisitAgendaItem? @relation(fields: [agendaItemId], references: [id], onDelete: Cascade)
+  authorType         FeedbackAuthor
+  authorKey          String // access link id or user id
+  rating             Int?
+  comments           String?
+  followUpNeeded     Boolean          @default(false)
+  followUpNotes      String?
+  submittedAt        DateTime         @default(now())
+
+  @@unique([visitId, agendaItemId, authorKey])
+}
+
+model VisitHistory {
+  id        String   @id @default(uuid())
+  visitId   String
+  visit     Visit    @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  actor     String
+  action    String
+  detail    Json?
+  createdAt DateTime @default(now())
+
+  @@index([visitId, createdAt])
+}
+
+// ============================================================ Notifications and audit
+
+enum EmailStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+model EmailNotification {
+  id             String      @id @default(uuid())
+  idempotencyKey String      @unique
+  type           String
+  recipient      String
+  subject        String
+  bodyText       String
+  relatedType    String?
+  relatedId      String?
+  status         EmailStatus @default(PENDING)
+  attempts       Int         @default(0)
+  lastError      String?
+  createdAt      DateTime    @default(now())
+  sentAt         DateTime?
+}
+
+model AuditEvent {
+  id          String   @id @default(uuid())
+  actor       String
+  action      String
+  recordType  String
+  recordId    String
+  context     Json?
+  createdAt   DateTime @default(now())
+
+  @@index([recordType, recordId])
+}

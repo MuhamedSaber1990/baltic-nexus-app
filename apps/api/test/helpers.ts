@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 
 /** Configure the environment, then boot the compiled app (tsc output carries the decorator metadata Nest needs). */
 export async function bootApp() {
@@ -12,9 +13,11 @@ export async function bootApp() {
   const { NestFactory } = await import('@nestjs/core');
   const { AppModule } = await import('../dist/app.module.js');
   const cookieParser = (await import('cookie-parser')).default;
-  const app = await NestFactory.create(AppModule, { logger: false });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: false });
   app.setGlobalPrefix('api');
   app.use(cookieParser());
+  // Same proxy trust as production (set the same way as main.ts), so tests can set the client address with X-Forwarded-For.
+  app.set('trust proxy', 1);
   await app.init();
   const { PrismaService } = await import('../dist/prisma.service.js');
   return { app, prisma: app.get(PrismaService) as any };

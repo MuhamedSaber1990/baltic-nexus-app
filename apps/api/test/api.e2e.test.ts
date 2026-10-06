@@ -170,7 +170,7 @@ describe('Rate limits', () => {
     const body = (n: number) => ({ title: `Limit test ${RUN} ${n}`, organizerName: 'Org', city: 'Vilnius', startsAt: new Date(Date.now() + 9 * 86_400_000).toISOString(),
       canonicalUrl: 'https://example.com/e', format: 'IN_PERSON', priceType: 'FREE', submitterEmail: 'org@example.com', permissionConfirmed: true });
     const codes: number[] = [];
-    for (let n = 1; n <= 6; n++) codes.push((await http.post('/api/events/submissions').send(body(n))).status);
+    for (let n = 1; n <= 6; n++) codes.push((await http.post('/api/events/submissions').set('X-Forwarded-For', '198.51.100.7').send(body(n))).status);
     expect(codes.slice(0, 5)).toEqual([201, 201, 201, 201, 201]);
     expect(codes[5]).toBe(429);
   });

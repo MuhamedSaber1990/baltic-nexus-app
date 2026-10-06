@@ -1,0 +1,19 @@
+import type { Metadata } from 'next';
+import { DM_Mono, DM_Sans, Manrope } from 'next/font/google';
+import './globals.css';
+import { Providers } from '@/components/providers';
+import { Shell } from '@/components/shell';
+
+const sans = DM_Sans({ subsets: ['latin', 'latin-ext'], variable: '--font-dm-sans' });
+const head = Manrope({ subsets: ['latin', 'latin-ext'], variable: '--font-manrope' });
+const mono = DM_Mono({ subsets: ['latin', 'latin-ext'], weight: ['400', '500'], variable: '--font-dm-mono' });
+
+export const metadata: Metadata = { title: 'Baltic Nexus', description: 'Baltic startup events, investor visits and deal flow.' };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={`${sans.variable} ${head.variable} ${mono.variable}`}>
+      <body><Providers><Shell>{children}</Shell></Providers></body>
+    </html>
+  );
+}

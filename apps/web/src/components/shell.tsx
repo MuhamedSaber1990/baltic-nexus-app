@@ -1,0 +1,83 @@
+'use client';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import type { ReactNode } from 'react';
+import { api } from '@/lib/api';
+import { useSession } from './providers';
+
+type Item = { href: string; label: string; icon: string; show?: boolean };
+
+export function Shell({ children }: { children: ReactNode }) {
+  const path = usePathname();
+  const router = useRouter();
+  const { me, refresh } = useSession();
+  const ws = me?.workspaces;
+  const bare = path.startsWith('/l/') || path.startsWith('/invite/') || path === '/login';
+
+  const area = path.startsWith('/visits') ? 'visits' : path.startsWith('/deals') ? 'deals' : path.startsWith('/admin') ? 'admin' : 'events';
+  const tabs = [
+    { key: 'events', href: '/events', label: 'Events' },
+    { key: 'visits', href: '/visits', label: 'Visits', show: !!(ws?.hosts.length || ws?.admin) },
+    { key: 'deals', href: '/deals', label: 'Deal flow' },
+    { key: 'admin', href: '/admin/events', label: 'Admin', show: !!ws?.admin },
+  ].filter((t) => t.show !== false);
+
+  const nav: Record<string, Item[]> = {
+    events: [
+      { href: '/events', label: 'Browse events', icon: '⌕' },
+      { href: '/events/for-you', label: 'For you', icon: '★' },
+      { href: '/events/saved', label: 'Saved', icon: '♡' },
+      { href: '/events/submit', label: 'Submit an event', icon: '＋' },
+    ],
+    visits: [
+      { href: '/visits', label: 'Visits', icon: '▣' },
+      { href: '/visits/new', label: 'New visit', icon: '＋' },
+      { href: '/visits/partners', label: 'Partner directory', icon: '☰' },
+    ],
+    deals: [
+      { href: '/deals', label: 'Discover', icon: '⌕' },
+      { href: '/deals/startups', label: 'My startups', icon: '▤', show: !!me?.user },
+      { href: '/deals/inbox', label: 'Startup inbox', icon: '▣', show: !!ws?.startups.length },
+      { href: '/deals/requests', label: 'Firm requests', icon: '↗', show: !!ws?.investorFirm },
+      { href: '/deals/firm', label: 'My firm', icon: '◉', show: !!me?.user },
+    ],
+    admin: [
+      { href: '/admin/events', label: 'Event review', icon: '✓' },
+      { href: '/admin/events/duplicates', label: 'Duplicates', icon: '⧉' },
+      { href: '/admin/events/sources', label: 'Sources', icon: '⚙' },
+      { href: '/admin/prospects', label: 'Prospects', icon: '☰' },
+      { href: '/admin/mail', label: 'Email outbox', icon: '✉' },
+    ],
+  };
+  const items = nav[area]!.filter((i) => i.show !== false);
+  const active = (href: string) => path === href || (href !== '/events' && href !== '/visits' && href !== '/deals' && href !== '/admin/events' && path.startsWith(href + '/'));
+
+  async function logout() { await api('/auth/logout', { method: 'POST' }); await refresh(); router.push('/events'); }
+
+  return (
+    <>
+      <header className="topbar">
+        <Link href="/events" className="brand"><span className="brandmark">bn</span><span>Baltic Nexus</span></Link>
+        {!bare && <nav className="tabs" aria-label="Workspace">{tabs.map((t) => <Link key={t.key} href={t.href} className={`tab ${area === t.key ? 'active' : ''}`}>{t.label}</Link>)}</nav>}
+        <div className="userbox">
+          {me?.user ? (
+            <>
+              <span className="who">{me.user.displayName}</span>
+              <span className="avatar" title={me.user.email}>{me.user.displayName.slice(0, 1)}</span>
+              <button className="textbtn" onClick={logout}>Sign out</button>
+            </>
+          ) : me ? <Link className="btn small" href={`/login?returnTo=${encodeURIComponent(path)}`}>Sign in</Link> : null}
+        </div>
+      </header>
+      {bare ? <main className="content" style={{ margin: '0 auto' }}>{children}</main> : (
+        <div className="layout">
+          <aside className="side">
+            <div className="label">{area === 'deals' ? 'Deal flow' : area[0]!.toUpperCase() + area.slice(1)}</div>
+            {items.map((i) => <Link key={i.href} href={i.href} className={`navitem ${active(i.href) || path === i.href ? 'active' : ''}`}><span>{i.icon}</span>{i.label}</Link>)}
+          </aside>
+          <main className="content">{children}</main>
+        </div>
+      )}
+    </>
+  );
+}

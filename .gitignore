@@ -17,3 +17,4 @@ apps/api/test/**/*.js.map
 apps/api/src/**/*.js
 apps/api/src/**/*.js.map
 apps/api/*.config.js
+deploy/.env.production

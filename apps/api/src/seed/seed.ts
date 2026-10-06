@@ -1,0 +1,51 @@
+/**
+ * Demo seed. Wipes ALL data, then creates demo personas, the source register and fictional demo records.
+ * Real Startup Lithuania events come from the live import (admin "Fetch now"), never from this file.
+ * Refuses to run when NODE_ENV=production.
+ */
+import { PrismaPg } from '@prisma/adapter-pg';
+import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
+import { PrismaClient } from '../generated/prisma/client.js';
+import { seedEvents } from './seed-events.js';
+import { seedVisits } from './seed-visits.js';
+import { seedDealflow } from './seed-dealflow.js';
+
+if (process.env.NODE_ENV === 'production') throw new Error('Refusing to seed in production');
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
+
+export type Db = typeof prisma;
+/** n days from today at hh:mm Vilnius local time (correct across daylight-saving changes). */
+export const day = (n: number, hh = 18, mm = 0) => {
+  const d = new Date(); d.setUTCDate(d.getUTCDate() + n);
+  const ymd = formatInTimeZone(d, 'Europe/Vilnius', 'yyyy-MM-dd');
+  return fromZonedTime(`${ymd}T${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:00`, 'Europe/Vilnius');
+};
+
+async function wipe() {
+  const tables = await prisma.$queryRaw<{ tablename: string }[]>`SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename <> '_prisma_migrations'`;
+  await prisma.$executeRawUnsafe(`TRUNCATE ${tables.map((t) => `"${t.tablename}"`).join(', ')} CASCADE`);
+}
+
+async function personas() {
+  const p = (key: string, name: string, email: string, admin = false) => prisma.user.create({ data: {
+    authProvider: 'DEMO', providerSubject: key, displayName: name, email, emailVerifiedAt: new Date(), platformRole: admin ? 'ADMIN' : 'USER' } });
+  return {
+    admin: await p('admin', 'Rasa (Baltic Nexus admin)', 'admin@demo.baltic-nexus.local', true),
+    coordinator: await p('coordinator', 'Lina (Go Vilnius coordinator)', 'coordinator@demo.baltic-nexus.local'),
+    founder: await p('founder', 'Tomas (founder, Demo GridFlex)', 'founder@demo.baltic-nexus.local'),
+    investor: await p('investor', 'Morgan Lee (North Shore Ventures)', 'morgan@demo.baltic-nexus.local'),
+    seeker: await p('seeker', 'Event seeker', 'seeker@demo.baltic-nexus.local'),
+  };
+}
+export type Personas = Awaited<ReturnType<typeof personas>>;
+
+async function main() {
+  await wipe();
+  const people = await personas();
+  await seedEvents(prisma, people);
+  const startups = await seedDealflow(prisma, people);
+  await seedVisits(prisma, people, startups);
+  console.log('Seed complete. Demo personas:', Object.keys(people).join(', '));
+}
+
+main().finally(() => prisma.$disconnect());

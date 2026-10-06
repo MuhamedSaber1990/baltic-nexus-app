@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { startupLithuania } from '../src/events/adapters/index.js';
+import { icalFeed, startupLithuania } from '../src/events/adapters/index.js';
 import { parseHeaderDate, parseProseDate, plainLetters } from '../src/events/adapters/text.js';
 import { evaluate } from '../src/events/rules.js';
 import { decide, normalizeTitle, score, timeProximity } from '../src/events/dedup.js';
@@ -31,6 +31,27 @@ describe('Startup Lithuania import (real feed snapshot, 6 Oct 2026)', () => {
     expect(oscar.city).toBe('Vilnius');
     const orbio = evs.find((e) => e.title.includes('Orbio'))!;
     expect(orbio.startsAt?.toISOString()).toBe('2026-10-15T15:00:00.000Z'); // 18:00 EEST
+  });
+});
+
+describe('Luma calendar import (Vilnius Founders export, 6 Oct 2026)', () => {
+  const ics = readFileSync(new URL('./fixtures/luma/vilnius-founders.ics', import.meta.url), 'utf8');
+  const load = () => icalFeed({ id: 'l', adapter: 'ical', url: 'https://api.lu.ma/ics/get?entity=calendar&id=cal-iVB97cIEYEuArQ4' }, async () => ics);
+
+  it('publishes the upcoming Vilnius events and holds the London ones', async () => {
+    const upcoming = (await load()).filter((e) => e.startsAt! > NOW);
+    expect(upcoming).toHaveLength(4);
+    const ok = upcoming.filter((e) => evaluate(e, NOW).ok);
+    expect(ok.map((e) => e.startsAt!.toISOString())).toEqual(['2026-10-15T15:00:00.000Z', '2026-11-12T16:00:00.000Z']);
+    for (const e of upcoming.filter((e) => e.title.includes('in London'))) expect(evaluate(e, NOW)).toEqual({ ok: false, reason: 'Outside the Baltics (London)' });
+  });
+
+  it('uses the public event page as the link and never a Luma link as the venue', async () => {
+    const e = (await load()).find((x) => x.startsAt?.toISOString() === '2026-10-15T15:00:00.000Z')!;
+    expect(e.url).toBe('https://luma.com/vilnius-5fas'); // the same page Startup Lithuania links to, so the two listings can merge
+    expect(e.venueName).toBeUndefined();
+    expect(e.city).toBe('Vilnius');
+    expect(e.text).not.toMatch(/https?:/);
   });
 });
 

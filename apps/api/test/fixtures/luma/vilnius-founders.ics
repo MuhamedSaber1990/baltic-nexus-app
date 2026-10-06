@@ -1,0 +1,509 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Luma//Vilnius Founders//EN
+X-WR-CALNAME:Vilnius Founders
+X-WR-CALDESC:Luma Calendar
+REFRESH-INTERVAL;VALUE=DURATION:PT12H
+X-PUBLISHED-TTL:PT12H
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+DTSTART:20250404T090000Z
+DTEND:20250404T110000Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-oLywKSs8LaZOU19@events.lu.ma
+SUMMARY:Vilnius Founder Fridays Lunch #11
+DESCRIPTION:Get up-to-date information at: https://luma.com/sjuz26o2\n\nAd
+ dress:\nCheck event page for more details.\n\nHosted by Edmundas Balcikoni
+ s
+LOCATION:https://luma.com/event/evt-oLywKSs8LaZOU19
+GEO:54.69756790380748;25.278368023194865
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20250502T090000Z
+DTEND:20250502T110000Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-jgVfEEgKdBxyEEF@events.lu.ma
+SUMMARY:Vilnius Founder Fridays Lunch #12
+DESCRIPTION:Get up-to-date information at: https://luma.com/k9oyys97\n\nAd
+ dress:\nCheck event page for more details.\n\nHosted by Edmundas Balcikoni
+ s
+LOCATION:https://luma.com/event/evt-jgVfEEgKdBxyEEF
+GEO:54.69532459249499;25.27224578898617
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20250516T150000Z
+DTEND:20250516T180000Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-APff1dtJZTJjSqt@events.lu.ma
+SUMMARY:🚀 Co-Founders & Cocktails: Spring Edition 🍸
+DESCRIPTION:Get up-to-date information at: https://luma.com/om9r64bk\n\nAd
+ dress:\nCheck event page for more details.\n\nHosted by Edmundas Balcikoni
+ s
+LOCATION:https://luma.com/event/evt-APff1dtJZTJjSqt
+GEO:54.68441074223399;25.27581025851663
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20250606T090000Z
+DTEND:20250606T110000Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-7o02hn6SvEzSdD5@events.lu.ma
+SUMMARY:Vilnius Founder Fridays Lunch #13
+DESCRIPTION:Get up-to-date information at: https://luma.com/5klzjzcd\n\nAd
+ dress:\nCheck event page for more details.\n\nHosted by Edmundas Balcikoni
+ s
+LOCATION:https://luma.com/event/evt-7o02hn6SvEzSdD5
+GEO:54.69455092080478;25.276536553414108
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20250620T150000Z
+DTEND:20250620T170000Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-ylnRcszBlXIvzj1@events.lu.ma
+SUMMARY:🚀 Co-Founders & Cocktails ☀️ Summer Edition 🍸 + Q&A with
+  Dmitrijus Borisenka, Co-founder of CoinGate
+DESCRIPTION:Get up-to-date information at: https://luma.com/hjp5q0gm\n\nAd
+ dress:\nCheck event page for more details.\n\nHosted by Edmundas Balcikoni
+ s
+LOCATION:https://luma.com/event/evt-ylnRcszBlXIvzj1
+GEO:54.68336223859037;25.275711803735216
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20250707T150000Z
+DTEND:20250707T170000Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-umGNm1DUmqTh3CE@events.lu.ma
+SUMMARY:🚀 Vilnius Founders & Cocktails 🍸 Q&A with JB Daguené – Fo
+ under & CEO of Evergrowth ✊
+DESCRIPTION:Get up-to-date information at: https://luma.com/2d5tygch\n\nAd
+ dress:\nCheck event page for more details.\n\nHosted by Edmundas Balcikoni
+ s
+LOCATION:https://luma.com/event/evt-umGNm1DUmqTh3CE
+GEO:54.68417914267506;25.281771503271194
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20250801T090000Z
+DTEND:20250801T110000Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-CDVwqFdeEWnnFjd@events.lu.ma
+SUMMARY:🚀 Vilnius Founder Fridays Lunch #15 - Swiss 🇨🇭 & Life Sci
+ ences Edition 🩸
+DESCRIPTION:Get up-to-date information at: https://luma.com/tg01mkd0\n\nAd
+ dress:\nCheck event page for more details.\n\nHosted by Edmundas Balcikoni
+ s
+LOCATION:https://luma.com/event/evt-CDVwqFdeEWnnFjd
+GEO:54.69206130358331;25.27267860242091
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20250823T150000Z
+DTEND:20250823T170000Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-imFHcas0r0VAh1u@events.lu.ma
+SUMMARY:🚀 Vilnius Founders & Cocktails 🍸 with CYCLE 2025 Speakers & 
+ Attendees
+DESCRIPTION:Get up-to-date information at: https://luma.com/q3ghyf3x\n\nAd
+ dress:\nCheck event page for more details.\n\nHosted by Edmundas Balcikoni
+ s
+LOCATION:https://luma.com/event/evt-imFHcas0r0VAh1u
+GEO:54.67689707233851;25.285847492716922
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20250904T143000Z
+DTEND:20250904T163000Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-qvc42R4G1omEcVL@events.lu.ma
+SUMMARY:🚀 Vilnius Founders & 🍸 Q&A with Thomas Plantenga, Group CEO 
+ at Vinted
+DESCRIPTION:Get up-to-date information at: https://luma.com/nz5ktsqs\n\nAd
+ dress:\nCheck event page for more details.\n\nHosted by Edmundas Balcikoni
+ s
+LOCATION:https://luma.com/event/evt-qvc42R4G1omEcVL
+GEO:54.67203027233962;25.26783872306707
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20251003T143000Z
+DTEND:20251003T163000Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-CvwPAobWVDoW4YL@events.lu.ma
+SUMMARY:🚀 Vilnius Founders & 🍸 Q&A with Tytus Cytowski ⚖️ + Afte
+ rparty with Unicorns Lithuania
+DESCRIPTION:Get up-to-date information at: https://luma.com/s2gqv6ip\n\nAd
+ dress:\nCheck event page for more details.\n\nHosted by Edmundas Balcikoni
+ s
+LOCATION:https://luma.com/event/evt-CvwPAobWVDoW4YL
+GEO:54.67197431452302;25.268254595402766
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20251106T153000Z
+DTEND:20251106T180000Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-X6M3TU01AOtuFGS@events.lu.ma
+SUMMARY:🚀 Vilnius Founders 🍸Q&A with Rytis Lauris, Co-Founder & CEO 
+ of Omnisend
+DESCRIPTION:Get up-to-date information at: https://luma.com/iej30bhi\n\nAd
+ dress:\nCheck event page for more details.\n\nHosted by Edmundas Balcikoni
+ s
+LOCATION:https://luma.com/event/evt-X6M3TU01AOtuFGS
+GEO:54.68554252500719;25.278493589907466
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20251212T153000Z
+DTEND:20251212T173000Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-gfiW8ikZGgBydLP@events.lu.ma
+SUMMARY:🚀 Vilnius Founders 🍸 Christmas Special! 🎄
+DESCRIPTION:Get up-to-date information at: https://luma.com/xn3csxca\n\nAd
+ dress:\nCheck event page for more details.\n\nHosted by Edmundas Balcikoni
+ s
+LOCATION:https://luma.com/event/evt-gfiW8ikZGgBydLP
+GEO:54.679468373417215;25.273323053814188
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20260108T153000Z
+DTEND:20260108T190000Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-HAvMYRMoJoSTAhi@events.lu.ma
+SUMMARY:🚀 Vilnius Founders 🍸 Latvian Edition 🇱🇻 in partnership
+  with TechChill 2026
+DESCRIPTION:Get up-to-date information at: https://luma.com/p45pgxlk\n\nAd
+ dress:\nLodge\n@ cafe LOŽĖ (Lodge) on the 2nd floor of The Old Theatre o
+ f Vilnius\nVilnius, Vilniaus apskritis\nLithuania\n\nHosted by Edmundas Ba
+ lcikonis
+LOCATION:Lodge, J. Basanavičiaus g. 13, 03107 Vilnius, Lithuania
+GEO:54.6808227;25.2732879
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20260206T153000Z
+DTEND:20260206T190000Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-8BcX6T7TenxmIk0@events.lu.ma
+SUMMARY:🚀 Vilnius Founders 🍸 on FinTech: Q&A with Andrius Bičeika, 
+ NED at Revolut, & Founders of Kashimi
+DESCRIPTION:Get up-to-date information at: https://luma.com/3chkm2eg\n\nAd
+ dress:\nCheck event page for more details.\n\nHosted by Edmundas Balcikoni
+ s
+LOCATION:https://luma.com/event/evt-8BcX6T7TenxmIk0
+GEO:54.68082071465361;25.276771256553758
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20260221T090000Z
+DTEND:20260221T110000Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-9RFNptUVRBK0M4w@events.lu.ma
+SUMMARY:Vilnius Founders Brunch + Adventure by Ieva @ Mindletic
+DESCRIPTION:Get up-to-date information at: https://luma.com/zghdud2n\n\nAd
+ dress:\nBackstage Roastery Café\nVilnius, Vilniaus apskritis\nLithuania\n
+ \nHosted by Edmundas Balcikonis
+LOCATION:Backstage Roastery Café, T.Ševčenkos g. 16h, 03229 Vilnius, Li
+ thuania
+GEO:54.674798499999994;25.2660406
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20260305T153000Z
+DTEND:20260305T190000Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-JquqWBWGqzdqmCk@events.lu.ma
+SUMMARY:🚀 Vilnius Founders & LT Dual-Use / Defence Tech
+DESCRIPTION:Get up-to-date information at: https://luma.com/e3g9p2xi\n\nAd
+ dress:\nCheck event page for more details.\n\nHosted by Edmundas Balcikoni
+ s
+LOCATION:https://luma.com/event/evt-JquqWBWGqzdqmCk
+GEO:54.69304863335141;25.266239695659344
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20260327T160000Z
+DTEND:20260327T190000Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-OBmSQzkLjvCqgVC@events.lu.ma
+SUMMARY:🇱🇻 Riga + Vilnius Founders 🍸 Warmup Before TechChill Clos
+ ing Party + Q&A with Helmuts, Founder & CEO of Sonarworks
+DESCRIPTION:Get up-to-date information at: https://luma.com/fxv1g6fn\n\nAd
+ dress:\nLabietis\nRīga\nLatvia\n\nHosted by Edmundas Balcikonis
+LOCATION:Labietis, Aristida Briāna iela 9a-2, Centra rajons, Rīga, LV-10
+ 01, Latvia
+GEO:56.9654552;24.1306908
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20260402T143000Z
+DTEND:20260402T180000Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-EG50hXas96pBxQs@events.lu.ma
+SUMMARY:🚀 Vilnius Founders 🍸 Q&A with Andra [FIRSTPICK] and Andrius 
+ [Copla]
+DESCRIPTION:Get up-to-date information at: https://luma.com/7bjariow\n\nAd
+ dress:\nCheck event page for more details.\n\nHosted by Edmundas Balcikoni
+ s
+LOCATION:https://luma.com/event/evt-EG50hXas96pBxQs
+GEO:54.682482853306105;25.271484653554403
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20260507T143000Z
+DTEND:20260507T180000Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-Ph0iSGJ8LlnccNa@events.lu.ma
+SUMMARY:🚀 Vilnius Founders 🍸 From Seed to Scale: Donatas Keras (Prac
+ tica Capital) & Justinas Lasevicius (TransferGo)
+DESCRIPTION:Get up-to-date information at: https://luma.com/ooleae2e\n\nAd
+ dress:\nCheck event page for more details.\n\nHosted by Edmundas Balcikoni
+ s
+LOCATION:https://luma.com/event/evt-Ph0iSGJ8LlnccNa
+GEO:54.6809205640663;25.270691461734295
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20260522T143000Z
+DTEND:20260522T180000Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-KGoXddntzaKhgYA@events.lu.ma
+SUMMARY:🚀 Vilnius Founders: How EU Policy Shapes Innovation & Startups 
+ 🇪🇺
+DESCRIPTION:Get up-to-date information at: https://luma.com/c4if6zfo\n\nAd
+ dress:\nCheck event page for more details.\n\nHosted by Edmundas Balcikoni
+ s
+LOCATION:https://luma.com/event/evt-KGoXddntzaKhgYA
+GEO:54.68553575662262;25.2796282230519
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20260604T143000Z
+DTEND:20260604T180000Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-oY0VUT3yXESmHJV@events.lu.ma
+SUMMARY:🚀 Vilnius Founders: Building and Scaling Deep Tech in Defence
+DESCRIPTION:Get up-to-date information at: https://luma.com/9qvznh01\n\nAd
+ dress:\nCheck event page for more details.\n\nHosted by Edmundas Balcikoni
+ s
+LOCATION:https://luma.com/event/evt-oY0VUT3yXESmHJV
+GEO:54.681958784839935;25.276609418794244
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20260605T150000Z
+DTEND:20260605T151500Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-02NZWjaDwyJAyHH@events.lu.ma
+SUMMARY:🚀 Spring Fundraising 💸
+DESCRIPTION:Get up-to-date information at: https://luma.com/vilnius-0o4t\n
+ \nHosted by Edmundas Balcikonis
+LOCATION:https://luma.com/event/evt-02NZWjaDwyJAyHH
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20260702T143000Z
+DTEND:20260702T180000Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-jpAkTvYSA6wGn25@events.lu.ma
+SUMMARY:🚀 Vilnius Founders 🍸 Summer Party @ Ovoko HQ ☀️
+DESCRIPTION:Get up-to-date information at: https://luma.com/h48e431q\n\nAd
+ dress:\nCheck event page for more details.\n\nHosted by Edmundas Balcikoni
+ s
+LOCATION:https://luma.com/event/evt-jpAkTvYSA6wGn25
+GEO:54.66850210121725;25.266721814137256
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20260716T160000Z
+DTEND:20260716T190000Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-92FfNS0gh43niKP@events.lu.ma
+SUMMARY:🚀 Vilnius Founders in Warsaw 🧜
+DESCRIPTION:Get up-to-date information at: https://luma.com/brimwl7e\n\nAd
+ dress:\nCheck event page for more details.\n\nHosted by Edmundas Balcikoni
+ s
+LOCATION:https://luma.com/event/evt-92FfNS0gh43niKP
+GEO:52.23940421196435;21.030978566928002
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20260819T150000Z
+DTEND:20260819T180000Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-cVRiXkQQTkhqmGD@events.lu.ma
+SUMMARY:🚀 Vilnius Founders: Selling Beyond Borders - GTM Lessons from V
+ inted & the World powered by BADideas.fund
+DESCRIPTION:Get up-to-date information at: https://luma.com/vilnius-a4os\n
+ \nAddress:\nCheck event page for more details.\n\nHosted by Edmundas Balci
+ konis
+LOCATION:https://luma.com/event/evt-cVRiXkQQTkhqmGD
+GEO:54.671670495076;25.263847011116876
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20260910T150000Z
+DTEND:20260910T180000Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-vDE6GaggT8jBVhM@events.lu.ma
+SUMMARY:🚀 Vilnius Founders: EU Data, AI & Advertising Rules — What St
+ artups Need to Know
+DESCRIPTION:Get up-to-date information at: https://luma.com/vilnius-jo5j\n
+ \nAddress:\nCheck event page for more details.\n\nHosted by Edmundas Balci
+ konis
+LOCATION:https://luma.com/event/evt-vDE6GaggT8jBVhM
+GEO:54.68365225881116;25.276893237337195
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20260915T150000Z
+DTEND:20260915T180000Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-N1qsR8Bl484laeg@events.lu.ma
+SUMMARY:🚀 Vilnius Founders: Fundraising and Winning in the US 🇺🇸
+DESCRIPTION:Get up-to-date information at: https://luma.com/vilnius-6may\n
+ \nAddress:\nCheck event page for more details.\n\nHosted by Edmundas Balci
+ konis
+LOCATION:https://luma.com/event/evt-N1qsR8Bl484laeg
+GEO:54.67063069785346;25.26791282018629
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20260923T150000Z
+DTEND:20260923T180000Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-Bj8HqjZAaaRs3wq@events.lu.ma
+SUMMARY:🚀 Vilnius Founders Come to Klaipėda ⚓: AI Beyond the Hype
+DESCRIPTION:Get up-to-date information at: https://luma.com/vilnius-ev38\n
+ \nAddress:\nCheck event page for more details.\n\nHosted by Edmundas Balci
+ konis
+LOCATION:https://luma.com/event/evt-Bj8HqjZAaaRs3wq
+GEO:55.70888024293685;21.12295307080251
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20261015T150000Z
+DTEND:20261015T180000Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-jXXDrHeij1XRytx@events.lu.ma
+SUMMARY:🚀 Vilnius Founders: Building Global Brands with Marius Buzaitis
+  | Orbio World and Vykintas Maknickas | Saily
+DESCRIPTION:Get up-to-date information at: https://luma.com/vilnius-5fas\n
+ \nAddress:\nCheck event page for more details.\n\nHosted by Edmundas Balci
+ konis
+LOCATION:https://luma.com/event/evt-jXXDrHeij1XRytx
+GEO:54.67108753610739;25.262522650209036
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20261021
+DTEND;VALUE=DATE:20261024
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-gQalxRFG9tG55id@events.lu.ma
+SUMMARY:🚀 Vilnius Founders in London 🇬🇧 Lithuania–UK Business F
+ orum 2026
+DESCRIPTION:Get up-to-date information at: https://luma.com/vilnius-5y4f\n
+ \nAddress:\nCheck event page for more details.\n\nHosted by Edmundas Balci
+ konis
+LOCATION:https://luma.com/event/evt-gQalxRFG9tG55id
+GEO:51.50815129864595;-0.018556315470947368
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20261021T120000Z
+DTEND:20261021T140000Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-314UR30SdlGn5Et@events.lu.ma
+SUMMARY:🚀 Vilnius Founders in London: Meet Lithuania’s Next Startup W
+ ave
+DESCRIPTION:Get up-to-date information at: https://luma.com/vilnius-tmjj\n
+ \nAddress:\nCheck event page for more details.\n\nHosted by Edmundas Balci
+ konis
+LOCATION:https://luma.com/event/evt-314UR30SdlGn5Et
+GEO:51.49050725089844;-0.12847856985472503
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20261112T160000Z
+DTEND:20261112T190000Z
+DTSTAMP:20261006T225709Z
+ORGANIZER;CN="Edmundas Balcikonis":MAILTO:calendar-invite@lu.ma
+UID:evt-fmOaVjuXtpmrG0O@events.lu.ma
+SUMMARY:🚀 Vilnius Founders: Building & Backing Lithuania’s Defence St
+ artups
+DESCRIPTION:Get up-to-date information at: https://luma.com/vilnius-0ayf\n
+ \nAddress:\nCheck event page for more details.\n\nHosted by Edmundas Balci
+ konis
+LOCATION:https://luma.com/event/evt-fmOaVjuXtpmrG0O
+GEO:54.66890223925942;25.262536172306348
+SEQUENCE:213490629
+STATUS:TENTATIVE
+END:VEVENT
+END:VCALENDAR

@@ -67,20 +67,38 @@ export async function genericRss(src: SourceLike, get: Fetcher = httpFetch): Pro
 }
 
 /** iCal feeds: structured start/end/location. */
+const URL_RE = /https?:\/\/\S+/g;
+
+/** A city named as the place of the event ("... in London", "... at Riga"), which beats a city in a community name. */
+function placeCity(title: string): string | undefined {
+  for (const m of title.matchAll(/\b(?:in|at)\s+(\p{Lu}[\p{L}-]+(?:\s\p{Lu}[\p{L}-]+)?)/gu)) {
+    const c = detectCity(m[1]!);
+    if (c) return c;
+  }
+  return undefined;
+}
+
 export async function icalFeed(src: SourceLike, get: Fetcher = httpFetch): Promise<NormalizedEvent[]> {
   const data = ical.sync.parseICS(await get(src.url!));
   const out: NormalizedEvent[] = [];
   for (const v of Object.values(data)) {
     if (!v || v.type !== 'VEVENT') continue;
     const ev = v as VEvent;
-    const loc = typeof ev.location === 'string' ? ev.location : (ev.location as any)?.val;
-    const desc = typeof ev.description === 'string' ? ev.description : (ev.description as any)?.val ?? '';
-    const summary = typeof ev.summary === 'string' ? ev.summary : (ev.summary as any)?.val ?? '';
-    const url = typeof ev.url === 'string' ? ev.url : (ev.url as any)?.val;
-    const online = /\b(online|zoom|teams|google meet|webinar)\b/i.test(`${loc ?? ''} ${desc}`) && !detectCity(loc ?? '');
+    const rawLoc: string | undefined = typeof ev.location === 'string' ? ev.location : (ev.location as any)?.val;
+    const desc: string = typeof ev.description === 'string' ? ev.description : (ev.description as any)?.val ?? '';
+    const summary: string = typeof ev.summary === 'string' ? ev.summary : (ev.summary as any)?.val ?? '';
+    // Luma exports put a link to the event in LOCATION and the public page and address in DESCRIPTION.
+    const locIsLink = !!rawLoc && /^https?:\/\//.test(rawLoc.trim());
+    const pageLink = /Get up-to-date information at:\s*(https?:\/\/\S+)/i.exec(desc)?.[1];
+    const address = /Address:\s*\n([^\n]+)/i.exec(desc)?.[1]?.trim();
+    const loc = locIsLink ? (address && !/check event page/i.test(address) ? address : undefined) : rawLoc;
+    const url = (typeof ev.url === 'string' ? ev.url : (ev.url as any)?.val) ?? pageLink ?? (locIsLink ? rawLoc!.trim() : undefined);
+    const prose = desc.replace(URL_RE, ' ');
+    const city = (loc ? detectCity(loc) : undefined) ?? placeCity(summary) ?? detectCity(summary) ?? detectCity(prose);
+    const online = /\b(online|zoom|teams|google meet|webinar)\b/i.test(`${loc ?? ''} ${prose}`) && !(loc && detectCity(loc));
     out.push({ externalId: ev.uid, title: summary, url, startsAt: ev.start ? new Date(ev.start) : undefined, endsAt: ev.end ? new Date(ev.end) : undefined,
-      venueName: loc?.slice(0, 140), city: detectCity(loc ?? '') ?? detectCity(desc), organizerName: (ev.organizer as any)?.params?.CN,
-      isOnline: online, text: htmlToText(desc).slice(0, 2000) });
+      venueName: loc?.slice(0, 140), city, organizerName: (ev.organizer as any)?.params?.CN,
+      isOnline: online, text: htmlToText(prose).slice(0, 2000) });
   }
   return out;
 }

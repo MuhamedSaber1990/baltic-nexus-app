@@ -11,9 +11,10 @@ import { VisitsModule } from './visits/visits.module.js';
 import { DealflowModule } from './dealflow/dealflow.module.js';
 import { HealthController } from './health.controller.js';
 import { RateLimitModule } from './common/rate-limit.js';
+import { AccountModule } from './account/account.controller.js';
 
 @Module({
-  imports: [RateLimitModule, PrismaModule, AuditModule, QueueModule, MailModule, StorageModule, AuthModule, EventsModule, VisitsModule, DealflowModule],
+  imports: [RateLimitModule, PrismaModule, AuditModule, QueueModule, MailModule, StorageModule, AuthModule, EventsModule, VisitsModule, DealflowModule, AccountModule],
   controllers: [HealthController],
 })
 export class AppModule implements NestModule {

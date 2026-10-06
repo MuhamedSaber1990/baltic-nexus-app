@@ -175,3 +175,27 @@ describe('Rate limits', () => {
     expect(codes[5]).toBe(429);
   });
 });
+
+describe('Account data rights', () => {
+  it('exports the user’s own data and deletes the account by anonymizing it', async () => {
+    const owner = await persona(app, prisma, 'gdpr-owner');
+    const s = await startup(owner.user.id, 'Erasable UAB');
+    const exp = await owner.agent.get('/api/me/export').expect(200);
+    expect(exp.headers['content-disposition']).toContain('attachment');
+    const data = JSON.parse(exp.text);
+    expect(data.user.email).toBe(owner.user.email);
+    expect(data.user.startupProfiles[0].companyName).toContain('Erasable UAB');
+
+    // Refused while the user still owns a startup profile.
+    await owner.agent.post('/api/me/delete').send({ confirm: 'DELETE' }).expect(409);
+    await owner.agent.post(`/api/startups/${s.id}/remove`).expect(201);
+    await owner.agent.post('/api/me/delete').send({ confirm: 'nope' }).expect(400);
+    await owner.agent.post('/api/me/delete').send({ confirm: 'DELETE' }).expect(201);
+
+    expect((await owner.agent.get('/api/auth/me').expect(200)).body.user).toBeNull();
+    const after = await prisma.user.findUnique({ where: { id: owner.user.id } });
+    expect(after.email).toBe(`deleted-${owner.user.id}@invalid`);
+    expect(after.displayName).toBe('Deleted user');
+    expect(await prisma.session.count({ where: { userId: owner.user.id } })).toBe(0);
+  });
+});

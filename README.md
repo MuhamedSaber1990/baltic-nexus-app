@@ -117,7 +117,7 @@ outreach/                     invitation texts for startups, partners and Go Vil
 
 ## Production
 
-The production setup is one small Linux VM (Oracle Cloud Always Free, Frankfurt) running the API, worker, PostgreSQL, Valkey, Caddy for HTTPS and a nightly backup job with Docker Compose, plus the web app on Vercel.
+The production setup is one small Linux VM (an Azure VM in France Central, paid from the Azure for Students credit) running the API, worker, PostgreSQL, Valkey, Caddy for HTTPS and a nightly backup job with Docker Compose, plus the web app on Vercel.
 
 1. On the VM: `deploy/setup-vm.sh`, then fill in `deploy/.env.production` from `deploy/.env.production.example`.
 2. Start the stack with `deploy/update.sh`. It refuses to run while placeholders remain, then pulls, rebuilds and waits for the health check.

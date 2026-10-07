@@ -41,7 +41,7 @@ export default function Privacy() {
       <table>
         <thead><tr><th>Provider</th><th>Purpose</th><th>Location</th></tr></thead>
         <tbody>
-          <tr><td>Oracle Cloud</td><td>Servers, database and file storage</td><td>Frankfurt, Germany (EU)</td></tr>
+          <tr><td>Microsoft Azure</td><td>Server, database, file storage and backups</td><td>Paris, France (EU)</td></tr>
           <tr><td>Vercel</td><td>Hosting the website pages</td><td>Global network; USA-based company</td></tr>
           <tr><td>Resend</td><td>Sending notification emails</td><td>USA</td></tr>
           <tr><td>Google, Microsoft</td><td>Sign-in, when you choose them</td><td>Under their own privacy policies</td></tr>

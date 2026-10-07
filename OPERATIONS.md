@@ -1,6 +1,6 @@
 # Operations
 
-How to run Baltic Nexus in production. The web app runs on Vercel; the API, worker, PostgreSQL, Valkey and backups run with Docker Compose on one Oracle Cloud VM in `/opt/baltic-nexus`.
+How to run Baltic Nexus in production. The web app runs on Vercel; the API, worker, PostgreSQL, Valkey and backups run with Docker Compose on one Azure VM (France Central) in `/opt/baltic-nexus`. Uploaded files are kept on the server in the `uploads` volume.
 
 All server commands below run on the VM from `/opt/baltic-nexus`. This shorthand saves typing:
 
@@ -35,7 +35,7 @@ dc logs --tail 50 caddy     # certificate and proxy problems
 curl -s https://api.<your-domain>/api/health
 ```
 
-Set up a free UptimeRobot monitor on `https://api.<your-domain>/api/health` every 5 minutes. It alerts you when the API is down and keeps the VM from looking idle to Oracle.
+Set up a free UptimeRobot monitor on `https://api.<your-domain>/api/health` every 5 minutes. It alerts you when the API is down.
 
 Admins also get an email when an event source fails to fetch or an email fails after its last retry.
 
@@ -56,7 +56,15 @@ dc exec backup sh -c 'pg_restore --clean --if-exists --no-owner -d "$PGDATABASE"
 dc start api
 ```
 
-To restore from the bucket, download the file in the Oracle console, copy it to the VM, then `docker cp <file> $(dc ps -q backup):/backups/` and restore as above.
+Restore uploaded files from the matching archive:
+
+```bash
+dc stop api
+dc run --rm --no-deps -v baltic-nexus_backups:/backups --entrypoint sh api -c 'rm -rf /app/storage/files && tar -xzf /backups/baltic-nexus-files-<stamp>.tar.gz -C /app/storage'
+dc start api
+```
+
+If off-server backups are set up, download the file from the bucket, copy it to the VM, then `docker cp <file> $(dc ps -q backup):/backups/` and restore as above.
 
 Test a restore once a month on a scratch database so you know it works.
 

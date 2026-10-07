@@ -20,7 +20,7 @@ What we would need from Go Vilnius:
 2. One upcoming visit, ideally with three to six meetings.
 3. Thirty minutes for a walkthrough, and thirty minutes after the visit to tell me what to fix.
 
-Data: the service runs in the EU (Oracle Cloud, Frankfurt). Only Go Vilnius coordinators see the full visit. Partners see only their own meeting, and visit records are anonymized 24 months after the visit closes. For this pilot I am the data controller; if you continue afterwards, we would sign a data processing agreement so that Go Vilnius is the controller.
+Data: the service runs in the EU (Microsoft Azure, Paris). Only Go Vilnius coordinators see the full visit. Partners see only their own meeting, and visit records are anonymized 24 months after the visit closes. For this pilot I am the data controller; if you continue afterwards, we would sign a data processing agreement so that Go Vilnius is the controller.
 
 There is no cost and no commitment. If it isn't useful, we stop and I delete the visit data on request.
 

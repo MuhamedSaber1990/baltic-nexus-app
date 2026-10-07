@@ -1,6 +1,6 @@
 # Deploying the web app on Vercel
 
-The web app (`apps/web`) runs on Vercel. The API runs on the Oracle server (see `deploy/setup-vm.sh`). In production the browser calls the API directly at `https://api.<your-domain>`, so Vercel never proxies API traffic.
+The web app (`apps/web`) runs on Vercel. The API runs on the server (see `deploy/setup-vm.sh`). In production the browser calls the API directly at `https://api.<your-domain>`, so Vercel never proxies API traffic.
 
 ## 1. Import the project
 
@@ -36,7 +36,7 @@ In Vercel, open **Settings → Domains** and add `<your-domain>` and `www.<your-
 | --- | --- | --- |
 | A | `@` | `76.76.21.21` |
 | CNAME | `www` | `cname.vercel-dns.com` |
-| A | `api` | the Oracle VM's public IP |
+| A | `api` | the server's public IP |
 
 Vercel issues the HTTPS certificate for the web app. Caddy on the server issues the one for `api.<your-domain>`.
 

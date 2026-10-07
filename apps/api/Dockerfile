@@ -1,6 +1,6 @@
 # API and background worker. Build from the repository root:
 #   docker build -f apps/api/Dockerfile -t baltic-nexus-api .
-# Works on amd64 and arm64 (Oracle Ampere); build on the target machine.
+# Works on amd64 and arm64; build on the target machine.
 
 FROM node:24-bookworm-slim AS build
 WORKDIR /repo
@@ -16,6 +16,8 @@ FROM node:24-bookworm-slim
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build --chown=node:node /out .
+# Uploaded files when STORAGE_DRIVER=local; mount a volume here so they survive rebuilds.
+RUN mkdir -p /app/storage/files && chown -R node:node /app/storage
 USER node
 EXPOSE 4000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \

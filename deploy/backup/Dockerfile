@@ -1,4 +1,4 @@
-# Nightly PostgreSQL dump at 02:30 UTC, copied to S3-compatible storage (Oracle Object Storage) with rclone.
+# Nightly PostgreSQL dump and uploaded-files archive at 02:30 UTC, optionally copied to S3-compatible storage with rclone.
 FROM postgres:17-alpine
 RUN apk add --no-cache rclone tzdata
 COPY backup.sh /usr/local/bin/backup.sh

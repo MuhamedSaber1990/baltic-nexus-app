@@ -1,4 +1,4 @@
-# Production stack for one server (Oracle Cloud Always Free Ampere VM).
+# Production stack for one Ubuntu server (an Azure VM in France Central; any small Linux VM works).
 # Usage, from the repository root:
 #   docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env.production up -d --build
 name: baltic-nexus
@@ -32,6 +32,7 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       REDIS_URL: redis://redis:6379
+    volumes: [uploads:/app/storage]
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_started }
@@ -67,7 +68,7 @@ services:
       PGUSER: ${POSTGRES_USER}
       PGPASSWORD: ${POSTGRES_PASSWORD}
       PGDATABASE: ${POSTGRES_DB}
-    volumes: [backups:/backups]
+    volumes: [backups:/backups, "uploads:/uploads:ro"]
     depends_on:
       postgres: { condition: service_healthy }
 
@@ -77,3 +78,4 @@ volumes:
   caddy_data:
   caddy_config:
   backups:
+  uploads:

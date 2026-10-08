@@ -43,7 +43,7 @@ export default function Privacy() {
         <tbody>
           <tr><td>Microsoft Azure</td><td>Server, database, file storage and backups</td><td>Paris, France (EU)</td></tr>
           <tr><td>Vercel</td><td>Hosting the website pages</td><td>Global network; USA-based company</td></tr>
-          <tr><td>Resend</td><td>Sending notification emails</td><td>USA</td></tr>
+          <tr><td>Google (Gmail)</td><td>Sending notification emails</td><td>Global data centres; USA-based company</td></tr>
           <tr><td>Google, Microsoft</td><td>Sign-in, when you choose them</td><td>Under their own privacy policies</td></tr>
           <tr><td>Cloudflare</td><td>Domain name system (DNS) only</td><td>Global</td></tr>
         </tbody>

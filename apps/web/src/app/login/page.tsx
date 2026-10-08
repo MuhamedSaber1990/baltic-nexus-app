@@ -27,8 +27,8 @@ function Login() {
       <p className="sub">Use your work account. Your email is verified by the provider and never shown to other users without your consent.</p>
       {error && <div className="notice bad" style={{ marginTop: 14 }}>{error === 'cancelled' ? 'Sign-in was cancelled.' : 'Sign-in failed. Please try again.'}</div>}
       <div className="stack" style={{ marginTop: 18 }}>
-        <a className={`btn ${opts?.google ? '' : 'secondary'}`} aria-disabled={!opts?.google} href={opts?.google ? apiUrl(`/auth/google/start?returnTo=${encodeURIComponent(returnTo)}`) : undefined}>Continue with Google</a>
-        <a className={`btn ${opts?.microsoft ? '' : 'secondary'}`} aria-disabled={!opts?.microsoft} href={opts?.microsoft ? apiUrl(`/auth/microsoft/start?returnTo=${encodeURIComponent(returnTo)}`) : undefined}>Continue with Microsoft</a>
+        {opts?.google && <a className="btn" href={apiUrl(`/auth/google/start?returnTo=${encodeURIComponent(returnTo)}`)}>Continue with Google</a>}
+        {opts?.microsoft && <a className="btn" href={apiUrl(`/auth/microsoft/start?returnTo=${encodeURIComponent(returnTo)}`)}>Continue with Microsoft</a>}
         {opts && !opts.google && !opts.microsoft && !opts.demo && <p className="small muted">Sign-in is not configured yet.</p>}
         <p className="small muted" style={{ margin: 0 }}>By signing in you agree to the <Link href="/terms">terms of use</Link> and confirm you have read the <Link href="/privacy">privacy notice</Link>.</p>
       </div>

@@ -42,6 +42,7 @@ export default function Privacy() {
         <thead><tr><th>Provider</th><th>Purpose</th><th>Location</th></tr></thead>
         <tbody>
           <tr><td>Microsoft Azure</td><td>Server, database, file storage and backups</td><td>Paris, France (EU)</td></tr>
+          <tr><td>Backblaze</td><td>Encrypted off-site copy of the nightly backups</td><td>Amsterdam, Netherlands (EU)</td></tr>
           <tr><td>Vercel</td><td>Hosting the website pages</td><td>Global network; USA-based company</td></tr>
           <tr><td>Google (Gmail)</td><td>Sending notification emails</td><td>Global data centres; USA-based company</td></tr>
           <tr><td>Google, Microsoft</td><td>Sign-in, when you choose them</td><td>Under their own privacy policies</td></tr>

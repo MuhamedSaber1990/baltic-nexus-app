@@ -64,7 +64,7 @@ dc run --rm --no-deps -v baltic-nexus_backups:/backups --entrypoint sh api -c 'r
 dc start api
 ```
 
-If off-server backups are set up, download the file from the bucket, copy it to the VM, then `docker cp <file> $(dc ps -q backup):/backups/` and restore as above.
+Off-server copies go to the Backblaze B2 bucket set in `S3_BUCKET` (EU Central), kept for 14 days. To use one, download the file from the bucket, copy it to the VM, then `docker cp <file> $(dc ps -q backup):/backups/` and restore as above.
 
 Test a restore once a month on a scratch database so you know it works.
 

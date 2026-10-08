@@ -3,6 +3,7 @@
 # are present, 14 days in off-server object storage.
 # Run by cron nightly; run by hand with: docker compose ... exec backup backup.sh
 set -eu
+# The bucket must already exist; keys limited to one bucket may not create or list buckets.
 [ -f /etc/backup.env ] && . /etc/backup.env
 
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
@@ -19,7 +20,8 @@ find /backups -name 'baltic-nexus-*' -mtime +7 -delete
 if [ -n "${S3_ENDPOINT:-}" ] && [ -n "${S3_ACCESS_KEY:-}" ]; then
   export RCLONE_CONFIG_OBJ_TYPE=s3 RCLONE_CONFIG_OBJ_PROVIDER=Other RCLONE_CONFIG_OBJ_ENDPOINT="$S3_ENDPOINT" \
          RCLONE_CONFIG_OBJ_REGION="${S3_REGION:-auto}" RCLONE_CONFIG_OBJ_ACCESS_KEY_ID="$S3_ACCESS_KEY" \
-         RCLONE_CONFIG_OBJ_SECRET_ACCESS_KEY="$S3_SECRET_KEY" RCLONE_CONFIG_OBJ_FORCE_PATH_STYLE=true
+         RCLONE_CONFIG_OBJ_SECRET_ACCESS_KEY="$S3_SECRET_KEY" RCLONE_CONFIG_OBJ_FORCE_PATH_STYLE=true \
+         RCLONE_CONFIG_OBJ_NO_CHECK_BUCKET=true
   target="obj:${BACKUP_BUCKET:-${S3_BUCKET}}/backups"
   for f in "$db" "$files"; do [ -f "$f" ] && rclone copyto "$f" "$target/$(basename "$f")"; done
   rclone delete --min-age 14d "$target"

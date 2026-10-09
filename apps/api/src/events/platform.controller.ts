@@ -343,7 +343,16 @@ export class EventPlatformController {
           ...(term ? { OR: [{ displayName: { contains: term, mode: 'insensitive' } }, { profile: { is: { headline: { contains: term, mode: 'insensitive' } } } }] } : {}) } },
       orderBy: { createdAt: 'asc' }, take: 500, include: { user: { select: publicPerson } },
     });
-    return { visible: true, count, people: rows.map((r) => ({ ...r.user, listed: r.listed, checkedIn: r.status === 'CHECKED_IN', bookmarked: marked.has(r.userId) })) };
+    // The viewer's connection state with each person, so the list can show Connect / Message without extra requests.
+    const ids = rows.map((r) => r.userId);
+    const conns = await this.prisma.connection.findMany({ where: { status: { in: ['PENDING', 'ACCEPTED'] }, OR: [{ requesterId: u.id, addresseeId: { in: ids } }, { addresseeId: u.id, requesterId: { in: ids } }] } });
+    const convs = await this.prisma.conversation.findMany({ where: { OR: ids.map((id) => (u.id < id ? { userLowId: u.id, userHighId: id } : { userLowId: id, userHighId: u.id })) }, select: { id: true, userLowId: true, userHighId: true } });
+    const stateOf = (other: string) => {
+      const c = conns.find((x) => x.requesterId === other || x.addresseeId === other);
+      const conv = convs.find((x) => x.userLowId === other || x.userHighId === other);
+      return { status: c?.status ?? null, direction: c ? (c.requesterId === u.id ? 'OUT' : 'IN') : null, id: c?.id ?? null, conversationId: c?.status === 'ACCEPTED' ? conv?.id ?? null : null, blocked: false };
+    };
+    return { visible: true, count, people: rows.map((r) => ({ ...r.user, listed: r.listed, checkedIn: r.status === 'CHECKED_IN', bookmarked: marked.has(r.userId), connection: stateOf(r.userId) })) };
   }
 
   @Post('events/:id/bookmarks/:userId')

@@ -56,6 +56,9 @@ model User {
   profile           Profile?
   applications      RoleApplication[]     @relation("Applicant")
   pageMemberships   BusinessMembership[]
+  attendance        EventAttendance[]
+  bookmarks         PersonBookmark[]      @relation("BookmarkOwner")
+  bookmarkedBy      PersonBookmark[]      @relation("BookmarkTarget")
 }
 
 enum AccountType {
@@ -155,6 +158,7 @@ model BusinessPage {
   createdAt     DateTime             @default(now())
   updatedAt     DateTime             @updatedAt
   members       BusinessMembership[]
+  events        Event[]
 
   @@index([status, kind])
 }
@@ -645,6 +649,18 @@ model Event {
   createdBy       User?       @relation("EventCreator", fields: [createdByUserId], references: [id])
   submitterEmail  String?
   mergedIntoId    String?
+  /// NATIVE events are run on Baltic Nexus (registration, guest list, check-in); EXTERNAL ones link out.
+  origin              EventOrigin          @default(EXTERNAL)
+  organizerPageId     String?
+  organizerPage       BusinessPage?        @relation(fields: [organizerPageId], references: [id], onDelete: SetNull)
+  visibility          EventVisibility      @default(PUBLIC)
+  /// Native events only: null means unlimited.
+  capacity            Int?
+  waitlistEnabled     Boolean              @default(true)
+  registrationClosesAt DateTime?
+  guestListVisibility GuestListVisibility  @default(ATTENDEES)
+  feedbackRequestedAt DateTime?
+  cancelledAt         DateTime?
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
 
@@ -652,8 +668,107 @@ model Event {
   rawRecords   RawEventRecord[]
   saves        EventSave[]
   reports      EventReport[]
+  attendance   EventAttendance[]
+  accessCodes  EventAccessCode[]
+  invites      EventInvite[]
 
   @@index([status, startsAt])
+}
+
+enum EventOrigin {
+  EXTERNAL
+  NATIVE
+}
+
+enum EventVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum GuestListVisibility {
+  ATTENDEES
+  ORGANIZER_ONLY
+}
+
+enum AttendanceStatus {
+  GOING
+  REGISTERED
+  WAITLISTED
+  CHECKED_IN
+  CANCELLED
+}
+
+enum AttendanceSource {
+  SELF_DECLARED
+  REGISTRATION
+  INVITE
+  ACCESS_CODE
+}
+
+/// Who is attending an event. External events: "I'm attending" (GOING). Native events: registration with capacity and waitlist.
+model EventAttendance {
+  eventId     String
+  event       Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status      AttendanceStatus
+  source      AttendanceSource
+  /// Shown on the event's guest lists.
+  listed      Boolean          @default(true)
+  checkedInAt DateTime?
+  checkedInById String?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@id([eventId, userId])
+  @@index([eventId, status, createdAt])
+  @@index([userId, status])
+}
+
+/// Single-use codes that let someone register for a private event. Only a hash is stored.
+model EventAccessCode {
+  id           String    @id @default(uuid())
+  eventId      String
+  event        Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  codeHash     String    @unique
+  label        String?
+  createdById  String
+  usedByUserId String?
+  usedAt       DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([eventId])
+}
+
+/// An emailed invitation to an event. For an address without an account, it is the placeholder until they sign up.
+model EventInvite {
+  id          String           @id @default(uuid())
+  eventId     String
+  event       Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  email       String
+  userId      String?
+  tokenHash   String           @unique
+  invitedById String
+  status      InvitationStatus @default(PENDING)
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  createdAt   DateTime         @default(now())
+
+  @@unique([eventId, email])
+  @@index([email])
+}
+
+/// A person someone saved to look at later, optionally from a particular event's guest list.
+model PersonBookmark {
+  id           String   @id @default(uuid())
+  ownerId      String
+  owner        User     @relation("BookmarkOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  targetUserId String
+  target       User     @relation("BookmarkTarget", fields: [targetUserId], references: [id], onDelete: Cascade)
+  eventId      String?
+  createdAt    DateTime @default(now())
+
+  @@index([ownerId, eventId])
 }
 
 model EventSourceLink {

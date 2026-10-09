@@ -133,7 +133,9 @@ export class EventsAdminController {
     const d = await this.prisma.duplicateCandidate.findUnique({ where: { id } });
     if (!d || d.status !== 'PENDING') throw new NotFoundException();
     const [a, b] = await Promise.all([this.prisma.event.findUniqueOrThrow({ where: { id: d.eventAId } }), this.prisma.event.findUniqueOrThrow({ where: { id: d.eventBId } })]);
-    const [keep, drop] = a.createdAt <= b.createdAt ? [a, b] : [b, a];
+    if (a.origin === 'NATIVE' && b.origin === 'NATIVE') throw new BadRequestException('Two native events cannot be merged. Cancel the extra one instead.');
+    // A native event always survives a merge; otherwise the earlier one does.
+    const [keep, drop] = b.origin === 'NATIVE' ? [b, a] : a.origin === 'NATIVE' ? [a, b] : a.createdAt <= b.createdAt ? [a, b] : [b, a];
     return this.ingestion.merge(keep.id, drop.id, `user:${u.id}`, d.id);
   }
 

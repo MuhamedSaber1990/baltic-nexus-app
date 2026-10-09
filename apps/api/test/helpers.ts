@@ -27,13 +27,15 @@ export async function bootApp() {
 }
 
 
+let personaCount = 0;
 export async function persona(app: INestApplication, prisma: any, name: string, extra: Record<string, unknown> = {}) {
   const key = `${name}-${RUN}`;
   const email = `${key}@test.local`;
   await prisma.user.upsert({ where: { email }, update: {},
     create: { isDemo: true, email, displayName: key, emailVerifiedAt: new Date(), onboardedAt: new Date(), ...extra } });
   const agent = request.agent(app.getHttpServer());
-  await agent.post('/api/auth/dev/login').send({ email }).expect(201);
+  // A distinct client address per sign-in, so the sign-in rate limit doesn't throttle test setup.
+  await agent.post('/api/auth/dev/login').set('X-Forwarded-For', `203.0.113.${(personaCount++ % 250) + 1}`).send({ email }).expect(201);
   const user = await prisma.user.findUniqueOrThrow({ where: { email } });
   return { agent, user };
 }

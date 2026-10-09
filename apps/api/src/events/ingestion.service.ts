@@ -148,15 +148,23 @@ export class IngestionService implements OnModuleInit {
   async merge(keepId: string, dropId: string, actor: string, candidateId?: string) {
     return this.prisma.$transaction(async (tx) => {
       const [keep, drop] = await Promise.all([tx.event.findUniqueOrThrow({ where: { id: keepId } }), tx.event.findUniqueOrThrow({ where: { id: dropId } })]);
+      // A native event owns registrations, codes and invitations, so it can be kept but never merged away.
+      if (drop.origin === 'NATIVE') throw new Error('A native event cannot be merged into another event; merge the imported copy into it instead.');
       const links = await tx.eventSourceLink.findMany({ where: { eventId: drop.id } });
       const raws = await tx.rawEventRecord.findMany({ where: { canonicalEventId: drop.id } });
       const saves = await tx.eventSave.findMany({ where: { eventId: drop.id } });
       await tx.eventSourceLink.updateMany({ where: { id: { in: links.map((l) => l.id) } }, data: { eventId: keep.id } });
       await tx.rawEventRecord.updateMany({ where: { id: { in: raws.map((r) => r.id) } }, data: { canonicalEventId: keep.id, status: 'MERGED' } });
       for (const s of saves) await tx.eventSave.upsert({ where: { userId_eventId: { userId: s.userId, eventId: keep.id } }, update: {}, create: { userId: s.userId, eventId: keep.id } });
+      // People who said they attend the dropped copy now attend the kept event, unless they are already on it.
+      const already = new Set((await tx.eventAttendance.findMany({ where: { eventId: keep.id }, select: { userId: true } })).map((a) => a.userId));
+      const attendees = (await tx.eventAttendance.findMany({ where: { eventId: drop.id }, select: { userId: true } })).map((a) => a.userId).filter((id) => !already.has(id));
+      for (const userId of attendees) await tx.eventAttendance.update({ where: { eventId_userId: { eventId: drop.id, userId } }, data: { eventId: keep.id } });
+      const bookmarks = (await tx.personBookmark.findMany({ where: { eventId: drop.id }, select: { id: true } })).map((b) => b.id);
+      await tx.personBookmark.updateMany({ where: { id: { in: bookmarks } }, data: { eventId: keep.id } });
       await tx.event.update({ where: { id: drop.id }, data: { status: 'UNPUBLISHED', mergedIntoId: keep.id } });
       if (keep.status === 'PENDING_REVIEW' && drop.status === 'PUBLISHED') await tx.event.update({ where: { id: keep.id }, data: { status: 'PUBLISHED', publishedAt: new Date() } });
-      const moved = { links: links.map((l) => l.id), raws: raws.map((r) => r.id), dropPreviousStatus: drop.status } as Prisma.InputJsonValue;
+      const moved = { links: links.map((l) => l.id), raws: raws.map((r) => r.id), attendees, bookmarks, dropPreviousStatus: drop.status } as Prisma.InputJsonValue;
       if (candidateId) await tx.duplicateCandidate.update({ where: { id: candidateId }, data: { status: 'MERGED', reviewedAt: new Date(), reviewedByUserId: actor.startsWith('user:') ? actor.slice(5) : null } });
       await this.audit.record(actor, 'event.merge', 'Event', keep.id, { dropId: drop.id, candidateId, moved }, tx);
       return { keep: keep.id, dropped: drop.id };
@@ -186,10 +194,12 @@ export class IngestionService implements OnModuleInit {
   async undoMerge(keepId: string, dropId: string, actor: string) {
     const rec = await this.prisma.auditEvent.findFirst({ where: { action: 'event.merge', recordId: keepId, context: { path: ['dropId'], equals: dropId } }, orderBy: { createdAt: 'desc' } });
     if (!rec) throw new Error('No merge record found');
-    const ctx = rec.context as { candidateId?: string; moved: { links: string[]; raws: string[]; dropPreviousStatus: Event['status'] } };
+    const ctx = rec.context as { candidateId?: string; moved: { links: string[]; raws: string[]; attendees?: string[]; bookmarks?: string[]; dropPreviousStatus: Event['status'] } };
     await this.prisma.$transaction(async (tx) => {
       await tx.eventSourceLink.updateMany({ where: { id: { in: ctx.moved.links } }, data: { eventId: dropId } });
       await tx.rawEventRecord.updateMany({ where: { id: { in: ctx.moved.raws } }, data: { canonicalEventId: dropId, status: 'PUBLISHED' } });
+      for (const userId of ctx.moved.attendees ?? []) await tx.eventAttendance.updateMany({ where: { eventId: keepId, userId }, data: { eventId: dropId } });
+      await tx.personBookmark.updateMany({ where: { id: { in: ctx.moved.bookmarks ?? [] } }, data: { eventId: dropId } });
       await tx.event.update({ where: { id: dropId }, data: { status: ctx.moved.dropPreviousStatus, mergedIntoId: null } });
       if (ctx.candidateId) await tx.duplicateCandidate.update({ where: { id: ctx.candidateId }, data: { status: 'NOT_DUPLICATE' } });
       await this.audit.record(actor, 'event.merge_undone', 'Event', keepId, { dropId }, tx);

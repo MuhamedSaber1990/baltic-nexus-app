@@ -4,8 +4,11 @@ import { EventsAdminController } from './events.admin.controller.js';
 import { IngestionService } from './ingestion.service.js';
 import { DigestService } from './digest.service.js';
 import { QueueService } from '../queue/queue.service.js';
+import { AuthModule } from '../auth/auth.module.js';
+import { EventPlatformController } from './platform.controller.js';
+import { EventPlatformService } from './platform.service.js';
 
-@Module({ controllers: [EventsController, InterestsController, EventsAdminController], providers: [IngestionService, DigestService], exports: [IngestionService] })
+@Module({ imports: [AuthModule], controllers: [EventsController, InterestsController, EventsAdminController, EventPlatformController], providers: [IngestionService, DigestService, EventPlatformService], exports: [IngestionService, EventPlatformService] })
 export class EventsModule implements OnApplicationBootstrap {
   constructor(private readonly queue: QueueService) {}
   async onApplicationBootstrap() {

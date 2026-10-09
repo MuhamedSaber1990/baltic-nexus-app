@@ -30,7 +30,7 @@ function Account() {
         <div className="list">
           <div className="listrow"><span>Name</span><b>{u.displayName}</b></div>
           <div className="listrow"><span>Email</span><span>{u.email}{u.emailVerified ? '' : ' (not verified)'}</span></div>
-          <div className="listrow"><span>Role</span><span>{ws.admin ? 'Admin' : 'Member'}{ws.hosts.length ? ` · coordinator for ${ws.hosts.map((h) => h.name).join(', ')}` : ''}{ws.investorFirm ? ` · ${ws.investorFirm.name}` : ''}</span></div>
+          <div className="listrow"><span>Role</span><span>{ws.admin ? 'Admin' : 'Member'}{ws.investorFirm ? ` · ${ws.investorFirm.name}` : ''}</span></div>
           <div className="listrow"><span>Startup profiles</span><span>{ws.startups.length ? ws.startups.map((s) => s.companyName).join(', ') : 'None'}</span></div>
         </div>
         <p className="small muted" style={{ marginBottom: 0 }}>Your name and email come from Google or Microsoft and update when you sign in.</p>

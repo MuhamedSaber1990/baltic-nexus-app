@@ -21,7 +21,6 @@ export default function Privacy() {
           <tr><td>You submit or report an event</td><td>The event details you give, your email address, and any message you add.</td></tr>
           <tr><td>You list a startup</td><td>Company details, contact email and phone, fundraising information and an optional pitch deck. These are shown to an investor only after you accept their request and choose to share them.</td></tr>
           <tr><td>You join an investor firm</td><td>Your name, your firm, and the introduction requests you send.</td></tr>
-          <tr><td>A host organization plans a visit</td><td>For guests: name, organization, role, business email, country, an optional public profile link and an optional phone number (visible to coordinators only). For partner contacts: name, role, business email and optional phone. Agenda, documents and feedback given through visit links.</td></tr>
           <tr><td>We invite a company to claim a profile</td><td>Basic business information from a public source (company name, country, website, public description, source link) and the business email we write to. No founder contact details from third parties.</td></tr>
         </tbody>
       </table>
@@ -31,7 +30,6 @@ export default function Privacy() {
       <ul>
         <li><b>To provide the service you asked for</b> (your account, startup profile, introductions, saved events): performance of a contract, GDPR Article 6(1)(b).</li>
         <li><b>To send the weekly digest</b>: your consent, Article 6(1)(a). Turn it off any time in “For you”.</li>
-        <li><b>To plan visits</b> with guests and partners: the legitimate interest of the host organization and of Baltic Nexus in organizing the visit, Article 6(1)(f).</li>
         <li><b>To list public events and invite companies</b> to claim a profile: our legitimate interest in helping the ecosystem find events and investors, Article 6(1)(f). You can object at any time.</li>
         <li><b>To keep the service secure</b> (logs, rate limits, audit history): our legitimate interest in preventing abuse, Article 6(1)(f).</li>
       </ul>
@@ -50,13 +48,12 @@ export default function Privacy() {
         </tbody>
       </table>
       <p>Transfers to the USA rely on the EU–US Data Privacy Framework or the European Commission’s standard contractual clauses. We do not sell personal data and do not use advertising or tracking services.</p>
-      <p>Within the service, information is shared only as described above: investors see a startup’s identity only after it accepts; partners see only their own meetings; guests see their programme.</p>
+      <p>Within the service, information is shared only as described above: investors see a startup’s identity only after it accepts.</p>
 
       <h2>How long we keep it</h2>
       <ul>
         <li>Sign-in sessions: 14 days.</li>
         <li>Your account: until you delete it. Deleting it anonymizes your account at once and ends all sessions.</li>
-        <li>Visit records: anonymized 24 months after the visit is closed.</li>
         <li>Unanswered company invitations: removed 90 days after the invitation. If a company asks not to be contacted, we keep only its name to respect that request.</li>
         <li>Server logs: rotated automatically and kept only for a short time.</li>
         <li>Backups: 14 days, then deleted.</li>

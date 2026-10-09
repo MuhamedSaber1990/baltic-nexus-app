@@ -8,7 +8,7 @@ import { emptyOpp, emptyProfile, OppFields, oppPayload, ProfileFields, profilePa
 import { useSession } from '@/components/providers';
 import { STAGES } from '@/lib/deals';
 
-interface Mine { id: string; companyName: string; visibilityStatus: string; pendingRequests: number; pendingInvitations: number; stage?: string }
+interface Mine { id: string; companyName: string; visibilityStatus: string; pendingRequests: number; stage?: string }
 
 function MyStartups() {
   const { data } = useApi<Mine[]>('/startups/mine');
@@ -28,7 +28,7 @@ function MyStartups() {
       {data?.length ? <div className="cards">{data.map((s) => (
         <Link key={s.id} href={`/deals/startups/${s.id}`} className="panel" style={{ textDecoration: 'none', color: 'inherit', margin: 0 }}>
           <div className="between"><b>{s.companyName}</b><Status value={s.visibilityStatus} text={s.visibilityStatus === 'ACTIVE' ? 'In discovery' : undefined} /></div>
-          <p className="small muted" style={{ margin: '6px 0 0' }}>{s.stage ? STAGES[s.stage] : ''} · {s.pendingRequests} pending request{s.pendingRequests === 1 ? '' : 's'} · {s.pendingInvitations} visit invitation{s.pendingInvitations === 1 ? '' : 's'}</p>
+          <p className="small muted" style={{ margin: '6px 0 0' }}>{s.stage ? STAGES[s.stage] : ''} · {s.pendingRequests} pending request{s.pendingRequests === 1 ? '' : 's'}</p>
         </Link>))}</div> : !creating && <Empty>You have no startup profiles yet.</Empty>}
       {!creating ? <div><button className="btn" onClick={() => setCreating(true)}>Add a startup profile</button></div> : (
         <form className="panel" onSubmit={create}>

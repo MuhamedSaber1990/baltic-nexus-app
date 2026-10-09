@@ -4,7 +4,7 @@ import { api } from '@/lib/api';
 
 export interface Me {
   user: { id: string; email: string; displayName: string; platformRole: 'USER' | 'ADMIN'; emailVerified: boolean } | null;
-  workspaces?: { startups: { id: string; companyName: string; visibilityStatus: string }[]; investorFirm: { id: string; name: string; role: string } | null; hosts: { id: string; name: string; role: string }[]; admin: boolean };
+  workspaces?: { startups: { id: string; companyName: string; visibilityStatus: string }[]; investorFirm: { id: string; name: string; role: string } | null; admin: boolean };
 }
 
 const SessionCtx = createContext<{ me: Me | undefined; refresh: () => Promise<void> }>({ me: undefined, refresh: async () => {} });

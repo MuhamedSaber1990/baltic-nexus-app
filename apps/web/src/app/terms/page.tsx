@@ -11,13 +11,12 @@ export default function Terms() {
       <p>These terms apply when you use Baltic Nexus, a pilot service run by {site.controller} (“we”). By using the service you accept them. Contact: <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>.</p>
 
       <h2>The service</h2>
-      <p>Baltic Nexus lists ecosystem events, helps host organizations plan visits, and lets investors request introductions to startups. It is a pilot: features may change, and we may pause or end the service. The core service is free.</p>
+      <p>Baltic Nexus lists Vilnius ecosystem events and lets investors request introductions to startups. It is a pilot: features may change, and we may pause or end the service. The core service is free.</p>
 
       <h2>Your account</h2>
       <ul>
         <li>Sign in only with your own Google or Microsoft account, and keep it secure.</li>
         <li>Give accurate information. Startup traction and fundraising figures are reported by the startup and are not checked by us unless marked so.</li>
-        <li>Personal links for partners and guests are meant for the person they were sent to. Do not share them.</li>
       </ul>
 
       <h2>What you must not do</h2>

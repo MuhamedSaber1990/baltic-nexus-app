@@ -41,6 +41,7 @@ h1, h2, h3, h4 { font-family: var(--font-head); letter-spacing: -.4px; margin: 0
 .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
 .split { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 18px; align-items: start; }
 .cols3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.cols2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .grid2.wide { grid-template-columns: minmax(0, 1fr) 360px; }
 .formgrid.three { grid-template-columns: 1.3fr 1fr 1fr; }
@@ -153,7 +154,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13px; min-width
   .side { display: flex; gap: 4px; overflow-x: auto; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--line); }
   .side .label { display: none; }
   .navitem { white-space: nowrap; }
-  .grid2, .grid2.wide, .split, .cols3 { grid-template-columns: 1fr; }
+  .grid2, .grid2.wide, .split, .cols3, .cols2 { grid-template-columns: 1fr; }
   .topbar { height: auto; padding: 10px 16px; flex-wrap: wrap; }
   .tabs { order: 3; width: 100%; overflow-x: auto; }
 }

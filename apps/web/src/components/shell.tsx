@@ -14,13 +14,12 @@ export function Shell({ children }: { children: ReactNode }) {
   const { me, refresh } = useSession();
   const ws = me?.workspaces;
   // Link views and sign-in show no workspace tabs; public information pages show tabs but no sidebar.
-  const bare = path.startsWith('/l/') || path.startsWith('/invite/') || path === '/login';
+  const bare = path === '/login';
   const pageOnly = bare || ['/', '/about', '/privacy', '/terms', '/account'].includes(path);
 
-  const area = path.startsWith('/visits') ? 'visits' : path.startsWith('/deals') ? 'deals' : path.startsWith('/admin') ? 'admin' : 'events';
+  const area = path.startsWith('/deals') ? 'deals' : path.startsWith('/admin') ? 'admin' : 'events';
   const tabs = [
     { key: 'events', href: '/events', label: 'Events' },
-    { key: 'visits', href: '/visits', label: 'Visits', show: !!(ws?.hosts.length || ws?.admin) },
     { key: 'deals', href: '/deals', label: 'Deal flow' },
     { key: 'admin', href: '/admin/events', label: 'Admin', show: !!ws?.admin },
   ].filter((t) => t.show !== false);
@@ -31,12 +30,6 @@ export function Shell({ children }: { children: ReactNode }) {
       { href: '/events/for-you', label: 'For you', icon: '★' },
       { href: '/events/saved', label: 'Saved', icon: '♡' },
       { href: '/events/submit', label: 'Submit an event', icon: '＋' },
-    ],
-    visits: [
-      { href: '/visits', label: 'Visits', icon: '▣' },
-      { href: '/visits/new', label: 'New visit', icon: '＋' },
-      { href: '/visits/partners', label: 'Partner directory', icon: '☰' },
-      { href: '/visits/team', label: 'Coordinators', icon: '◉', show: !!(ws?.admin || ws?.hosts.some((h) => h.role === 'HOST_ADMIN')) },
     ],
     deals: [
       { href: '/deals', label: 'Discover', icon: '⌕' },
@@ -50,12 +43,11 @@ export function Shell({ children }: { children: ReactNode }) {
       { href: '/admin/events/duplicates', label: 'Duplicates', icon: '⧉' },
       { href: '/admin/events/sources', label: 'Sources', icon: '⚙' },
       { href: '/admin/prospects', label: 'Prospects', icon: '☰' },
-      { href: '/visits/team', label: 'Host coordinators', icon: '◉' },
       { href: '/admin/mail', label: 'Email outbox', icon: '✉' },
     ],
   };
   const items = nav[area]!.filter((i) => i.show !== false);
-  const active = (href: string) => path === href || (href !== '/events' && href !== '/visits' && href !== '/deals' && href !== '/admin/events' && path.startsWith(href + '/'));
+  const active = (href: string) => path === href || (href !== '/events' && href !== '/deals' && href !== '/admin/events' && path.startsWith(href + '/'));
 
   async function logout() { await api('/auth/logout', { method: 'POST' }); await refresh(); router.push('/events'); }
 

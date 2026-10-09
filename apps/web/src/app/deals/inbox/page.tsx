@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { api, useApi } from '@/lib/api';
 import { PageHead, SignedIn, Status } from '@/components/ui';
 import { useToast } from '@/components/providers';
-import { fmtDate, fmtDateTime, fmtTime } from '@/lib/format';
+import { fmtDate, fmtDateTime } from '@/lib/format';
 import { FOLLOW_UP } from '@/lib/deals';
 
 interface Req { id: string; status: string; note: string | null; createdAt: string; expiresAt: string;
@@ -11,7 +11,6 @@ interface Req { id: string; status: string; note: string | null; createdAt: stri
   investor: { name: string; firm: string; investorType: string; thesis: string | null };
   disclosure: Omit<Disc, 'deck'> | null; deckAccess: { status: string } | null }
 interface Disc { companyName: boolean; website: boolean; contactEmail: boolean; contactPhone: boolean; linkedinCompanyUrl: boolean; deck: boolean; preferredFollowUp: string }
-interface Inv { id: string; status: string; startup?: string; startsAt: string; endsAt: string; location: string | null; note: string | null; expiresAt: string; visit: { title: string; guests: { name: string; organization: string; role: string | null }[] } }
 
 const FIELDS = [['companyName', 'Company name'], ['website', 'Website'], ['contactEmail', 'Company contact email'], ['contactPhone', 'Phone number'], ['linkedinCompanyUrl', 'LinkedIn company page'], ['deck', 'Pitch deck']] as const;
 
@@ -43,11 +42,9 @@ function Share({ r, onDone }: { r: Req; onDone: () => void }) {
 
 function Inbox() {
   const { data: reqs, reload } = useApi<Req[]>('/inbox');
-  const { data: invs, reload: reloadInv } = useApi<Inv[]>('/startup-invitations');
   const [open, setOpen] = useState<string>();
   const toast = useToast();
   async function decline(id: string) { await api(`/inbox/${id}/decline`, { method: 'POST' }); toast('Declined. Your identity stays hidden.'); reload(); }
-  async function answer(id: string, d: 'accept' | 'decline') { try { await api(`/startup-invitations/${id}/${d}`, { method: 'POST' }); toast(d === 'accept' ? 'Meeting accepted. Your company name is now on the visit agenda.' : 'Declined.'); reloadInv(); } catch (e) { toast((e as Error).message, 'error'); } }
   return (
     <div className="stack">
       <div className="panel">
@@ -63,20 +60,7 @@ function Inbox() {
             {open === r.id && <Share r={r} onDone={() => { setOpen(undefined); reload(); }} />}
           </div>)) : <p className="small muted">No requests yet.</p>}
       </div>
-      <div className="panel">
-        <p className="sectiontitle">Visit meeting invitations</p>
-        {invs?.length ? invs.map((i) => {
-          const g = i.visit.guests[0];
-          return (
-            <div key={i.id} className="listrow" style={{ display: 'block' }}>
-              <div className="between"><div><b>{g ? `${g.name}, ${g.organization}` : i.visit.title}</b> <span className="small muted">· for {i.startup}</span></div><Status value={i.status} /></div>
-              <p className="small muted" style={{ margin: '4px 0' }}>{fmtDate(i.startsAt)} · {fmtTime(i.startsAt)}–{fmtTime(i.endsAt)}{i.location ? ` · ${i.location}` : ''}. Organized by Go Vilnius. Your name is shared only if you accept.</p>
-              {i.note && <p className="small">“{i.note}”</p>}
-              {i.status === 'PENDING' && <div className="btnrow" style={{ marginTop: 8 }}><button className="btn small" onClick={() => answer(i.id, 'accept')}>Accept meeting</button><button className="btn small danger" onClick={() => answer(i.id, 'decline')}>Decline</button></div>}
-            </div>);
-        }) : <p className="small muted">No visit invitations.</p>}
-      </div>
     </div>
   );
 }
-export default function Page() { return <><PageHead eyebrow="Deal flow" title="Startup inbox" sub="Investor requests and visit meeting invitations for your startups." /><SignedIn what="your inbox"><Inbox /></SignedIn></>; }
+export default function Page() { return <><PageHead eyebrow="Deal flow" title="Startup inbox" sub="Investor requests for your startups." /><SignedIn what="your inbox"><Inbox /></SignedIn></>; }

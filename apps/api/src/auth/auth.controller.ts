@@ -128,9 +128,7 @@ export class AuthController {
   @Get('me')
   async me(@CurrentUser() u: AuthUser | undefined, @Req() req: AuthedRequest) {
     if (!u) return { user: null, role: 'VISITOR', capabilities: [] };
-    const [startups, membership, application, pages, unread] = await Promise.all([
-      this.prisma.startupProfile.findMany({ where: { ownerUserId: u.id, visibilityStatus: { not: 'REMOVED' } }, select: { id: true, companyName: true, visibilityStatus: true } }),
-      this.prisma.investorMembership.findFirst({ where: { userId: u.id, status: 'ACTIVE' }, include: { firm: { select: { id: true, name: true } } } }),
+    const [application, pages, unread] = await Promise.all([
       this.prisma.roleApplication.findFirst({ where: { userId: u.id }, orderBy: { createdAt: 'desc' }, select: { requestedType: true, status: true, createdAt: true, decisionNote: true } }),
       this.prisma.businessMembership.findMany({ where: { userId: u.id, status: 'ACTIVE' }, select: { role: true, page: { select: { id: true, slug: true, name: true, kind: true } } } }),
       this.unread.counts(u.id),
@@ -143,11 +141,7 @@ export class AuthController {
       pages: pages.map((m) => ({ ...m.page, role: m.role })),
       unread,
       canSetPasswordWithoutCurrent: !!req.session?.stepUpUntil && req.session.stepUpUntil > new Date(),
-      workspaces: {
-        startups,
-        investorFirm: membership ? { id: membership.firm.id, name: membership.firm.name, role: membership.role } : null,
-        admin: u.platformRole === 'ADMIN',
-      },
+      workspaces: { admin: u.platformRole === 'ADMIN' },
     };
   }
 }

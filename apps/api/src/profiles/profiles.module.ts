@@ -136,5 +136,28 @@ export class AdminApplicationsController {
   }
 }
 
-@Module({ controllers: [MetaController, ProfileController, AdminApplicationsController] })
+/** Admins list accounts and hold or suspend them. Suspending signs the person out everywhere. */
+@Controller('admin')
+@UseGuards(RequireAdmin)
+export class AdminUsersController {
+  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
+
+  @Get('accounts')
+  async accounts(@Query('q') q = '') {
+    const term = q.trim().slice(0, 80);
+    return this.prisma.user.findMany({ where: { isDemo: false, ...(term ? { OR: [{ email: { contains: term, mode: 'insensitive' } }, { displayName: { contains: term, mode: 'insensitive' } }] } : {}) },
+      select: { id: true, displayName: true, email: true, status: true, accountType: true, platformRole: true, onboardedAt: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 200 });
+  }
+
+  @Post('users/:id/status')
+  async userStatus(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(new ZodPipe(z.object({ status: z.enum(['ACTIVE', 'REVIEW', 'SUSPENDED']) }))) b: { status: 'ACTIVE' | 'REVIEW' | 'SUSPENDED' }) {
+    if (id === u.id) throw new BadRequestException('You cannot change your own status.');
+    await this.prisma.user.update({ where: { id }, data: { status: b.status } });
+    if (b.status === 'SUSPENDED') await this.prisma.session.deleteMany({ where: { userId: id } });
+    await this.audit.record(`user:${u.id}`, 'user.status', 'User', id, { status: b.status });
+    return { ok: true };
+  }
+}
+
+@Module({ controllers: [MetaController, ProfileController, AdminApplicationsController, AdminUsersController] })
 export class ProfilesModule {}

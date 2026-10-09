@@ -7,7 +7,7 @@ import { StorageModule } from './storage/storage.service.js';
 import { AuthModule } from './auth/auth.module.js';
 import { SessionMiddleware } from './auth/session.service.js';
 import { EventsModule } from './events/events.module.js';
-import { DealflowModule } from './dealflow/dealflow.module.js';
+import { IdeasModule } from './ideas/ideas.module.js';
 import { HealthController } from './health.controller.js';
 import { RateLimitModule } from './common/rate-limit.js';
 import { RealtimeModule } from './network/realtime.js';
@@ -20,7 +20,7 @@ import { ProfilesModule } from './profiles/profiles.module.js';
 import { AccountModule } from './account/account.controller.js';
 
 @Module({
-  imports: [RateLimitModule, PrismaModule, AuditModule, QueueModule, AiModule, MailModule, StorageModule, AuthModule, EventsModule, DealflowModule, ProfilesModule, DirectoryModule, RealtimeModule, NotificationsModule, NetworkModule, CalendarModule, AccountModule],
+  imports: [RateLimitModule, PrismaModule, AuditModule, QueueModule, AiModule, MailModule, StorageModule, AuthModule, EventsModule, IdeasModule, ProfilesModule, DirectoryModule, RealtimeModule, NotificationsModule, NetworkModule, CalendarModule, AccountModule],
   controllers: [HealthController],
 })
 export class AppModule implements NestModule {

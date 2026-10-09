@@ -9,89 +9,6 @@ let prisma: any;
 beforeAll(async () => { ({ app, prisma } = await bootApp()); });
 afterAll(async () => { await app?.close(); });
 
-async function startup(ownerId: string, base: string, over: Record<string, unknown> = {}) {
-  const name = `${base} ${RUN}`;
-  return prisma.startupProfile.create({ data: {
-    ownerUserId: ownerId, companyName: name, shortSummary: 'Software that helps operators balance supply and demand in real time.', fullDescription: 'Full private description.',
-    website: `https://${name.toLowerCase().replace(/\W/g, '')}.example`, companyContactEmail: `hello@${name.toLowerCase().replace(/\W/g, '')}.example`, contactPhone: '+370 600 11111',
-    incorporationCountry: 'LT', headquartersCountry: 'LT', primarySector: 'CLIMATE_ENERGY', visibilityStatus: 'ACTIVE', optedInAt: new Date(),
-    opportunities: { create: { stage: 'SEED', fundraisingStatus: 'CURRENTLY_FUNDRAISING', amountMode: 'EXACT', amountMinEur: 1_000_000, amountMaxEur: 1_000_000, plannedUseOfFunds: 'Growth' } }, ...over,
-  } });
-}
-
-async function firm(adminId: string, name: string) {
-  return prisma.investorFirm.create({ data: { name, investorType: 'Seed fund', memberships: { create: { userId: adminId, role: 'ADMIN', status: 'ACTIVE', joinedAt: new Date() } } } });
-}
-
-describe('Deal flow privacy and limits', () => {
-  it('never exposes identifying fields in anonymous discovery', async () => {
-    const { user } = await persona(app, prisma, 'owner-a');
-    await startup(user.id, 'Secretco UAB');
-    const res = await request(app.getHttpServer()).get('/api/discover').expect(200);
-    const body = JSON.stringify(res.body);
-    expect(res.body.length).toBeGreaterThan(0);
-    for (const leak of ['Secretco', 'secretco.example', 'hello@', '+370', 'ownerUserId', 'linkedin']) expect(body).not.toContain(leak);
-  });
-
-  it('enforces one open request per firm and startup, and three new requests per firm per day', async () => {
-    const owner = await persona(app, prisma, 'owner-b');
-    const inv = await persona(app, prisma, 'investor-b');
-    await firm(inv.user.id, 'Limit Fund');
-    const s = await Promise.all([1, 2, 3, 4].map((i) => startup(owner.user.id, `Limitco ${i}`)));
-    await inv.agent.post(`/api/discover/${s[0].id}/request`).send({}).expect(201);
-    await inv.agent.post(`/api/discover/${s[0].id}/request`).send({}).expect(409);
-    await inv.agent.post(`/api/discover/${s[1].id}/request`).send({}).expect(201);
-    await inv.agent.post(`/api/discover/${s[2].id}/request`).send({}).expect(201);
-    const fourth = await inv.agent.post(`/api/discover/${s[3].id}/request`).send({});
-    expect(fourth.status).toBe(429);
-  });
-
-  it('scopes disclosure to the accepted firm, shows latest values, and blocks revoked deck access', async () => {
-    const owner = await persona(app, prisma, 'owner-c');
-    const invA = await persona(app, prisma, 'investor-c1');
-    const invB = await persona(app, prisma, 'investor-c2');
-    await firm(invA.user.id, 'Firm A'); await firm(invB.user.id, 'Firm B');
-    const s = await startup(owner.user.id, 'Discloseco SIA');
-    const reqA = (await invA.agent.post(`/api/discover/${s.id}/request`).send({ note: 'Hi' }).expect(201)).body;
-    const reqB = (await invB.agent.post(`/api/discover/${s.id}/request`).send({}).expect(201)).body;
-
-    // Inbox shows the investor's name and firm, never their contact details.
-    const inbox = (await owner.agent.get('/api/inbox').expect(200)).body;
-    expect(JSON.stringify(inbox)).not.toContain('investor-c1@test.local');
-
-    await owner.agent.post(`/api/startups/${s.id}/deck`).attach('file', Buffer.from('%PDF-1.4\n%demo'), { filename: 'deck.pdf', contentType: 'application/pdf' }).expect(201);
-    await owner.agent.post(`/api/inbox/${reqA.id}/accept`).send({ companyName: true, website: false, contactEmail: true, contactPhone: false, linkedinCompanyUrl: false, deck: true, preferredFollowUp: 'EMAIL' }).expect(201);
-    await owner.agent.post(`/api/inbox/${reqB.id}/decline`).expect(201);
-
-    const viewA = (await invA.agent.get(`/api/firm/requests/${reqA.id}`).expect(200)).body;
-    expect(viewA.disclosed.companyName).toBe(`Discloseco SIA ${RUN}`);
-    expect(viewA.disclosed.website).toBeUndefined();
-    expect(viewA.disclosed.contactPhone).toBeUndefined();
-
-    // Firm B cannot read firm A's introduction, and its declined request reveals nothing.
-    await invB.agent.get(`/api/firm/requests/${reqA.id}`).expect(404);
-    expect((await invB.agent.get(`/api/firm/requests/${reqB.id}`).expect(200)).body.disclosed).toBeNull();
-
-    // Latest values while disclosed.
-    await owner.agent.patch(`/api/startups/${s.id}`).send({ companyContactEmail: 'new@discloseco.example' }).expect(200);
-    expect((await invA.agent.get(`/api/firm/requests/${reqA.id}`)).body.disclosed.contactEmail).toBe('new@discloseco.example');
-
-    // Deck: download works, then revocation blocks it and cannot be undone.
-    await invA.agent.get(`/api/firm/requests/${reqA.id}/deck`).expect(200);
-    await owner.agent.patch(`/api/inbox/${reqA.id}/disclosure`).send({ companyName: true, website: false, contactEmail: true, contactPhone: false, linkedinCompanyUrl: false, deck: false, preferredFollowUp: 'EMAIL' }).expect(200);
-    await invA.agent.get(`/api/firm/requests/${reqA.id}/deck`).expect(404);
-    await owner.agent.patch(`/api/inbox/${reqA.id}/disclosure`).send({ companyName: true, website: false, contactEmail: true, contactPhone: false, linkedinCompanyUrl: false, deck: true, preferredFollowUp: 'EMAIL' }).expect(400);
-  });
-
-  it('blocks opt-in when the anonymous summary names the company', async () => {
-    const owner = await persona(app, prisma, 'owner-d');
-    const s = await startup(owner.user.id, 'Brightpay UAB', { visibilityStatus: 'DRAFT', optedInAt: null, shortSummary: 'Brightpay makes payments simple for small shops.' });
-    const r = await owner.agent.post(`/api/startups/${s.id}/opt-in`).send({ confirmed: true });
-    expect(r.status).toBe(400);
-    expect(r.body.message).toContain('brightpay');
-  });
-});
-
 describe('Events Hub ingestion', () => {
   it('skips sources that are not approved at run time, holds out-of-scope events, and merges duplicates', async () => {
     const { IngestionService } = await import('../dist/events/ingestion.service.js');
@@ -149,18 +66,16 @@ describe('Rate limits', () => {
 });
 
 describe('Account data rights', () => {
-  it('exports the user’s own data and deletes the account by anonymizing it', async () => {
-    const owner = await persona(app, prisma, 'gdpr-owner');
-    const s = await startup(owner.user.id, 'Erasable UAB');
+  it('exports the user’s own data and deletes the account by anonymizing it, removing their ideas', async () => {
+    const owner = await persona(app, prisma, 'gdpr-owner', { accountType: 'STARTUP' });
+    const idea = await prisma.idea.create({ data: { authorUserId: owner.user.id, kind: 'PITCH', summary: 'A private summary for export testing purposes.', sector: 'FINTECH', country: 'LT',
+      title: 'Erasable idea', fullDescription: 'Secret plan', companyName: 'Erasable UAB', contactEmail: 'x@erasable.example', status: 'ACTIVE' } });
     const exp = await owner.agent.get('/api/me/export').expect(200);
     expect(exp.headers['content-disposition']).toContain('attachment');
     const data = JSON.parse(exp.text);
     expect(data.user.email).toBe(owner.user.email);
-    expect(data.user.startupProfiles[0].companyName).toContain('Erasable UAB');
+    expect(data.user.ideas[0].companyName).toBe('Erasable UAB');
 
-    // Refused while the user still owns a startup profile.
-    await owner.agent.post('/api/me/delete').send({ confirm: 'DELETE' }).expect(409);
-    await owner.agent.post(`/api/startups/${s.id}/remove`).expect(201);
     await owner.agent.post('/api/me/delete').send({ confirm: 'nope' }).expect(400);
     await owner.agent.post('/api/me/delete').send({ confirm: 'DELETE' }).expect(201);
 
@@ -169,6 +84,8 @@ describe('Account data rights', () => {
     expect(after.email).toBe(`deleted-${owner.user.id}@invalid`);
     expect(after.displayName).toBe('Deleted user');
     expect(await prisma.session.count({ where: { userId: owner.user.id } })).toBe(0);
+    const gone = await prisma.idea.findUnique({ where: { id: idea.id } });
+    expect(gone).toMatchObject({ status: 'REMOVED', companyName: null, fullDescription: 'Removed' });
   });
 });
 

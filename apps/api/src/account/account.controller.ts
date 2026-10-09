@@ -1,4 +1,4 @@
-import { Body, ConflictException, Controller, Get, Module, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Module, Post, Req, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { PrismaService } from '../prisma.service.js';
@@ -20,9 +20,17 @@ export class AccountController {
       id: true, email: true, accountType: true, onboardedAt: true, passwordSetAt: true, profile: true, applications: true, emailVerifiedAt: true, displayName: true, platformRole: true, status: true, createdAt: true,
       interestProfile: true, eventSaves: { select: { eventId: true, createdAt: true, event: { select: { title: true, startsAt: true } } } },
       submittedEvents: { select: { id: true, title: true, startsAt: true, status: true, createdAt: true } },
-      startupProfiles: { include: { opportunities: true, decks: { select: { originalFilename: true, version: true, uploadedAt: true, replacedAt: true } } } },
-      memberships: { include: { firm: { select: { name: true, investorType: true } } } },
-      sentRequests: { select: { id: true, status: true, note: true, createdAt: true, respondedAt: true } },
+      pageMemberships: { select: { role: true, status: true, title: true, requestedAt: true, page: { select: { name: true, slug: true } } } },
+      attendance: { select: { status: true, listed: true, checkedInAt: true, createdAt: true, event: { select: { title: true, startsAt: true } } } },
+      bookmarks: { select: { targetUserId: true, eventId: true, createdAt: true } },
+      ideas: { include: { documents: { select: { filename: true, version: true, uploadedAt: true, replacedAt: true } } } },
+      contactRequests: { select: { id: true, ideaId: true, status: true, note: true, createdAt: true, respondedAt: true } },
+      sentConnections: { select: { addresseeId: true, status: true, note: true, origin: true, createdAt: true } },
+      receivedConnections: { select: { requesterId: true, status: true, note: true, origin: true, createdAt: true } },
+      messages: { where: { deletedAt: null }, select: { conversationId: true, body: true, createdAt: true, attachments: { select: { filename: true, sizeBytes: true } } } },
+      organizedMeetings: { select: { inviteeId: true, startsAt: true, endsAt: true, mode: true, location: true, note: true, status: true } },
+      invitedMeetings: { select: { organizerId: true, startsAt: true, endsAt: true, mode: true, location: true, note: true, status: true } },
+      notifications: { select: { type: true, title: true, createdAt: true, readAt: true } },
     } });
     const [reports, sessions, audit] = await Promise.all([
       this.prisma.eventReport.findMany({ where: { reporterUserId: u.id }, select: { eventId: true, reason: true, message: true, createdAt: true } }),
@@ -36,13 +44,11 @@ export class AccountController {
   }
 
   /**
-   * Deletes the account by anonymizing it. Records others depend on (requests, audit history) keep a
-   * pointer to an anonymous user. Startup profiles must be transferred or removed first so nobody loses data.
+   * Deletes the account by anonymizing it. Records others depend on (connections, audit history) keep a
+   * pointer to an anonymous user. Ideas are removed and their private details cleared.
    */
   @Post('delete')
   async delete(@CurrentUser() u: AuthUser, @Body(new ZodPipe(z.object({ confirm: z.literal('DELETE') }))) _b: { confirm: 'DELETE' }, @Req() req: AuthedRequest, @Res({ passthrough: true }) res: Response) {
-    const owned = await this.prisma.startupProfile.count({ where: { ownerUserId: u.id, visibilityStatus: { not: 'REMOVED' } } });
-    if (owned) throw new ConflictException('Transfer or remove your startup profiles before deleting your account.');
     const anonymous = `deleted-${u.id}`;
     await this.prisma.$transaction([
       this.prisma.session.deleteMany({ where: { userId: u.id } }),
@@ -59,7 +65,10 @@ export class AccountController {
       this.prisma.businessMembership.updateMany({ where: { userId: u.id, status: { in: ['REQUESTED', 'ACTIVE'] } }, data: { status: 'REMOVED', decidedAt: new Date() } }),
       this.prisma.eventInterestProfile.deleteMany({ where: { userId: u.id } }),
       this.prisma.eventSave.deleteMany({ where: { userId: u.id } }),
-      this.prisma.investorMembership.updateMany({ where: { userId: u.id, status: { not: 'REMOVED' } }, data: { status: 'REMOVED', removedAt: new Date() } }),
+      this.prisma.contactRequest.updateMany({ where: { idea: { authorUserId: u.id }, status: 'PENDING' }, data: { status: 'CLOSED_BY_AUTHOR', respondedAt: new Date() } }),
+      this.prisma.idea.updateMany({ where: { authorUserId: u.id }, data: { status: 'REMOVED', title: 'Removed', fullDescription: 'Removed', companyName: null, website: null,
+        contactEmail: 'removed@invalid', contactPhone: null, linkedinUrl: null, patentNumber: null, unlistedTokenHash: null } }),
+      this.prisma.ideaDocument.deleteMany({ where: { idea: { authorUserId: u.id } } }),
       this.prisma.eventReport.updateMany({ where: { reporterUserId: u.id }, data: { reporterEmail: null } }),
       this.prisma.user.update({ where: { id: u.id }, data: { email: `${anonymous}@invalid`, displayName: 'Deleted user', emailVerifiedAt: null, passwordHash: null, passwordSetAt: null, accountType: 'GENERAL', platformRole: 'USER', status: 'SUSPENDED' } }),
     ]);

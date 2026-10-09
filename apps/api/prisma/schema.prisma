@@ -47,11 +47,10 @@ model User {
   updatedAt       DateTime      @updatedAt
 
   sessions          Session[]
-  startupProfiles   StartupProfile[]
-  memberships       InvestorMembership[]
+  ideas             Idea[]                @relation("IdeaAuthor")
+  contactRequests   ContactRequest[]      @relation("ContactRequester")
   interestProfile   EventInterestProfile?
   eventSaves        EventSave[]
-  sentRequests      IntroductionRequest[] @relation("RequestSender")
   submittedEvents   Event[]               @relation("EventCreator")
   profile           Profile?
   applications      RoleApplication[]     @relation("Applicant")
@@ -344,6 +343,7 @@ model BusinessPage {
   updatedAt     DateTime             @updatedAt
   members       BusinessMembership[]
   events        Event[]
+  ideas         Idea[]
 
   @@index([status, kind])
 }
@@ -403,7 +403,7 @@ model Session {
 }
 
 
-// ============================================================ Deal flow: startups
+// ============================================================ Idea Panel (anonymous by default)
 
 enum Country {
   EE
@@ -443,173 +443,6 @@ enum FundingStage {
   OTHER
 }
 
-enum VisibilityStatus {
-  DRAFT
-  ACTIVE
-  PAUSED
-  REMOVED
-}
-
-model StartupProfile {
-  id                   String           @id @default(uuid())
-  ownerUserId          String
-  owner                User             @relation(fields: [ownerUserId], references: [id])
-  companyName          String
-  shortSummary         String
-  fullDescription      String
-  website              String
-  linkedinCompanyUrl   String?
-  contactPhone         String?
-  companyContactEmail  String
-  incorporationCountry Country
-  headquartersCountry  Country
-  primarySector        Sector
-  sectorTags           Sector[]
-  visibilityStatus     VisibilityStatus @default(DRAFT)
-  optedInAt            DateTime?
-  createdAt            DateTime         @default(now())
-  updatedAt            DateTime         @updatedAt
-
-  opportunities       FundraisingOpportunity[]
-  requests            IntroductionRequest[]
-  decks               PitchDeck[]
-
-  @@index([ownerUserId])
-}
-
-enum FundraisingStatus {
-  CURRENTLY_FUNDRAISING
-  NOT_CURRENTLY_FUNDRAISING
-}
-
-enum AmountMode {
-  EXACT
-  RANGE
-}
-
-enum OpportunityStatus {
-  ACTIVE
-  CLOSED
-}
-
-model FundraisingOpportunity {
-  id                  String            @id @default(uuid())
-  startupProfileId    String
-  startup             StartupProfile    @relation(fields: [startupProfileId], references: [id], onDelete: Cascade)
-  stage               FundingStage
-  fundraisingStatus   FundraisingStatus
-  amountMode          AmountMode?
-  amountMinEur        Int?
-  amountMaxEur        Int?
-  plannedUseOfFunds   String?
-  tractionSummary     String?
-  tractionMetricLabel String?
-  tractionMetricValue String?
-  tractionPeriod      String?
-  tractionVerified    Boolean           @default(false)
-  teamSize            Int?
-  status              OpportunityStatus @default(ACTIVE)
-  createdAt           DateTime          @default(now())
-  updatedAt           DateTime          @updatedAt
-
-  requests IntroductionRequest[]
-  decks    PitchDeck[]
-
-  @@index([startupProfileId])
-}
-
-// ============================================================ Deal flow: investors
-
-enum MembershipRole {
-  ADMIN
-  MEMBER
-}
-
-enum MembershipStatus {
-  INVITED
-  ACTIVE
-  REMOVED
-}
-
-model InvestorFirm {
-  id               String        @id @default(uuid())
-  name             String
-  investorType     String
-  focusCountries   Country[]
-  focusSectors     Sector[]
-  focusStages      FundingStage[]
-  checkSizeMinEur  Int?
-  checkSizeMaxEur  Int?
-  leadPreference   String?
-  investmentThesis String?
-  status           AccountStatus @default(ACTIVE)
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
-
-  memberships InvestorMembership[]
-  requests    IntroductionRequest[]
-  dailyCounts FirmDailyRequestCount[]
-}
-
-model InvestorMembership {
-  id              String           @id @default(uuid())
-  investorFirmId  String
-  firm            InvestorFirm     @relation(fields: [investorFirmId], references: [id], onDelete: Cascade)
-  userId          String?
-  user            User?            @relation(fields: [userId], references: [id])
-  invitedEmail    String?
-  role            MembershipRole   @default(MEMBER)
-  status          MembershipStatus @default(INVITED)
-  inviteTokenHash String?          @unique
-  invitedAt       DateTime?
-  inviteExpiresAt DateTime?
-  joinedAt        DateTime?
-  removedAt       DateTime?
-
-  @@index([investorFirmId])
-  @@index([userId])
-}
-
-model FirmDailyRequestCount {
-  investorFirmId String
-  firm           InvestorFirm @relation(fields: [investorFirmId], references: [id], onDelete: Cascade)
-  localDate      String // YYYY-MM-DD in Europe/Vilnius
-  count          Int          @default(0)
-
-  @@id([investorFirmId, localDate])
-}
-
-enum RequestStatus {
-  PENDING
-  ACCEPTED
-  DECLINED
-  EXPIRED
-  CLOSED_BY_STARTUP
-}
-
-model IntroductionRequest {
-  id                String                 @id @default(uuid())
-  startupProfileId  String
-  startup           StartupProfile         @relation(fields: [startupProfileId], references: [id])
-  opportunityId     String
-  opportunity       FundraisingOpportunity @relation(fields: [opportunityId], references: [id])
-  investorFirmId    String
-  firm              InvestorFirm           @relation(fields: [investorFirmId], references: [id])
-  requestedByUserId String
-  requestedBy       User                   @relation("RequestSender", fields: [requestedByUserId], references: [id])
-  note              String?
-  status            RequestStatus          @default(PENDING)
-  createdAt         DateTime               @default(now())
-  respondedAt       DateTime?
-  expiresAt         DateTime
-
-  disclosure  Disclosure?
-  deckAccess  DeckAccess[]
-
-  @@index([startupProfileId, status])
-  @@index([investorFirmId, status])
-}
-
 enum FollowUpChannel {
   EMAIL
   PHONE
@@ -617,83 +450,9 @@ enum FollowUpChannel {
   IN_PERSON_MEETING
 }
 
-model Disclosure {
-  id                    String              @id @default(uuid())
-  introductionRequestId String              @unique
-  request               IntroductionRequest @relation(fields: [introductionRequestId], references: [id], onDelete: Cascade)
-  companyName           Boolean             @default(false)
-  website               Boolean             @default(false)
-  contactEmail          Boolean             @default(false)
-  contactPhone          Boolean             @default(false)
-  linkedinCompanyUrl    Boolean             @default(false)
-  preferredFollowUp     FollowUpChannel
-  createdAt             DateTime            @default(now())
-  updatedAt             DateTime            @updatedAt
-}
-
-model PitchDeck {
-  id               String                 @id @default(uuid())
-  startupProfileId String
-  startup          StartupProfile         @relation(fields: [startupProfileId], references: [id], onDelete: Cascade)
-  opportunityId    String
-  opportunity      FundraisingOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
-  storageKey       String
-  originalFilename String
-  mimeType         String
-  sizeBytes        Int
-  version          Int
-  uploadedAt       DateTime               @default(now())
-  replacedAt       DateTime?
-
-  access DeckAccess[]
-}
-
 enum GrantStatus {
   ACTIVE
   REVOKED
-}
-
-model DeckAccess {
-  id                    String              @id @default(uuid())
-  introductionRequestId String
-  request               IntroductionRequest @relation(fields: [introductionRequestId], references: [id], onDelete: Cascade)
-  pitchDeckId           String
-  deck                  PitchDeck           @relation(fields: [pitchDeckId], references: [id], onDelete: Cascade)
-  status                GrantStatus         @default(ACTIVE)
-  grantedAt             DateTime            @default(now())
-  revokedAt             DateTime?
-  updatedAt             DateTime            @updatedAt
-
-  @@index([introductionRequestId])
-}
-
-// ============================================================ Deal flow: admin prospects
-
-enum ProspectStatus {
-  UNCLAIMED
-  INVITED
-  CLAIMED
-  DECLINED
-  DO_NOT_CONTACT
-  EXPIRED
-}
-
-model CandidateProspect {
-  id                 String         @id @default(uuid())
-  companyName        String
-  country            Country
-  website            String?
-  publicDescription  String?
-  sourceUrl          String
-  dateChecked        DateTime
-  outreachChannel    String?
-  outreachOutcome    String?
-  status             ProspectStatus @default(UNCLAIMED)
-  claimedStartupId   String?
-  createdAt          DateTime       @default(now())
-  updatedAt          DateTime       @updatedAt
-
-  invitations ClaimInvitation[]
 }
 
 enum InvitationStatus {
@@ -703,16 +462,158 @@ enum InvitationStatus {
   EXPIRED
 }
 
-model ClaimInvitation {
+enum IdeaKind {
+  PITCH
+  PATENT
+  CONCEPT
+}
+
+enum IdeaVisibility {
+  PUBLIC
+  PRIVATE
+  UNLISTED
+}
+
+enum IdeaStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  REMOVED
+}
+
+enum ContactStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  EXPIRED
+  CLOSED_BY_AUTHOR
+}
+
+/// A pitch, patent or business concept. Investors and Businesses see only the anonymous fields until the
+/// author accepts their contact request and chooses what to reveal.
+model Idea {
+  id                String           @id @default(uuid())
+  authorUserId      String
+  author            User             @relation("IdeaAuthor", fields: [authorUserId], references: [id], onDelete: Cascade)
+  pageId            String?
+  page              BusinessPage?    @relation(fields: [pageId], references: [id], onDelete: SetNull)
+  kind              IdeaKind
+  visibility        IdeaVisibility   @default(PUBLIC)
+  status            IdeaStatus       @default(DRAFT)
+  publishedAt       DateTime?
+  // Anonymous card: shown to everyone who may see the idea.
+  summary           String
+  sector            Sector
+  sectorTags        Sector[]
+  country           Country
+  stage             FundingStage?
+  raising           Boolean          @default(false)
+  amountMinEur      Int?
+  amountMaxEur      Int?
+  useOfFunds        String?
+  tractionSummary   String?
+  teamSize          Int?
+  patentStatus      String?
+  // Private: only through an accepted contact request, field by field.
+  title             String
+  fullDescription   String
+  companyName       String?
+  website           String?
+  contactEmail      String
+  contactPhone      String?
+  linkedinUrl       String?
+  patentNumber      String?
+  unlistedTokenHash String?          @unique
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  invites           IdeaInvite[]
+  requests          ContactRequest[]
+  documents         IdeaDocument[]
+
+  @@index([status, visibility, publishedAt])
+}
+
+/// Who may see a PRIVATE idea.
+model IdeaInvite {
+  ideaId    String
+  idea      Idea     @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  userId    String
+  createdAt DateTime @default(now())
+
+  @@id([ideaId, userId])
+}
+
+model ContactRequest {
   id          String            @id @default(uuid())
-  prospectId  String
-  prospect    CandidateProspect @relation(fields: [prospectId], references: [id], onDelete: Cascade)
-  sentTo      String
-  tokenHash   String            @unique
-  sentAt      DateTime          @default(now())
+  ideaId      String
+  idea        Idea              @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  requesterId String
+  requester   User              @relation("ContactRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  note        String?
+  status      ContactStatus     @default(PENDING)
   expiresAt   DateTime
-  claimedAt   DateTime?
-  status      InvitationStatus  @default(PENDING)
+  respondedAt DateTime?
+  createdAt   DateTime          @default(now())
+  disclosure  IdeaDisclosure?
+  documentAccess DocumentAccess[]
+
+  @@index([ideaId, status])
+  @@index([requesterId, createdAt])
+}
+
+/// Which private fields the author shares with one requester. Values are read live from the idea.
+model IdeaDisclosure {
+  id                String          @id @default(uuid())
+  requestId         String          @unique
+  request           ContactRequest  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  title             Boolean         @default(false)
+  fullDescription   Boolean         @default(false)
+  companyName       Boolean         @default(false)
+  website           Boolean         @default(false)
+  contactEmail      Boolean         @default(false)
+  contactPhone      Boolean         @default(false)
+  linkedinUrl       Boolean         @default(false)
+  patentNumber      Boolean         @default(false)
+  /// Reveals the author's profile and connects the two people.
+  authorProfile     Boolean         @default(false)
+  preferredFollowUp FollowUpChannel @default(EMAIL)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+}
+
+/// A pitch deck or other document for an idea, versioned. Shared per request through DocumentAccess.
+model IdeaDocument {
+  id         String           @id @default(uuid())
+  ideaId     String
+  idea       Idea             @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  storageKey String
+  filename   String
+  mimeType   String
+  sizeBytes  Int
+  version    Int
+  uploadedAt DateTime         @default(now())
+  replacedAt DateTime?
+  access     DocumentAccess[]
+}
+
+model DocumentAccess {
+  id         String         @id @default(uuid())
+  requestId  String
+  request    ContactRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  documentId String
+  document   IdeaDocument   @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  status     GrantStatus    @default(ACTIVE)
+  grantedAt  DateTime       @default(now())
+  revokedAt  DateTime?
+}
+
+/// Contact requests per person per Vilnius day (3 allowed).
+model ContactRequestDay {
+  userId    String
+  localDate String
+  count     Int    @default(0)
+
+  @@id([userId, localDate])
 }
 
 // ============================================================ Events Hub

@@ -15,11 +15,10 @@ interface Review {
 
 function HeldRow({ h, onDone }: { h: Review['held'][number]; onDone: () => void }) {
   const [open, setOpen] = useState(false);
-  const [city, setCity] = useState('Vilnius');
   const [venue, setVenue] = useState(h.venueName ?? '');
   const toast = useToast();
   async function publish() {
-    try { await api(`/admin/events/held/${h.id}/publish`, { method: 'POST', json: { city, venueName: venue || undefined } }); toast('Published.'); onDone(); }
+    try { await api(`/admin/events/held/${h.id}/publish`, { method: 'POST', json: { city: 'Vilnius', venueName: venue || undefined } }); toast('Published.'); onDone(); }
     catch (e) { toast((e as Error).message, 'error'); }
   }
   async function dismiss() { await api(`/admin/events/held/${h.id}/dismiss`, { method: 'POST' }); toast('Dismissed.'); onDone(); }
@@ -29,7 +28,7 @@ function HeldRow({ h, onDone }: { h: Review['held'][number]; onDone: () => void 
         <b>{h.title}</b><div className="small muted">{h.startsAt ? fmtDateTime(h.startsAt) : 'No date'} · {h.city ?? 'no city'} · {h.source.name} {h.url && <a href={h.url} target="_blank" rel="noopener noreferrer">source ↗</a>}</div>
         {open && (
           <div className="row" style={{ marginTop: 10 }}>
-            <select className="field" style={{ maxWidth: 140 }} value={city} onChange={(e) => setCity(e.target.value)}><option>Vilnius</option><option>Riga</option><option>Tallinn</option></select>
+            <span className="badge">Vilnius</span>
             <input className="field" style={{ maxWidth: 280 }} placeholder="Venue" value={venue} onChange={(e) => setVenue(e.target.value)} />
             <button className="btn small" onClick={publish}>Publish</button>
           </div>

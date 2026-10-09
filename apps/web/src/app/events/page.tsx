@@ -26,12 +26,9 @@ export default function EventsPage() {
 
   return (
     <>
-      <PageHead eyebrow="Events Hub" title="Baltic ecosystem events" sub="One deduplicated list of startup, tech, investor and research events from approved sources." />
+      <PageHead eyebrow="Events Hub" title="Vilnius ecosystem events" sub="One deduplicated list of startup, tech, investor and research events from approved sources." />
       <div className="toolbar">
         <input className="field search" placeholder="Search events, organizers or venues" value={f.q} onChange={set('q')} aria-label="Search" />
-        <select className="field" value={f.city} onChange={set('city')} aria-label="City">
-          {(meta?.cities ?? ['Vilnius', 'Riga', 'Tallinn']).map((c) => <option key={c}>{c}</option>)}<option value="">All Baltic cities</option>
-        </select>
         <select className="field" value={f.audience} onChange={set('audience')} aria-label="Audience"><option value="">All audiences</option>{meta?.audiences.map((a) => <option key={a}>{a}</option>)}</select>
         <select className="field" value={f.topic} onChange={set('topic')} aria-label="Topic"><option value="">All topics</option>{meta?.topics.map((t) => <option key={t}>{t}</option>)}</select>
         <select className="field" value={f.format} onChange={set('format')} aria-label="Format"><option value="">Any format</option><option value="IN_PERSON">In person</option><option value="ONLINE">Online</option><option value="HYBRID">Hybrid</option></select>

@@ -31,7 +31,7 @@ export default function SubmitEvent() {
         <Field label="Event title"><input className="field" required value={f.title} onChange={set('title')} /></Field>
         <div className="formgrid">
           <Field label="Organizer"><input className="field" required value={f.organizerName} onChange={set('organizerName')} /></Field>
-          <Field label="City"><select className="field" value={f.city} onChange={set('city')}><option>Vilnius</option><option>Riga</option><option>Tallinn</option></select></Field>
+          <Field label="City"><input className="field" value="Vilnius" readOnly aria-readonly="true" /></Field>
           <Field label="Starts (local time)"><input className="field" type="datetime-local" required value={f.start} onChange={set('start')} /></Field>
           <Field label="Ends (optional)"><input className="field" type="datetime-local" value={f.end} onChange={set('end')} /></Field>
           <Field label="Venue or online link"><input className="field" value={f.venueName} onChange={set('venueName')} /></Field>

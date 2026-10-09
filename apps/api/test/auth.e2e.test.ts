@@ -145,3 +145,59 @@ describe('Roles', () => {
     expect(roles.INVESTOR).not.toContain('admin');
   });
 });
+
+describe('Profile, onboarding and approval', () => {
+  it('needs interests, goals and a password to finish onboarding', async () => {
+    const email = `onboard-${RUN}@test.local`;
+    const { agent } = await signInWithCode(email);
+    expect((await agent.post('/api/me/onboarding/complete')).status).toBe(400);
+    const tax = (await agent.get('/api/meta/taxonomy')).body;
+    await agent.put('/api/me/profile').send({ displayName: 'Ona Onboarder', headline: 'Product lead', interests: [tax.interests[0]], goals: ['FIND_CUSTOMERS'],
+      discoverable: true, listedInGuestLists: true }).expect(200);
+    expect((await agent.put('/api/me/profile').send({ displayName: 'Ona', interests: ['Not a real interest'], goals: [], discoverable: true, listedInGuestLists: true })).status).toBe(400);
+    const missingPassword = await agent.post('/api/me/onboarding/complete');
+    expect(missingPassword.status).toBe(400);
+    expect(missingPassword.body.message).toContain('password');
+    await agent.post('/api/auth/password').send({ password: 'onboarding-pass-2026' }).expect(201);
+    await agent.post('/api/me/onboarding/complete').expect(201);
+    const me = (await agent.get('/api/auth/me')).body;
+    expect(me.user.onboarded).toBe(true);
+    expect(me.user.displayName).toBe('Ona Onboarder');
+  });
+
+  it('keeps an applicant General until an admin approves, and only one application waits at a time', async () => {
+    const { agent, user } = await persona(app, prisma, 'applicant');
+    const { agent: admin } = await persona(app, prisma, 'approver', { platformRole: 'ADMIN' });
+    const { agent: other } = await persona(app, prisma, 'not-admin');
+
+    expect((await agent.post('/api/me/application').send({ requestedType: 'INVESTOR' })).status).toBe(400); // needs an organization
+    const a = await agent.post('/api/me/application').send({ requestedType: 'INVESTOR', organization: `Amber Capital ${RUN}`, website: 'https://amber.example' }).expect(201);
+    expect((await agent.post('/api/me/application').send({ requestedType: 'BUSINESS', organization: 'Second' })).status).toBe(409);
+    expect((await agent.get('/api/auth/me')).body.role).toBe('GENERAL');
+    expect((await agent.get('/api/auth/me')).body.application.status).toBe('PENDING');
+
+    expect((await other.get('/api/admin/applications')).status).toBe(403);
+    const queue = (await admin.get('/api/admin/applications')).body;
+    expect(queue.some((q: any) => q.id === a.body.id && q.user.email === user.email)).toBe(true);
+    await admin.post(`/api/admin/applications/${a.body.id}/approve`).send({}).expect(201);
+    expect((await admin.post(`/api/admin/applications/${a.body.id}/approve`).send({})).status).toBe(404);
+
+    const me = (await agent.get('/api/auth/me')).body;
+    expect(me.role).toBe('INVESTOR');
+    expect(me.capabilities).toContain('people.search');
+    const decision = sent.find((m) => m.to === user.email && m.type === 'account.application_decision');
+    expect(decision?.text).toContain('approved as Investor');
+  });
+
+  it('leaves the account General when an application is rejected', async () => {
+    const { agent } = await persona(app, prisma, 'rejected');
+    const { agent: admin } = await persona(app, prisma, 'rejecter', { platformRole: 'ADMIN' });
+    const a = await agent.post('/api/me/application').send({ requestedType: 'ENTREPRENEUR', note: 'Battery recycling concept' }).expect(201);
+    await admin.post(`/api/admin/applications/${a.body.id}/reject`).send({ note: 'Please add a short description of the concept.' }).expect(201);
+    const me = (await agent.get('/api/auth/me')).body;
+    expect(me.role).toBe('GENERAL');
+    expect(me.application).toMatchObject({ status: 'REJECTED', decisionNote: 'Please add a short description of the concept.' });
+    // A new application is allowed after a decision.
+    await agent.post('/api/me/application').send({ requestedType: 'ENTREPRENEUR', note: 'Battery recycling concept with a pilot plan' }).expect(201);
+  });
+});

@@ -1,0 +1,140 @@
+import { BadRequestException, Body, ConflictException, Controller, Get, Module, NotFoundException, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { z } from 'zod';
+import { PrismaService } from '../prisma.service.js';
+import { ZodPipe } from '../common/zod.pipe.js';
+import { CurrentUser, RequireAdmin, RequireUser, type AuthUser } from '../common/auth.js';
+import { AuditService } from '../common/audit.service.js';
+import { MailService } from '../mail/mail.service.js';
+import { ACCOUNT_TYPES, GOAL_KEYS, GOALS, INTERESTS } from '../common/taxonomy.js';
+import { config } from '../config.js';
+
+const url = z.string().trim().url().max(300);
+const profile = z.object({
+  displayName: z.string().trim().min(2).max(80),
+  headline: z.string().trim().max(120).nullable().optional(),
+  bio: z.string().trim().max(1500).nullable().optional(),
+  city: z.string().trim().max(80).nullable().optional(),
+  country: z.string().trim().max(80).nullable().optional(),
+  linkedinUrl: url.refine((v) => /linkedin\.com\//i.test(v), 'Use a LinkedIn profile link').nullable().optional(),
+  industry: z.string().trim().max(80).nullable().optional(),
+  interests: z.array(z.enum(INTERESTS as unknown as [string, ...string[]])).max(8),
+  goals: z.array(z.enum(GOAL_KEYS as [string, ...string[]])).max(6),
+  discoverable: z.boolean(),
+  listedInGuestLists: z.boolean(),
+});
+const application = z.object({
+  requestedType: z.enum(['INVESTOR', 'BUSINESS', 'STARTUP', 'ENTREPRENEUR']),
+  organization: z.string().trim().min(2).max(160).optional(),
+  website: url.optional(),
+  linkedinUrl: url.optional(),
+  note: z.string().trim().max(1000).optional(),
+}).refine((a) => a.requestedType === 'ENTREPRENEUR' || !!a.organization, { message: 'Name your company, fund or startup', path: ['organization'] });
+const decision = z.object({ note: z.string().trim().max(500).optional() });
+
+const ROLE_NAME: Record<string, string> = { INVESTOR: 'Investor', BUSINESS: 'Business', STARTUP: 'Startup', ENTREPRENEUR: 'Entrepreneur' };
+
+/** Lists the words used for interests, goals and account types. Public, so the sign-up wizard can show them. */
+@Controller('meta')
+export class MetaController {
+  @Get('taxonomy')
+  taxonomy() {
+    return { interests: INTERESTS, goals: GOAL_KEYS.map((k) => ({ key: k, label: GOALS[k].label })), accountTypes: ACCOUNT_TYPES };
+  }
+}
+
+/** The signed-in person's profile, onboarding and role application. */
+@Controller('me')
+@UseGuards(RequireUser)
+export class ProfileController {
+  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService, private readonly mail: MailService) {}
+
+  @Get('profile')
+  async get(@CurrentUser() u: AuthUser) {
+    const p = await this.prisma.profile.findUnique({ where: { userId: u.id } });
+    return { displayName: u.displayName, ...(p ?? { headline: null, bio: null, city: null, country: null, linkedinUrl: null, industry: null, interests: [], goals: [], discoverable: true, listedInGuestLists: true }) };
+  }
+
+  @Put('profile')
+  async put(@CurrentUser() u: AuthUser, @Body(new ZodPipe(profile)) b: z.infer<typeof profile>) {
+    const { displayName, ...rest } = b;
+    await this.prisma.$transaction([
+      this.prisma.user.update({ where: { id: u.id }, data: { displayName } }),
+      this.prisma.profile.upsert({ where: { userId: u.id }, create: { userId: u.id, ...rest }, update: rest }),
+    ]);
+    return this.get({ ...u, displayName });
+  }
+
+  /** Finishes onboarding: a name, at least one interest and goal, and a password. */
+  @Post('onboarding/complete')
+  async complete(@CurrentUser() u: AuthUser) {
+    const p = await this.prisma.profile.findUnique({ where: { userId: u.id } });
+    const missing = [
+      ...(!p?.interests.length ? ['at least one interest'] : []),
+      ...(!p?.goals.length ? ['at least one goal'] : []),
+      ...(!u.hasPassword ? ['a password'] : []),
+    ];
+    if (missing.length) throw new BadRequestException(`Add ${missing.join(', ')} to finish.`);
+    await this.prisma.user.update({ where: { id: u.id }, data: { onboardedAt: new Date() } });
+    return { ok: true };
+  }
+
+  /** Asks an admin to approve a role. One pending application at a time; until approved the account stays General. */
+  @Post('application')
+  async apply(@CurrentUser() u: AuthUser, @Body(new ZodPipe(application)) b: z.infer<typeof application>) {
+    if (u.accountType === b.requestedType) throw new BadRequestException(`Your account is already ${ROLE_NAME[b.requestedType]}.`);
+    try {
+      const app = await this.prisma.roleApplication.create({ data: { userId: u.id, ...b } });
+      await this.audit.record(`user:${u.id}`, 'application.create', 'RoleApplication', app.id, { requestedType: b.requestedType });
+      await this.mail.alertAdmins(`application-${app.id}`, 'A role application is waiting',
+        `${u.displayName} (${u.email}) applied to be ${ROLE_NAME[b.requestedType]}${b.organization ? ` for ${b.organization}` : ''}.\n\nReview it: ${config().WEB_ORIGIN}/admin/approvals`);
+      return app;
+    } catch (e) {
+      if ((e as { code?: string }).code === 'P2002') throw new ConflictException('You already have an application waiting for review.');
+      throw e;
+    }
+  }
+
+  @Post('application/withdraw')
+  async withdraw(@CurrentUser() u: AuthUser) {
+    const r = await this.prisma.roleApplication.updateMany({ where: { userId: u.id, status: 'PENDING' }, data: { status: 'WITHDRAWN', decidedAt: new Date() } });
+    if (!r.count) throw new NotFoundException('No application is waiting.');
+    return { ok: true };
+  }
+}
+
+/** Admins approve or reject role applications. Approval changes the account type at once. */
+@Controller('admin/applications')
+@UseGuards(RequireAdmin)
+export class AdminApplicationsController {
+  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService, private readonly mail: MailService) {}
+
+  @Get()
+  list(@Query('status') status = 'PENDING') {
+    const s = ['PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN'].includes(status) ? status as 'PENDING' : 'PENDING';
+    return this.prisma.roleApplication.findMany({ where: { status: s }, orderBy: { createdAt: s === 'PENDING' ? 'asc' : 'desc' }, take: 200,
+      include: { user: { select: { id: true, email: true, displayName: true, accountType: true, createdAt: true, profile: { select: { headline: true, linkedinUrl: true, city: true } } } } } });
+  }
+
+  @Post(':id/:decision')
+  async decide(@CurrentUser() admin: AuthUser, @Param('id') id: string, @Param('decision') d: string, @Body(new ZodPipe(decision)) b: z.infer<typeof decision>) {
+    if (d !== 'approve' && d !== 'reject') throw new NotFoundException();
+    const app = await this.prisma.roleApplication.findUnique({ where: { id }, include: { user: true } });
+    if (!app || app.status !== 'PENDING') throw new NotFoundException('No pending application with this id.');
+    const status = d === 'approve' ? 'APPROVED' as const : 'REJECTED' as const;
+    await this.prisma.$transaction(async (tx) => {
+      await tx.roleApplication.update({ where: { id }, data: { status, decidedById: admin.id, decidedAt: new Date(), decisionNote: b.note } });
+      if (status === 'APPROVED') await tx.user.update({ where: { id: app.userId }, data: { accountType: app.requestedType } });
+      await this.audit.record(`user:${admin.id}`, `application.${d}`, 'RoleApplication', id, { requestedType: app.requestedType }, tx);
+    });
+    const role = ROLE_NAME[app.requestedType];
+    await this.mail.send({ key: `application:${id}:${status}`, type: 'account.application_decision', to: app.user.email,
+      subject: status === 'APPROVED' ? `You're approved as ${role} on Baltic Nexus` : `Your ${role} application on Baltic Nexus`,
+      text: status === 'APPROVED'
+        ? `Hello ${app.user.displayName},\n\nYour account is now approved as ${role}. Sign in to use everything this role includes: ${config().WEB_ORIGIN}/dashboard\n${b.note ? `\nNote from the team: ${b.note}\n` : ''}`
+        : `Hello ${app.user.displayName},\n\nWe couldn't approve your ${role} application this time. Your account stays a General account, so you can still attend events and meet people there.\n${b.note ? `\nReason: ${b.note}\n` : ''}\nReply to this email if you have questions.\n` });
+    return { ok: true, status };
+  }
+}
+
+@Module({ controllers: [MetaController, ProfileController, AdminApplicationsController] })
+export class ProfilesModule {}

@@ -118,13 +118,16 @@ export class IngestionService implements OnModuleInit {
       } });
       await tx.eventSourceLink.create({ data: { eventId: ev.id, sourceId: src.id, rawEventRecordId: raw.id, sourceUrl: item.url ?? null } });
       await tx.rawEventRecord.update({ where: { id: raw.id }, data: { status: review ? 'REVIEW' : 'PUBLISHED', canonicalEventId: ev.id, holdReason: null } });
+      let candidateId: string | undefined;
       if (review && best) {
         const [a, b] = [ev.id, best.event.id].sort() as [string, string];
-        await tx.duplicateCandidate.upsert({ where: { eventAId_eventBId: { eventAId: a, eventBId: b } }, update: {},
-          create: { eventAId: a, eventBId: b, score: best.total, matchReasons: best.reasons } });
+        candidateId = (await tx.duplicateCandidate.upsert({ where: { eventAId_eventBId: { eventAId: a, eventBId: b } }, update: {},
+          create: { eventAId: a, eventBId: b, score: best.total, matchReasons: best.reasons } })).id;
       }
-      return ev;
+      return { ...ev, candidateId };
     });
+    // A second opinion on the borderline pair, in the background.
+    if (event.candidateId) await this.queue.add('ai.dedup', { candidateId: event.candidateId }, { jobId: `dedup-${event.candidateId}`, attempts: 1 }).catch(() => undefined);
     return event.status === 'PUBLISHED' ? 'published' : 'review';
   }
 

@@ -13,13 +13,14 @@ import { RateLimitModule } from './common/rate-limit.js';
 import { RealtimeModule } from './network/realtime.js';
 import { NotificationsModule } from './network/notifications.js';
 import { NetworkModule } from './network/network.module.js';
+import { AiModule } from './ai/ai.module.js';
 import { CalendarModule } from './calendar/calendar.module.js';
 import { DirectoryModule } from './directory/directory.module.js';
 import { ProfilesModule } from './profiles/profiles.module.js';
 import { AccountModule } from './account/account.controller.js';
 
 @Module({
-  imports: [RateLimitModule, PrismaModule, AuditModule, QueueModule, MailModule, StorageModule, AuthModule, EventsModule, DealflowModule, ProfilesModule, DirectoryModule, RealtimeModule, NotificationsModule, NetworkModule, CalendarModule, AccountModule],
+  imports: [RateLimitModule, PrismaModule, AuditModule, QueueModule, AiModule, MailModule, StorageModule, AuthModule, EventsModule, DealflowModule, ProfilesModule, DirectoryModule, RealtimeModule, NotificationsModule, NetworkModule, CalendarModule, AccountModule],
   controllers: [HealthController],
 })
 export class AppModule implements NestModule {

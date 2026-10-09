@@ -983,6 +983,12 @@ model DuplicateCandidate {
   matchReasons     Json
   status           DuplicateStatus @default(PENDING)
   automatic        Boolean         @default(false)
+  /// Second opinion from the AI model (event texts only): SAME, DIFFERENT or UNSURE.
+  aiVerdict        String?
+  aiConfidence     Float?
+  aiReason         String?
+  aiModel          String?
+  aiAt             DateTime?
   reviewedByUserId String?
   reviewedAt       DateTime?
   createdAt        DateTime        @default(now())
@@ -1079,4 +1085,18 @@ model AuditEvent {
   createdAt   DateTime @default(now())
 
   @@index([recordType, recordId])
+}
+
+/// Cached answers from the AI model, keyed by a hash of the (anonymized) input. Never holds names or emails.
+model AiOpinion {
+  id        String   @id @default(uuid())
+  kind      String
+  inputHash String
+  model     String
+  output    Json
+  latencyMs Int
+  createdAt DateTime @default(now())
+
+  @@unique([kind, inputHash])
+  @@index([createdAt])
 }

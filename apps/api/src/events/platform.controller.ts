@@ -15,6 +15,7 @@ import { publicPerson } from '../directory/people.controller.js';
 import { AUDIENCES, TOPICS } from './taxonomy.js';
 import { ATTENDING, EventPlatformService } from './platform.service.js';
 import { config } from '../config.js';
+import { MatchingService } from '../ai/ai.module.js';
 
 const nativeFields = z.object({
   title: z.string().trim().min(3).max(200),
@@ -39,7 +40,7 @@ const listedBody = z.object({ listed: z.boolean().optional() });
 const codesBody = z.object({ count: z.number().int().min(1).max(200), label: z.string().trim().max(80).optional() });
 const invitesBody = z.object({ emails: z.array(z.string().trim().toLowerCase().email()).min(1).max(100), message: z.string().trim().max(500).optional() });
 const checkinBody = z.object({ code: z.string().max(200).optional(), userId: z.string().uuid().optional() }).refine((b) => b.code || b.userId, 'Scan a ticket or choose a person');
-const guestQuery = z.object({ list: z.enum(['all', 'bookmarks']).default('all'), q: z.string().max(80).optional(), type: z.string().max(20).optional(), interest: z.string().max(80).optional(), goal: z.string().max(40).optional() });
+const guestQuery = z.object({ list: z.enum(['all', 'matching', 'bookmarks']).default('all'), q: z.string().max(80).optional(), type: z.string().max(20).optional(), interest: z.string().max(80).optional(), goal: z.string().max(40).optional() });
 
 /** Codes avoid look-alike characters (no 0/O, 1/I/L). */
 const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
@@ -56,7 +57,7 @@ function checkTimes(b: { startsAt?: Date; endsAt?: Date; registrationClosesAt?: 
 @Controller()
 export class EventPlatformController {
   constructor(private readonly prisma: PrismaService, private readonly platform: EventPlatformService, private readonly audit: AuditService,
-    private readonly mail: MailService, private readonly sessions: SessionService) {}
+    private readonly mail: MailService, private readonly sessions: SessionService, private readonly matching: MatchingService) {}
 
   // ----------------------------------------------------------------- organizing
 
@@ -352,7 +353,16 @@ export class EventPlatformController {
       const conv = convs.find((x) => x.userLowId === other || x.userHighId === other);
       return { status: c?.status ?? null, direction: c ? (c.requesterId === u.id ? 'OUT' : 'IN') : null, id: c?.id ?? null, conversationId: c?.status === 'ACCEPTED' ? conv?.id ?? null : null, blocked: false };
     };
-    return { visible: true, count, people: rows.map((r) => ({ ...r.user, listed: r.listed, checkedIn: r.status === 'CHECKED_IN', bookmarked: marked.has(r.userId), connection: stateOf(r.userId) })) };
+    const base = rows.map((r) => ({ ...r.user, listed: r.listed, checkedIn: r.status === 'CHECKED_IN', bookmarked: marked.has(r.userId), connection: stateOf(r.userId) }));
+    if (q.list !== 'matching') return { visible: true, count, people: base };
+    // Matches: ranked by the algorithm; a cached second opinion is shown beside it, and the top ten are requested in the background.
+    const ranked = await this.matching.rank(u.id, base.filter((p) => p.listed).map((p) => p.id));
+    const people = await Promise.all(ranked.map(async (r, i) => {
+      const opinion = await this.matching.cachedOpinion(u.id, r.userId);
+      if (!opinion && i < 10) await this.matching.requestOpinion(u.id, r.userId);
+      return { ...base.find((p) => p.id === r.userId)!, match: { score: r.match.total, reasons: r.match.reasons, opinion } };
+    }));
+    return { visible: true, count, people };
   }
 
   @Post('events/:id/bookmarks/:userId')

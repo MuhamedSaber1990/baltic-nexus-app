@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { api, useApi } from '@/lib/api';
 import { useSession, useToast } from './providers';
+import { MeetingForm } from './meeting-form';
 
 export interface ConnectionState { status: 'PENDING' | 'ACCEPTED' | null; direction: 'IN' | 'OUT' | null; id: string | null; conversationId: string | null; blocked: boolean }
 
@@ -19,7 +20,7 @@ export function ConnectButton({ userId, eventId, small, initial }: { userId: str
   const cls = `btn ${small ? 'small' : ''}`;
   if (!s) return null;
   if (s.blocked) return <span className="small muted">Blocked</span>;
-  if (s.status === 'ACCEPTED') return s.conversationId ? <Link className={`${cls} secondary`} href={`/messages/${s.conversationId}`}>Message</Link> : <span className="badge ok">Connected</span>;
+  if (s.status === 'ACCEPTED') return <span className="row" style={{ flexWrap: 'wrap' }}>{s.conversationId ? <Link className={`${cls} secondary`} href={`/messages/${s.conversationId}`}>Message</Link> : <span className="badge ok">Connected</span>}{!small && <MeetingForm inviteeId={userId} name="them" />}</span>;
   if (s.status === 'PENDING' && s.direction === 'OUT') return <span className="badge">Request sent</span>;
 
   async function run(fn: () => Promise<unknown>, done: string) {

@@ -19,8 +19,9 @@ export function Shell({ children }: { children: ReactNode }) {
   const pageOnly = bare || ['/', '/about', '/privacy', '/terms', '/account', '/onboarding', '/set-password'].includes(path);
   const needsSetup = !!me?.user && !me.user.onboarded && !['/onboarding', '/set-password', '/login'].includes(path);
 
-  const area = path.startsWith('/deals') ? 'deals' : path.startsWith('/admin') ? 'admin' : ['/people', '/pages', '/network', '/messages', '/notifications'].some((p) => path.startsWith(p)) ? 'network' : 'events';
+  const area = path.startsWith('/dashboard') || path.startsWith('/calendar') ? 'home' : path.startsWith('/deals') ? 'deals' : path.startsWith('/admin') ? 'admin' : ['/people', '/pages', '/network', '/messages', '/notifications'].some((p) => path.startsWith(p)) ? 'network' : 'events';
   const tabs = [
+    { key: 'home', href: '/dashboard', label: 'Dashboard', show: !!me?.user },
     { key: 'events', href: '/events', label: 'Events' },
     { key: 'network', href: '/network', label: 'Network', show: !!me?.user },
     { key: 'deals', href: '/deals', label: 'Deal flow' },
@@ -28,6 +29,12 @@ export function Shell({ children }: { children: ReactNode }) {
   ].filter((t) => t.show !== false);
 
   const nav: Record<string, Item[]> = {
+    home: [
+      { href: '/dashboard', label: 'Overview', icon: '⌂' },
+      { href: '/calendar', label: 'Calendar', icon: '▦' },
+      { href: '/events/mine', label: 'My events', icon: '▣' },
+      { href: '/network', label: 'Connections', icon: '⇄' },
+    ],
     network: [
       { href: '/network', label: 'Connections', icon: '⇄' },
       { href: '/messages', label: 'Messages', icon: '✉' },
@@ -63,7 +70,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const items = nav[area]!.filter((i) => i.show !== false);
   const active = (href: string) => path === href || (href !== '/events' && href !== '/deals' && href !== '/admin/events' && path.startsWith(href + '/'));
 
-  async function logout() { await api('/auth/logout', { method: 'POST' }); await refresh(); router.push('/events'); }
+  async function logout() { await api('/auth/logout', { method: 'POST' }); await refresh(); router.push('/'); }
 
   return (
     <>
@@ -86,7 +93,7 @@ export function Shell({ children }: { children: ReactNode }) {
       {pageOnly ? <main className="content" style={{ margin: '0 auto' }}>{children}<Footer /></main> : (
         <div className="layout">
           <aside className="side">
-            <div className="label">{area === 'deals' ? 'Deal flow' : area[0]!.toUpperCase() + area.slice(1)}</div>
+            <div className="label">{area === 'deals' ? 'Deal flow' : area === 'home' ? 'Dashboard' : area[0]!.toUpperCase() + area.slice(1)}</div>
             {items.map((i) => <Link key={i.href} href={i.href} className={`navitem ${active(i.href) || path === i.href ? 'active' : ''}`}><span>{i.icon}</span>{i.label}</Link>)}
           </aside>
           <main className="content">{children}<Footer /></main>

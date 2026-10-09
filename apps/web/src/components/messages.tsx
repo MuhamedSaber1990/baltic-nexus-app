@@ -6,6 +6,7 @@ import { fmtDate, fmtDateTime, fmtTime } from '@/lib/format';
 import { ROLE_NAMES } from '@/lib/directory';
 import { useLive, useSession, useToast } from './providers';
 import { Empty, Loading } from './ui';
+import { MeetingForm } from './meeting-form';
 
 export interface ConversationRow { id: string; person?: { id: string; displayName: string; accountType: string }; lastMessageAt: string; unread: number; last: { mine: boolean; text: string; at: string } | null }
 interface Msg { id: string; mine: boolean; body: string; createdAt: string; attachments: { id: string; filename: string; mimeType: string; sizeBytes: number }[] }
@@ -60,8 +61,11 @@ export function ConversationView({ id }: { id: string }) {
   const lastMine = [...data.messages].reverse().find((m) => m.mine);
   return (
     <div className="chat">
-      <div className="chat-head"><Link href={`/people/${data.person.id}`} style={{ color: 'inherit' }}><b>{data.person.displayName}</b></Link>
-        <span className="small muted"> · {ROLE_NAMES[data.person.accountType]}{data.person.profile?.headline ? ` · ${data.person.profile.headline}` : ''}</span></div>
+      <div className="chat-head between" style={{ flexWrap: 'wrap', gap: 8 }}>
+        <span><Link href={`/people/${data.person.id}`} style={{ color: 'inherit' }}><b>{data.person.displayName}</b></Link>
+          <span className="small muted"> · {ROLE_NAMES[data.person.accountType]}{data.person.profile?.headline ? ` · ${data.person.profile.headline}` : ''}</span></span>
+        {data.canSend && <MeetingForm inviteeId={data.person.id} name={data.person.displayName.split(' ')[0]!} />}
+      </div>
       <div className="chat-body" aria-live="polite">
         {data.messages.map((m, i) => {
           const d = fmtDate(m.createdAt);

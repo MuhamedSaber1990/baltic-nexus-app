@@ -6,6 +6,8 @@ import { ZodPipe } from '../common/zod.pipe.js';
 import { CurrentUser, RequireUser, type AuthUser, type AuthedRequest } from '../common/auth.js';
 import { AUDIENCES, HUB_CITIES, TOPICS } from './taxonomy.js';
 import { EventPlatformService } from './platform.service.js';
+import { buildCalendar } from '../calendar/ics.js';
+import { config } from '../config.js';
 import { Limit } from '../common/rate-limit.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
@@ -93,12 +95,9 @@ export class EventsController {
   async ics(@Param('id') id: string, @Res() res: Response, @CurrentUser() u?: AuthUser) {
     const e = await this.prisma.event.findFirst({ where: { id, status: 'PUBLISHED' } });
     if (!e || (e.visibility === 'PRIVATE' && !(await this.platform.canSeePrivate(u, e)))) throw new NotFoundException();
-    const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-    const esc = (s: string) => s.replace(/([,;\\])/g, '\\$1').replace(/\n/g, '\\n');
-    const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Baltic Nexus//Events Hub//EN', 'BEGIN:VEVENT', `UID:${e.id}@baltic-nexus`,
-      `DTSTAMP:${fmt(new Date())}`, `DTSTART:${fmt(e.startsAt)}`, `DTEND:${fmt(e.endsAt ?? new Date(e.startsAt.getTime() + 2 * 3600_000))}`,
-      `SUMMARY:${esc(e.title)}`, `LOCATION:${esc(e.venueName && e.venueName.includes(e.city) ? e.venueName : [e.venueName, e.city].filter(Boolean).join(', '))}`, e.canonicalUrl ? `URL:${e.canonicalUrl}` : '',
-      `DESCRIPTION:${esc((e.summary ?? '') + (e.canonicalUrl ? `\n${e.canonicalUrl}` : ''))}`, 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
+    const body = buildCalendar(e.title, [{ uid: `event-${e.id}@baltic-nexus`, start: e.startsAt, end: e.endsAt ?? new Date(e.startsAt.getTime() + 2 * 3600_000), title: e.title,
+      location: e.venueName && e.venueName.includes(e.city) ? e.venueName : [e.venueName, e.address, e.city].filter(Boolean).join(', '),
+      description: e.summary, url: `${config().WEB_ORIGIN}/events/${e.id}`, status: e.cancelledAt ? 'CANCELLED' : 'CONFIRMED', updated: e.updatedAt }]);
     res.setHeader('content-type', 'text/calendar; charset=utf-8');
     res.setHeader('content-disposition', `attachment; filename="event-${e.id.slice(0, 8)}.ics"`);
     res.send(body);

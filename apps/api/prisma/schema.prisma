@@ -64,6 +64,55 @@ model User {
   conversations       ConversationMember[]
   messages            Message[]
   notifications       Notification[]
+  organizedMeetings   Meeting[]             @relation("MeetingOrganizer")
+  invitedMeetings     Meeting[]             @relation("MeetingInvitee")
+  calendarFeed        CalendarFeed?
+}
+
+enum MeetingStatus {
+  PROPOSED
+  ACCEPTED
+  DECLINED
+  CANCELLED
+}
+
+enum MeetingMode {
+  IN_PERSON
+  ONLINE
+}
+
+/// A 1-on-1 meeting between two connected people, optionally at an event.
+model Meeting {
+  id          String        @id @default(uuid())
+  organizerId String
+  organizer   User          @relation("MeetingOrganizer", fields: [organizerId], references: [id], onDelete: Cascade)
+  inviteeId   String
+  invitee     User          @relation("MeetingInvitee", fields: [inviteeId], references: [id], onDelete: Cascade)
+  eventId     String?
+  startsAt    DateTime
+  endsAt      DateTime
+  mode        MeetingMode   @default(IN_PERSON)
+  location    String?
+  onlineUrl   String?
+  note        String?
+  status      MeetingStatus @default(PROPOSED)
+  /// Bumped on every change so calendar apps update their copy.
+  sequence    Int           @default(0)
+  respondedAt DateTime?
+  cancelledById String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([organizerId, startsAt])
+  @@index([inviteeId, startsAt])
+}
+
+/// A private calendar subscription link. Changing the version makes the old link stop working.
+model CalendarFeed {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  version   Int      @default(1)
+  createdAt DateTime @default(now())
 }
 
 enum ConnectionStatus {

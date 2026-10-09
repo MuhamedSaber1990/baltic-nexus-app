@@ -10,8 +10,10 @@ import { EventPlatformService } from './platform.service.js';
 
 @Module({ imports: [AuthModule], controllers: [EventsController, InterestsController, EventsAdminController, EventPlatformController], providers: [IngestionService, DigestService, EventPlatformService], exports: [IngestionService, EventPlatformService] })
 export class EventsModule implements OnApplicationBootstrap {
-  constructor(private readonly queue: QueueService) {}
+  constructor(private readonly queue: QueueService, private readonly platform: EventPlatformService) {}
   async onApplicationBootstrap() {
+    this.queue.register('events.invite_cleanup', () => this.platform.cleanupInvites());
+    await this.queue.every('events-invite-cleanup', 'events.invite_cleanup', 24 * 3600_000);
     await this.queue.every('events-tick', 'events.tick', 15 * 60_000);
     await this.queue.every('events-digest', 'events.digest', 6 * 3600_000);
   }

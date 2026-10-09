@@ -116,6 +116,12 @@ export class EventPlatformService {
         : `Hello ${u.displayName},\n\n${e.title} is full, so you are on the waitlist. If a place opens up you are registered automatically and we email you.\n\n${config().WEB_ORIGIN}/events/${e.id}\n` });
   }
 
+  /** Deletes invitations to addresses that never signed up, 30 days after they expired. */
+  async cleanupInvites(now = new Date()) {
+    const r = await this.prisma.eventInvite.deleteMany({ where: { userId: null, status: { in: ['PENDING', 'EXPIRED'] }, expiresAt: { lt: new Date(now.getTime() - 30 * 86_400_000) } } });
+    return { deleted: r.count };
+  }
+
   /** The check-in code shown as a QR on the attendee's ticket: the user id plus an HMAC that only the server can make. */
   checkinCode(eventId: string, userId: string) {
     return `${userId}.${createHmac('sha256', config().SESSION_SECRET).update(`checkin:${eventId}:${userId}`).digest('base64url').slice(0, 16)}`;

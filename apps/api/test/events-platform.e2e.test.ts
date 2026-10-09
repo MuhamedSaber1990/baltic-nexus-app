@@ -111,6 +111,20 @@ describe('Private events', () => {
   });
 });
 
+describe('Invitation clean-up', () => {
+  it('deletes invitations to addresses that never signed up, 30 days after they expired', async () => {
+    const { user: org } = await persona(app, prisma, 'cl-org', { accountType: 'INVESTOR' });
+    const ev = await prisma.event.create({ data: { title: `Old ${RUN}`, startsAt: soon(1), endsAt: soon(2), city: 'Vilnius', country: 'Lithuania', origin: 'NATIVE', status: 'PUBLISHED', createdByUserId: org.id } });
+    const old = new Date(Date.now() - 31 * 86_400_000);
+    const stale = await prisma.eventInvite.create({ data: { eventId: ev.id, email: `stale-${RUN}@example.com`, tokenHash: `stale-${RUN}`, invitedById: org.id, expiresAt: old } });
+    const kept = await prisma.eventInvite.create({ data: { eventId: ev.id, email: org.email, userId: org.id, tokenHash: `kept-${RUN}`, invitedById: org.id, expiresAt: old } });
+    const { EventPlatformService } = await import('../dist/events/platform.service.js');
+    await app.get(EventPlatformService).cleanupInvites();
+    expect(await prisma.eventInvite.findUnique({ where: { id: stale.id } })).toBeNull();
+    expect(await prisma.eventInvite.findUnique({ where: { id: kept.id } })).not.toBeNull();
+  });
+});
+
 describe('Guest lists, bookmarks and check-in', () => {
   it('shows listed attendees to attendees only, and lets organizers check people in with the ticket code', async () => {
     const { agent: org } = await persona(app, prisma, 'gl-org', { accountType: 'BUSINESS' });

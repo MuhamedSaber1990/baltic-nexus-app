@@ -39,6 +39,7 @@ export default function Privacy() {
         <li><b>To check role applications</b> before giving Investor, Business, Startup or Entrepreneur access: our legitimate interest in keeping the community trustworthy, Article 6(1)(f).</li>
         <li><b>To send the weekly digest</b>: your consent, Article 6(1)(a). Turn it off any time in “For you”.</li>
         <li><b>To list public events and invite companies</b> to claim a profile: our legitimate interest in helping the ecosystem find events and investors, Article 6(1)(f). You can object at any time.</li>
+        <li><b>To suggest people worth meeting</b> at events you attend, from the interests, goals, role and industry on your profile: our legitimate interest in helping attendees meet, Article 6(1)(f). Suggestions are computed by a transparent formula; the second opinion from Groq never decides who is shown. Hide yourself from an event’s guest list or turn off discovery to opt out.</li>
         <li><b>To keep the service secure</b> (logs, rate limits, sign-in attempt records, audit history): our legitimate interest in preventing abuse, Article 6(1)(f).</li>
       </ul>
 
@@ -51,6 +52,7 @@ export default function Privacy() {
           <tr><td>Backblaze</td><td>Encrypted off-site copy of the nightly backups</td><td>Amsterdam, Netherlands (EU)</td></tr>
           <tr><td>Vercel</td><td>Hosting the website pages</td><td>Global network; USA-based company</td></tr>
           <tr><td>Google (Gmail)</td><td>Sending notification emails</td><td>Global data centres; USA-based company</td></tr>
+          <tr><td>Groq</td><td>Second opinions on possible duplicate events and match explanations. It receives only public event details or role and keyword lists (interests, goals, industry), never names, email addresses or profile text.</td><td>USA</td></tr>
           <tr><td>Cloudflare</td><td>Domain name system (DNS) only</td><td>Global</td></tr>
         </tbody>
       </table>

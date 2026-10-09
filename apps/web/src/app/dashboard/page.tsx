@@ -14,10 +14,13 @@ interface Dash {
   suggestedEvents: { id: string; title: string; startsAt: string; venueName: string | null; matched?: string[] }[];
 }
 
+interface Suggestion { person?: { id: string; displayName: string; accountType: string; profile: { headline: string | null } | null }; score: number; reasons: string[]; event: { id: string; title: string } }
+
 function Dashboard() {
   const { me } = useSession();
   const can = useCan();
   const { data, reload } = useApi<Dash>('/dashboard');
+  const { data: people } = useApi<Suggestion[]>('/matching/suggestions');
   useLive(['meeting', 'connection', 'notification'], useCallback(() => reload(), [reload]));
   if (!data) return <Loading />;
   const app = me?.application;
@@ -48,6 +51,15 @@ function Dashboard() {
             </div>))}</div> : <p className="small muted">No meetings yet. Connect with people at events, then propose a meeting from your conversation.</p>}
         </div>
       </div>
+      {!!people?.length && <div className="panel">
+        <p className="sectiontitle">People to meet at your events</p>
+        <div className="list">{people.filter((s) => s.person).map((s) => (
+          <div key={s.person!.id} className="listrow">
+            <span style={{ minWidth: 0 }}><Link href={`/people/${s.person!.id}`} style={{ color: 'inherit' }}><b>{s.person!.displayName}</b></Link>
+              <span className="small muted"> · {ROLE_NAMES[s.person!.accountType]}{s.person!.profile?.headline ? ` · ${s.person!.profile.headline}` : ''}</span>
+              <div className="small muted">{Math.round(s.score * 100)}% match · {s.reasons[0] ?? ''} · at <Link href={`/events/${s.event.id}`}>{s.event.title}</Link></div></span>
+          </div>))}</div>
+      </div>}
       <div className="panel">
         <p className="sectiontitle">Events you might like</p>
         {data.suggestedEvents.length ? <div className="list">{data.suggestedEvents.map((e) => (

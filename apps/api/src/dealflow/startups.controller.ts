@@ -44,8 +44,8 @@ export class StartupsController {
   @Get('mine')
   async mine(@CurrentUser() u: AuthUser) {
     const list = await this.prisma.startupProfile.findMany({ where: { ownerUserId: u.id, visibilityStatus: { not: 'REMOVED' } }, include: { opportunities: { where: { status: 'ACTIVE' }, take: 1 },
-      _count: { select: { requests: { where: { status: 'PENDING' } }, meetingInvitations: { where: { status: 'PENDING' } } } } }, orderBy: { createdAt: 'asc' } });
-    return list.map((s) => ({ id: s.id, companyName: s.companyName, visibilityStatus: s.visibilityStatus, optedInAt: s.optedInAt, pendingRequests: s._count.requests, pendingInvitations: s._count.meetingInvitations, stage: s.opportunities[0]?.stage }));
+      _count: { select: { requests: { where: { status: 'PENDING' } } } } }, orderBy: { createdAt: 'asc' } });
+    return list.map((s) => ({ id: s.id, companyName: s.companyName, visibilityStatus: s.visibilityStatus, optedInAt: s.optedInAt, pendingRequests: s._count.requests, stage: s.opportunities[0]?.stage }));
   }
 
   @Post()

@@ -1,7 +1,7 @@
 import type { Db, Personas } from './seed.js';
 import { addDays, vilniusDate } from '../common/time.js';
 
-/** Fictional startups and one investor firm. Returns startup ids for the visits seed. */
+/** Fictional startups and one investor firm. Returns the startup ids. */
 export async function seedDealflow(prisma: Db, people: Personas) {
   const other = await prisma.user.create({ data: { authProvider: 'GOOGLE', providerSubject: 'demo-owner-2', email: 'owner2@demo.baltic-nexus.local', displayName: 'Demo founder 2', emailVerifiedAt: new Date() } });
   type S = { name: string; owner: string; inc: any; hq: any; sector: any; tags?: any[]; summary: string; full: string; web: string; stage: any; raising: boolean; min?: number; max?: number; mode?: 'EXACT' | 'RANGE'; use?: string; traction?: string; metric?: [string, string, string]; team?: number };

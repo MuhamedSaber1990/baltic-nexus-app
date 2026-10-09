@@ -7,7 +7,6 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
 import { PrismaClient } from '../generated/prisma/client.js';
 import { seedEvents } from './seed-events.js';
-import { seedVisits } from './seed-visits.js';
 import { seedDealflow } from './seed-dealflow.js';
 
 if (process.env.NODE_ENV === 'production') throw new Error('Refusing to seed in production');
@@ -43,8 +42,7 @@ async function main() {
   await wipe();
   const people = await personas();
   await seedEvents(prisma, people);
-  const startups = await seedDealflow(prisma, people);
-  await seedVisits(prisma, people, startups);
+  await seedDealflow(prisma, people);
   console.log('Seed complete. Demo personas:', Object.keys(people).join(', '));
 }
 

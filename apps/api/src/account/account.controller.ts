@@ -22,7 +22,6 @@ export class AccountController {
       submittedEvents: { select: { id: true, title: true, startsAt: true, status: true, createdAt: true } },
       startupProfiles: { include: { opportunities: true, decks: { select: { originalFilename: true, version: true, uploadedAt: true, replacedAt: true } } } },
       memberships: { include: { firm: { select: { name: true, investorType: true } } } },
-      hostMemberships: { include: { host: { select: { name: true } } } },
       sentRequests: { select: { id: true, status: true, note: true, createdAt: true, respondedAt: true } },
     } });
     const [reports, sessions, audit] = await Promise.all([
@@ -37,7 +36,7 @@ export class AccountController {
   }
 
   /**
-   * Deletes the account by anonymizing it. Records others depend on (requests, visits, audit history) keep a
+   * Deletes the account by anonymizing it. Records others depend on (requests, audit history) keep a
    * pointer to an anonymous user. Startup profiles must be transferred or removed first so nobody loses data.
    */
   @Post('delete')
@@ -50,7 +49,6 @@ export class AccountController {
       this.prisma.eventInterestProfile.deleteMany({ where: { userId: u.id } }),
       this.prisma.eventSave.deleteMany({ where: { userId: u.id } }),
       this.prisma.investorMembership.updateMany({ where: { userId: u.id, status: { not: 'REMOVED' } }, data: { status: 'REMOVED', removedAt: new Date() } }),
-      this.prisma.hostMembership.updateMany({ where: { userId: u.id }, data: { status: 'REMOVED' } }),
       this.prisma.eventReport.updateMany({ where: { reporterUserId: u.id }, data: { reporterEmail: null } }),
       this.prisma.user.update({ where: { id: u.id }, data: { email: `${anonymous}@invalid`, providerSubject: anonymous, displayName: 'Deleted user', emailVerifiedAt: null, platformRole: 'USER', status: 'SUSPENDED' } }),
     ]);

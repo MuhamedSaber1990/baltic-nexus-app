@@ -1,5 +1,5 @@
 /**
- * Production seed: the event source register and the Go Vilnius host organization.
+ * Production seed: the event source register.
  * Never deletes anything, creates no fictional records, and is safe to run repeatedly.
  * Refuses to run against a database that contains demo personas.
  */
@@ -39,10 +39,6 @@ async function main() {
     if (existing) { console.log(`source exists, unchanged: ${s.name}`); continue; }
     await prisma.eventSource.create({ data: s });
     console.log(`source created: ${s.name} (${s.status})`);
-  }
-  if (!(await prisma.hostOrganization.findFirst({ where: { name: 'Go Vilnius' } }))) {
-    await prisma.hostOrganization.create({ data: { name: 'Go Vilnius' } });
-    console.log('host organization created: Go Vilnius (add coordinators in Admin > Hosts)');
   }
   console.log('Production seed complete.');
 }

@@ -69,17 +69,15 @@ export class AuthController {
   @Get('me')
   async me(@CurrentUser() u: AuthUser | undefined) {
     if (!u) return { user: null };
-    const [startups, membership, hosts] = await Promise.all([
+    const [startups, membership] = await Promise.all([
       this.prisma.startupProfile.findMany({ where: { ownerUserId: u.id, visibilityStatus: { not: 'REMOVED' } }, select: { id: true, companyName: true, visibilityStatus: true } }),
       this.prisma.investorMembership.findFirst({ where: { userId: u.id, status: 'ACTIVE' }, include: { firm: { select: { id: true, name: true } } } }),
-      this.prisma.hostMembership.findMany({ where: { userId: u.id, status: 'ACTIVE' }, include: { host: { select: { id: true, name: true } } } }),
     ]);
     return {
       user: u,
       workspaces: {
         startups,
         investorFirm: membership ? { id: membership.firm.id, name: membership.firm.name, role: membership.role } : null,
-        hosts: hosts.map((h) => ({ id: h.host.id, name: h.host.name, role: h.role })),
         admin: u.platformRole === 'ADMIN',
       },
     };

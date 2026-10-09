@@ -92,46 +92,6 @@ describe('Deal flow privacy and limits', () => {
   });
 });
 
-describe('Visit links and startup consent', () => {
-  it('limits partner and guest links to their scope and hides startup names until acceptance', async () => {
-    const coord = await persona(app, prisma, 'coordinator-e');
-    const founder = await persona(app, prisma, 'founder-e');
-    const host = await prisma.hostOrganization.create({ data: { name: 'Host E', memberships: { create: { userId: coord.user.id, role: 'HOST_ADMIN' } } } });
-    const p1 = await prisma.partnerOrganization.create({ data: { hostOrganizationId: host.id, name: 'Partner One', type: 'UNIVERSITY', contacts: { create: { name: 'P1', email: 'p1@example.com' } } } });
-    const p2 = await prisma.partnerOrganization.create({ data: { hostOrganizationId: host.id, name: 'Partner Two', type: 'VC', contacts: { create: { name: 'P2', email: 'p2@example.com' } } } });
-    const s = await startup(founder.user.id, 'Visitco OÜ');
-    const start = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
-    const v = (await coord.agent.post('/api/visits').send({ guestType: 'INVESTOR', startDate: start, endDate: start, guest: { name: 'Guest E', organization: 'Fund E', email: 'guest@example.com', phone: '+1 555 999' } }).expect(201)).body;
-    const at = (h: number) => new Date(`${start}T${String(h).padStart(2, '0')}:00:00+03:00`).toISOString();
-    const i1 = (await coord.agent.post(`/api/visits/${v.id}/items`).send({ type: 'MEETING', title: 'With partner one', startsAt: at(10), endsAt: at(11), partnerOrganizationId: p1.id, internalNotes: 'SECRET-NOTE' }).expect(201)).body;
-    const i2 = (await coord.agent.post(`/api/visits/${v.id}/items`).send({ type: 'MEETING', title: 'With partner two', startsAt: at(12), endsAt: at(13), partnerOrganizationId: p2.id }).expect(201)).body;
-    await coord.agent.post(`/api/visits/${v.id}/items`).send({ type: 'MEETING', title: 'Outside dates', startsAt: new Date(Date.parse(at(10)) + 5 * 86_400_000).toISOString(), endsAt: new Date(Date.parse(at(11)) + 5 * 86_400_000).toISOString() }).expect(400);
-    await coord.agent.post(`/api/visits/${v.id}/invitations`).send({ startupProfileId: s.id, startsAt: at(14), endsAt: at(15) }).expect(201);
-
-    const p1Link = (await coord.agent.post(`/api/visits/${v.id}/links`).send({ audience: 'PARTNER', partnerOrganizationId: p1.id }).expect(201)).body.demoLink.split('/l/')[1];
-    const guestLink = (await coord.agent.post(`/api/visits/${v.id}/links`).send({ audience: 'GUEST' }).expect(201)).body.demoLink.split('/l/')[1];
-    const http = request(app.getHttpServer());
-
-    const pv = (await http.get(`/api/link/${p1Link}`).expect(200)).body;
-    expect(pv.items.map((i: any) => i.id)).toEqual([i1.id]);
-    await http.post(`/api/link/${p1Link}/items/${i2.id}/confirm`).expect(404);
-    await http.post(`/api/link/${p1Link}/items/${i1.id}/confirm`).expect(201);
-
-    const gv = (await http.get(`/api/link/${guestLink}`).expect(200)).body;
-    const gs = JSON.stringify(gv);
-    for (const leak of ['SECRET-NOTE', '+1 555 999', 'guest@example.com', 'Visitco']) expect(gs).not.toContain(leak);
-    await http.post(`/api/link/${guestLink}/items/${i1.id}/confirm`).expect(403);
-
-    const inv = (await founder.agent.get('/api/startup-invitations').expect(200)).body.find((x: any) => x.status === 'PENDING');
-    await founder.agent.post(`/api/startup-invitations/${inv.id}/accept`).expect(201);
-    expect(JSON.stringify((await http.get(`/api/link/${guestLink}`)).body)).toContain(`Visitco OÜ ${RUN}`);
-
-    // Other users cannot see the visit at all.
-    const outsider = await persona(app, prisma, 'outsider-e');
-    await outsider.agent.get(`/api/visits/${v.id}`).expect(404);
-  });
-});
-
 describe('Events Hub ingestion', () => {
   it('skips sources that are not approved at run time, holds out-of-scope events, and merges duplicates', async () => {
     const { IngestionService } = await import('../dist/events/ingestion.service.js');
@@ -209,31 +169,6 @@ describe('Account data rights', () => {
     expect(after.email).toBe(`deleted-${owner.user.id}@invalid`);
     expect(after.displayName).toBe('Deleted user');
     expect(await prisma.session.count({ where: { userId: owner.user.id } })).toBe(0);
-  });
-});
-
-describe('Coordinator management', () => {
-  it('adds existing users at once, invites unknown emails, and limits who can manage', async () => {
-    const admin = await persona(app, prisma, 'host-admin', { platformRole: 'ADMIN' });
-    const host = (await admin.agent.post('/api/hosts').send({ name: `Host ${RUN}` }).expect(201)).body;
-    // An existing, verified, non-demo user is added immediately.
-    const existing = await prisma.user.create({ data: { authProvider: 'GOOGLE', providerSubject: `g-${RUN}`, email: `coord-${RUN}@example.com`, displayName: 'Coord', emailVerifiedAt: new Date() } });
-    expect((await admin.agent.post(`/api/hosts/${host.id}/members`).send({ email: `COORD-${RUN}@example.com` }).expect(201)).body).toEqual({ added: true, invited: false });
-    // An unknown email becomes an invitation, applied at first verified sign-in.
-    expect((await admin.agent.post(`/api/hosts/${host.id}/members`).send({ email: `new-${RUN}@example.com`, role: 'HOST_ADMIN' }).expect(201)).body).toEqual({ added: false, invited: true });
-    const { HostInvites } = await import('../dist/visits/hosts.controller.js');
-    const later = await prisma.user.create({ data: { authProvider: 'MICROSOFT', providerSubject: `m-${RUN}`, email: `new-${RUN}@example.com`, displayName: 'Later', emailVerifiedAt: new Date() } });
-    expect(await app.get(HostInvites).attach(later.id, later.email)).toBe(1);
-    const view = (await admin.agent.get('/api/hosts/manage').expect(200)).body.find((h: any) => h.id === host.id);
-    expect(view.members.map((m: any) => m.email).sort()).toEqual([`coord-${RUN}@example.com`, `new-${RUN}@example.com`]);
-    expect(view.invites).toHaveLength(0);
-    // Ordinary users cannot manage coordinators.
-    const outsider = await persona(app, prisma, 'host-outsider');
-    await outsider.agent.post(`/api/hosts/${host.id}/members`).send({ email: 'x@example.com' }).expect(403);
-    // Removing a coordinator takes away access to the host's visits.
-    const coordMember = view.members.find((m: any) => m.email === existing.email);
-    await admin.agent.post(`/api/hosts/${host.id}/members/${coordMember.id}/remove`).expect(201);
-    expect(await prisma.hostMembership.count({ where: { userId: existing.id, status: 'ACTIVE' } })).toBe(0);
   });
 });
 

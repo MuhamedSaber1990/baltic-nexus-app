@@ -1,43 +1,109 @@
 'use client';
 import Link from 'next/link';
-import { Suspense } from 'react';
+import { Suspense, useState, type FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { api, apiUrl, useApi } from '@/lib/api';
+import { api, useApi } from '@/lib/api';
+import { nextStep, safeNext } from '@/lib/auth';
 import { useSession, useToast } from '@/components/providers';
+import { Field } from '@/components/ui';
+
+type Step = 'email' | 'password' | 'code';
 
 function Login() {
   const params = useSearchParams();
-  const returnTo = params.get('returnTo') || '/events';
-  const error = params.get('error');
-  const { data: opts } = useApi<{ google: boolean; microsoft: boolean; demo: boolean }>('/auth/options');
-  const { data: personas } = useApi<{ key: string; name: string; email: string }[]>(opts?.demo ? '/auth/demo/personas' : null);
+  const returnTo = safeNext(params.get('returnTo'));
   const { refresh } = useSession();
   const toast = useToast();
   const router = useRouter();
+  const [step, setStep] = useState<Step>('email');
+  const [purpose, setPurpose] = useState<'SIGN_IN' | 'RESET'>('SIGN_IN');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const { data: devUsers } = useApi<{ email: string; displayName: string; accountType: string }[]>('/auth/dev/users');
 
-  async function demo(persona: string) {
-    try { await api('/auth/demo', { method: 'POST', json: { persona } }); await refresh(); router.push(returnTo); }
+  async function run(fn: () => Promise<void>) {
+    setBusy(true); setError(undefined);
+    try { await fn(); } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+  }
+
+  const sendCode = (why: 'SIGN_IN' | 'RESET') => run(async () => {
+    await api('/auth/code/request', { method: 'POST', json: { email, purpose: why } });
+    setPurpose(why); setCode(''); setStep('code');
+  });
+
+  const submitEmail = (e: FormEvent) => { e.preventDefault(); void sendCode('SIGN_IN'); };
+
+  const submitPassword = (e: FormEvent) => { e.preventDefault(); void run(async () => {
+    const r = await api<{ needsOnboarding: boolean }>('/auth/login', { method: 'POST', json: { email, password } });
+    await refresh(); router.push(nextStep(r, returnTo));
+  }); };
+
+  const submitCode = (e: FormEvent) => { e.preventDefault(); void run(async () => {
+    const r = await api<{ needsOnboarding: boolean; needsPassword: boolean }>('/auth/code/verify', { method: 'POST', json: { email, code, purpose } });
+    await refresh(); router.push(nextStep(r, returnTo));
+  }); };
+
+  async function devLogin(address: string) {
+    try { await api('/auth/dev/login', { method: 'POST', json: { email: address } }); await refresh(); router.push(returnTo); }
     catch (e) { toast((e as Error).message, 'error'); }
   }
 
   return (
-    <div style={{ maxWidth: 460, margin: '40px auto' }} className="panel">
+    <div style={{ maxWidth: 440, margin: '40px auto' }} className="panel">
       <div className="eyebrow">Baltic Nexus</div>
-      <h1 style={{ fontSize: 26, margin: '6px 0 4px' }}>Sign in</h1>
-      <p className="sub">Use your work account. Your email is verified by the provider and never shown to other users without your consent.</p>
-      {error && <div className="notice bad" style={{ marginTop: 14 }}>{error === 'cancelled' ? 'Sign-in was cancelled.' : 'Sign-in failed. Please try again.'}</div>}
-      <div className="stack" style={{ marginTop: 18 }}>
-        {opts?.google && <a className="btn" href={apiUrl(`/auth/google/start?returnTo=${encodeURIComponent(returnTo)}`)}>Continue with Google</a>}
-        {opts?.microsoft && <a className="btn" href={apiUrl(`/auth/microsoft/start?returnTo=${encodeURIComponent(returnTo)}`)}>Continue with Microsoft</a>}
-        {opts && !opts.google && !opts.microsoft && !opts.demo && <p className="small muted">Sign-in is not configured yet.</p>}
-        <p className="small muted" style={{ margin: 0 }}>By signing in you agree to the <Link href="/terms">terms of use</Link> and confirm you have read the <Link href="/privacy">privacy notice</Link>.</p>
-      </div>
-      {opts?.demo && (
+      <h1 style={{ fontSize: 26, margin: '6px 0 4px' }}>{step === 'code' ? 'Check your email' : 'Sign in or create an account'}</h1>
+
+      {step === 'email' && (
+        <form onSubmit={submitEmail} className="stack" style={{ marginTop: 16 }}>
+          <p className="sub" style={{ margin: 0 }}>Enter your email. We will send a 6-digit code; first-time users choose a password afterwards.</p>
+          <Field label="Email"><input id="login-email" className="field" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+          {error && <div className="notice bad">{error}</div>}
+          <div className="btnrow">
+            <button className="btn" disabled={busy || !email}>Email me a code</button>
+            <button type="button" className="btn secondary" disabled={busy || !email} onClick={() => { setError(undefined); setStep('password'); }}>Use my password</button>
+          </div>
+        </form>
+      )}
+
+      {step === 'password' && (
+        <form onSubmit={submitPassword} className="stack" style={{ marginTop: 16 }}>
+          <p className="sub" style={{ margin: 0 }}>{email} · <button type="button" className="textbtn" onClick={() => setStep('email')}>change</button></p>
+          <Field label="Password"><input id="login-password" className="field" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} autoFocus /></Field>
+          {error && <div className="notice bad">{error}</div>}
+          <div className="btnrow">
+            <button className="btn" disabled={busy || !password}>Sign in</button>
+            <button type="button" className="textbtn" disabled={busy} onClick={() => sendCode('RESET')}>Forgot password?</button>
+            <button type="button" className="textbtn" disabled={busy} onClick={() => sendCode('SIGN_IN')}>Email me a code instead</button>
+          </div>
+        </form>
+      )}
+
+      {step === 'code' && (
+        <form onSubmit={submitCode} className="stack" style={{ marginTop: 16 }}>
+          <p className="sub" style={{ margin: 0 }}>If {email} can sign in, a code is on its way. It expires in 10 minutes.{purpose === 'RESET' ? ' After the code you choose a new password.' : ''}</p>
+          <Field label="6-digit code"><input id="login-code" className="field" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} autoFocus style={{ letterSpacing: '0.3em', fontSize: 20 }} /></Field>
+          {error && <div className="notice bad">{error}</div>}
+          <div className="btnrow">
+            <button className="btn" disabled={busy || code.length !== 6}>Continue</button>
+            <button type="button" className="textbtn" disabled={busy} onClick={() => sendCode(purpose)}>Send a new code</button>
+            <button type="button" className="textbtn" onClick={() => setStep('email')}>Use another email</button>
+          </div>
+          <p className="small muted" style={{ margin: 0 }}>No email after a minute? Check your spam folder, then ask for a new code.</p>
+        </form>
+      )}
+
+      <p className="small muted" style={{ margin: '16px 0 0' }}>By signing in you agree to the <Link href="/terms">terms of use</Link> and confirm you have read the <Link href="/privacy">privacy notice</Link>.</p>
+
+      {!!devUsers?.length && (
         <div style={{ marginTop: 24 }}>
           <div className="label" style={{ marginBottom: 8 }}>Demo mode · sign in as</div>
           <div className="list">
-            {(personas ?? []).map((p) => (
-              <div key={p.key} className="listrow"><span>{p.name}</span><button className="btn small secondary" onClick={() => demo(p.key)}>Use</button></div>
+            {devUsers.map((p) => (
+              <div key={p.email} className="listrow"><span>{p.displayName} <span className="small muted">· {p.accountType.toLowerCase()}</span></span><button className="btn small secondary" onClick={() => devLogin(p.email)}>Use</button></div>
             ))}
           </div>
         </div>

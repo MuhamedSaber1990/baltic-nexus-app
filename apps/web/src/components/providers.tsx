@@ -2,8 +2,13 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api } from '@/lib/api';
 
+export type AccountType = 'GENERAL' | 'INVESTOR' | 'BUSINESS' | 'STARTUP' | 'ENTREPRENEUR';
 export interface Me {
-  user: { id: string; email: string; displayName: string; platformRole: 'USER' | 'ADMIN'; emailVerified: boolean } | null;
+  user: { id: string; email: string; displayName: string; platformRole: 'USER' | 'ADMIN'; emailVerified: boolean; accountType: AccountType; onboarded: boolean; hasPassword: boolean } | null;
+  role?: AccountType | 'ADMIN' | 'VISITOR';
+  capabilities?: string[];
+  application?: { requestedType: AccountType; status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN'; createdAt: string; decisionNote: string | null } | null;
+  canSetPasswordWithoutCurrent?: boolean;
   workspaces?: { startups: { id: string; companyName: string; visibilityStatus: string }[]; investorFirm: { id: string; name: string; role: string } | null; admin: boolean };
 }
 
@@ -29,4 +34,6 @@ export function Providers({ children }: { children: ReactNode }) {
 }
 
 export const useSession = () => useContext(SessionCtx);
+/** True when the signed-in user's role includes the action (see the API's permission map). */
+export const useCan = () => { const { me } = useContext(SessionCtx); return (action: string) => !!me?.capabilities?.includes(action); };
 export const useToast = () => useContext(ToastCtx);

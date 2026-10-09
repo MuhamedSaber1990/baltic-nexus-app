@@ -15,7 +15,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const ws = me?.workspaces;
   // Link views and sign-in show no workspace tabs; public information pages show tabs but no sidebar.
   const bare = path === '/login';
-  const pageOnly = bare || ['/', '/about', '/privacy', '/terms', '/account'].includes(path);
+  const pageOnly = bare || ['/', '/about', '/privacy', '/terms', '/account', '/onboarding', '/set-password'].includes(path);
+  const needsSetup = !!me?.user && !me.user.onboarded && !['/onboarding', '/set-password', '/login'].includes(path);
 
   const area = path.startsWith('/deals') ? 'deals' : path.startsWith('/admin') ? 'admin' : 'events';
   const tabs = [
@@ -39,6 +40,7 @@ export function Shell({ children }: { children: ReactNode }) {
       { href: '/deals/firm', label: 'My firm', icon: '◉', show: !!me?.user },
     ],
     admin: [
+      { href: '/admin/approvals', label: 'Role approvals', icon: '✓' },
       { href: '/admin/events', label: 'Event review', icon: '✓' },
       { href: '/admin/events/duplicates', label: 'Duplicates', icon: '⧉' },
       { href: '/admin/events/sources', label: 'Sources', icon: '⚙' },
@@ -66,6 +68,7 @@ export function Shell({ children }: { children: ReactNode }) {
           ) : me ? <Link className="btn small" href={`/login?returnTo=${encodeURIComponent(path)}`}>Sign in</Link> : null}
         </div>
       </header>
+      {needsSetup && <div className="setupbar" role="status">Finish setting up your account to get event suggestions and apply for a role. <Link href={`/onboarding?next=${encodeURIComponent(path)}`}>Continue setup →</Link></div>}
       {pageOnly ? <main className="content" style={{ margin: '0 auto' }}>{children}<Footer /></main> : (
         <div className="layout">
           <aside className="side">

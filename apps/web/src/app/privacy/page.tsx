@@ -15,7 +15,9 @@ export default function Privacy() {
       <table>
         <thead><tr><th>When</th><th>Data</th></tr></thead>
         <tbody>
-          <tr><td>You sign in</td><td>Your name and email address from Google or Microsoft, an account identifier from that provider, and the date you joined. We never receive your password.</td></tr>
+          <tr><td>You create an account and sign in</td><td>Your email address and the date you joined. One-time sign-in codes are stored only as a keyed hash and stop working after 10 minutes; the email that carried a code is cleared once sent. Your password is stored only as a salted scrypt hash, never in readable form. We record failed password attempts to lock the account against guessing.</td></tr>
+          <tr><td>You complete your profile</td><td>Your name, and if you add them: headline, city, country, industry, LinkedIn link, interests and goals, and whether you want to appear in search and on event guest lists. Other users never see your email address.</td></tr>
+          <tr><td>You apply for a role</td><td>The role you ask for (Investor, Business, Startup or Entrepreneur), your organization, website and LinkedIn links, your note, and the admin's decision and any note sent to you.</td></tr>
           <tr><td>You browse or use the service</td><td>Your IP address and the pages and actions you request, in short-lived server logs used for security and abuse protection.</td></tr>
           <tr><td>You save interests or events</td><td>The cities, topics and events you choose, and whether you want the weekly digest.</td></tr>
           <tr><td>You submit or report an event</td><td>The event details you give, your email address, and any message you add.</td></tr>
@@ -28,10 +30,11 @@ export default function Privacy() {
 
       <h2>Why we use it, and on what legal basis</h2>
       <ul>
-        <li><b>To provide the service you asked for</b> (your account, startup profile, introductions, saved events): performance of a contract, GDPR Article 6(1)(b).</li>
+        <li><b>To provide the service you asked for</b> (your account, profile, startup profile, introductions, saved events): performance of a contract, GDPR Article 6(1)(b).</li>
+        <li><b>To check role applications</b> before giving Investor, Business, Startup or Entrepreneur access: our legitimate interest in keeping the community trustworthy, Article 6(1)(f).</li>
         <li><b>To send the weekly digest</b>: your consent, Article 6(1)(a). Turn it off any time in “For you”.</li>
         <li><b>To list public events and invite companies</b> to claim a profile: our legitimate interest in helping the ecosystem find events and investors, Article 6(1)(f). You can object at any time.</li>
-        <li><b>To keep the service secure</b> (logs, rate limits, audit history): our legitimate interest in preventing abuse, Article 6(1)(f).</li>
+        <li><b>To keep the service secure</b> (logs, rate limits, sign-in attempt records, audit history): our legitimate interest in preventing abuse, Article 6(1)(f).</li>
       </ul>
 
       <h2>Who else processes it</h2>
@@ -43,7 +46,6 @@ export default function Privacy() {
           <tr><td>Backblaze</td><td>Encrypted off-site copy of the nightly backups</td><td>Amsterdam, Netherlands (EU)</td></tr>
           <tr><td>Vercel</td><td>Hosting the website pages</td><td>Global network; USA-based company</td></tr>
           <tr><td>Google (Gmail)</td><td>Sending notification emails</td><td>Global data centres; USA-based company</td></tr>
-          <tr><td>Google, Microsoft</td><td>Sign-in, when you choose them</td><td>Under their own privacy policies</td></tr>
           <tr><td>Cloudflare</td><td>Domain name system (DNS) only</td><td>Global</td></tr>
         </tbody>
       </table>

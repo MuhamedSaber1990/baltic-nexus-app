@@ -15,7 +15,8 @@ export default function Terms() {
 
       <h2>Your account</h2>
       <ul>
-        <li>Sign in only with your own Google or Microsoft account, and keep it secure.</li>
+        <li>Use your own email address, keep your password and sign-in codes to yourself, and tell us if you think someone else used your account.</li>
+        <li>Apply only for a role that is true for you. Admins may ask for evidence, reject an application, or change a role later.</li>
         <li>Give accurate information. Startup traction and fundraising figures are reported by the startup and are not checked by us unless marked so.</li>
       </ul>
 

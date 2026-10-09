@@ -1,7 +1,8 @@
 /** Shared Events Hub vocabulary (MVP.md "Normalization and taxonomy"). */
-export const HUB_CITIES: Record<string, string> = { Vilnius: 'Lithuania', Riga: 'Latvia', Tallinn: 'Estonia' };
+/** Events publish only in Vilnius. Other cities are recognized so imports there are held with a clear reason. */
+export const HUB_CITIES: Record<string, string> = { Vilnius: 'Lithuania' };
 /** Known places that are outside the hub, so imports can say why they were held. */
-export const OTHER_BALTIC_CITIES = ['Kaunas', 'Klaipėda', 'Klaipeda', 'Šiauliai', 'Tartu', 'Daugavpils', 'Jelgava', 'Pärnu'];
+export const OTHER_BALTIC_CITIES = ['Riga', 'Tallinn', 'Kaunas', 'Klaipėda', 'Klaipeda', 'Šiauliai', 'Tartu', 'Daugavpils', 'Jelgava', 'Pärnu'];
 export const ABROAD_CITIES = ['London', 'Taipei', 'Krakow', 'Kraków', 'Warsaw', 'Singapore', 'Berlin', 'Lisbon', 'Paris', 'Helsinki', 'Stockholm', 'Copenhagen', 'Oslo', 'Amsterdam', 'Barcelona', 'Munich', 'New York', 'San Francisco', 'Vienna', 'Prague', 'Dubai', 'Tokyo'];
 
 export const AUDIENCES = ['Startups', 'Investors', 'Researchers and scientists', 'Corporate and innovation teams', 'Students', 'Public sector'] as const;

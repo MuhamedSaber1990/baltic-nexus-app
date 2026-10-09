@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { icalFeed, startupLithuania } from '../src/events/adapters/index.js';
 import { parseHeaderDate, parseProseDate, plainLetters } from '../src/events/adapters/text.js';
-import { evaluate } from '../src/events/rules.js';
+import { detectCity, evaluate } from '../src/events/rules.js';
 import { decide, normalizeTitle, score, timeProximity } from '../src/events/dedup.js';
 
 const dir = new URL('./fixtures/startup-lithuania/', import.meta.url);
@@ -52,6 +52,21 @@ describe('Luma calendar import (Vilnius Founders export, 6 Oct 2026)', () => {
     expect(e.venueName).toBeUndefined();
     expect(e.city).toBe('Vilnius');
     expect(e.text).not.toMatch(/https?:/);
+  });
+});
+
+describe('Vilnius only', () => {
+  const ev = (city: string) => ({ externalId: city, title: `Founders meetup in ${city}`, startsAt: new Date('2026-11-05T16:00:00Z'), city, isOnline: false, text: '' });
+
+  it('publishes Vilnius and holds Riga and Tallinn as outside the hub', () => {
+    expect(evaluate(ev('Vilnius'), NOW)).toEqual({ ok: true });
+    expect(evaluate(ev('Riga'), NOW)).toEqual({ ok: false, reason: 'City outside hub (Riga)' });
+    expect(evaluate(ev('Tallinn'), NOW)).toEqual({ ok: false, reason: 'City outside hub (Tallinn)' });
+  });
+
+  it('still recognizes Riga and Tallinn in event text', () => {
+    expect(detectCity('Startup night at Teikums, Riga')).toBe('Riga');
+    expect(detectCity('Lift99, Tallinn')).toBe('Tallinn');
   });
 });
 

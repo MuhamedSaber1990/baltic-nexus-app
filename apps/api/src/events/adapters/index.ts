@@ -69,7 +69,7 @@ export async function genericRss(src: SourceLike, get: Fetcher = httpFetch): Pro
 /** iCal feeds: structured start/end/location. */
 const URL_RE = /https?:\/\/\S+/g;
 
-/** A city named as the place of the event ("... in London", "... at Riga"), which beats a city in a community name. */
+/** A city named as the place of the event ("... in London", "... at Kaunas"), which beats a city in a community name. */
 function placeCity(title: string): string | undefined {
   for (const m of title.matchAll(/\b(?:in|at)\s+(\p{Lu}[\p{L}-]+(?:\s\p{Lu}[\p{L}-]+)?)/gu)) {
     const c = detectCity(m[1]!);

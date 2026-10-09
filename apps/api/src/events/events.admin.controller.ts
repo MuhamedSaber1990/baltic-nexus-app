@@ -16,11 +16,11 @@ const sourceBody = z.object({
 const statusBody = z.object({ status: z.enum(['APPROVED', 'PAUSED', 'REJECTED', 'CANDIDATE']), termsChecked: z.boolean().optional() });
 const eventPatch = z.object({
   title: z.string().min(3).optional(), summary: z.string().max(800).nullable().optional(), startsAt: z.coerce.date().optional(), endsAt: z.coerce.date().nullable().optional(),
-  city: z.enum(['Vilnius', 'Riga', 'Tallinn']).optional(), venueName: z.string().max(200).nullable().optional(), format: z.enum(['IN_PERSON', 'ONLINE', 'HYBRID']).optional(),
+  city: z.literal('Vilnius').optional(), venueName: z.string().max(200).nullable().optional(), format: z.enum(['IN_PERSON', 'ONLINE', 'HYBRID']).optional(),
   priceType: z.enum(['FREE', 'PAID', 'UNKNOWN']).optional(), language: z.string().optional(), audienceTags: z.array(z.string()).optional(), topicTags: z.array(z.string()).optional(),
   organizerName: z.string().nullable().optional(), status: z.enum(['PUBLISHED', 'UNPUBLISHED', 'CANCELLED', 'PENDING_REVIEW']).optional(),
 });
-const heldPublish = z.object({ city: z.enum(['Vilnius', 'Riga', 'Tallinn']), venueName: z.string().max(200).optional(), startsAt: z.coerce.date().optional(), endsAt: z.coerce.date().optional(), title: z.string().optional() });
+const heldPublish = z.object({ city: z.literal('Vilnius'), venueName: z.string().max(200).optional(), startsAt: z.coerce.date().optional(), endsAt: z.coerce.date().optional(), title: z.string().optional() });
 
 @Controller('admin/events')
 @UseGuards(RequireAdmin)

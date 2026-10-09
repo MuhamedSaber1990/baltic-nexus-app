@@ -15,7 +15,7 @@ const listQuery = z.object({
 });
 
 const submission = z.object({
-  title: z.string().min(3).max(200), organizerName: z.string().min(2).max(120), city: z.enum(['Vilnius', 'Riga', 'Tallinn']),
+  title: z.string().min(3).max(200), organizerName: z.string().min(2).max(120), city: z.literal('Vilnius'),
   startsAt: z.coerce.date(), endsAt: z.coerce.date().optional(), venueName: z.string().max(200).optional(),
   canonicalUrl: z.url().max(500), format: z.enum(['IN_PERSON', 'ONLINE', 'HYBRID']), priceType: z.enum(['FREE', 'PAID']),
   audienceTags: z.array(z.string()).max(6).default([]), topicTags: z.array(z.string()).max(4).default([]),

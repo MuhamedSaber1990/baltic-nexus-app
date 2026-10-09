@@ -27,8 +27,16 @@ async function wipe() {
 
 async function personas() {
   const type: Record<string, 'GENERAL' | 'INVESTOR' | 'BUSINESS' | 'STARTUP'> = { admin: 'INVESTOR', coordinator: 'BUSINESS', founder: 'STARTUP', investor: 'INVESTOR', seeker: 'GENERAL' };
+  const profiles: Record<string, { headline: string; interests: string[]; goals: string[]; industry: string }> = {
+    admin: { headline: 'Runs Baltic Nexus (demo)', interests: ['Community and networking', 'Policy and ecosystem'], goals: ['PARTNERSHIPS', 'LEARN'], industry: 'Ecosystem' },
+    coordinator: { headline: 'Investor relations at a city agency (demo)', interests: ['Fundraising and investment', 'Policy and ecosystem'], goals: ['PARTNERSHIPS', 'OFFER_PILOTS'], industry: 'Public sector' },
+    founder: { headline: 'Founder of a grid-balancing startup (demo)', interests: ['Climate, energy, and sustainability', 'AI and data'], goals: ['RAISE_FUNDING', 'FIND_PILOT_PARTNERS'], industry: 'Energy' },
+    investor: { headline: 'Partner at a seed fund (demo)', interests: ['Climate, energy, and sustainability', 'Software and SaaS', 'Fintech'], goals: ['INVEST', 'MENTOR'], industry: 'Venture capital' },
+    seeker: { headline: 'Product designer exploring startups (demo)', interests: ['Software and SaaS', 'Community and networking'], goals: ['FIND_JOB', 'LEARN'], industry: 'Design' },
+  };
   const p = (key: string, name: string, email: string, admin = false) => prisma.user.create({ data: {
-    isDemo: true, displayName: name, email, emailVerifiedAt: new Date(), onboardedAt: new Date(), accountType: type[key] ?? 'GENERAL', platformRole: admin ? 'ADMIN' : 'USER' } });
+    isDemo: true, displayName: name, email, emailVerifiedAt: new Date(), onboardedAt: new Date(), accountType: type[key] ?? 'GENERAL', platformRole: admin ? 'ADMIN' : 'USER',
+    profile: { create: { city: 'Vilnius', country: 'Lithuania', ...profiles[key]! } } } });
   return {
     admin: await p('admin', 'Rasa (Baltic Nexus admin)', 'admin@demo.baltic-nexus.local', true),
     coordinator: await p('coordinator', 'Lina (Go Vilnius coordinator)', 'coordinator@demo.baltic-nexus.local'),

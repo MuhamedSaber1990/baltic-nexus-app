@@ -9,6 +9,7 @@ export interface Me {
   capabilities?: string[];
   application?: { requestedType: AccountType; status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN'; createdAt: string; decisionNote: string | null } | null;
   canSetPasswordWithoutCurrent?: boolean;
+  pages?: { id: string; slug: string; name: string; kind: string; role: 'ADMIN' | 'MEMBER' }[];
   workspaces?: { startups: { id: string; companyName: string; visibilityStatus: string }[]; investorFirm: { id: string; name: string; role: string } | null; admin: boolean };
 }
 

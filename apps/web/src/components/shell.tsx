@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { api } from '@/lib/api';
-import { useSession } from './providers';
+import { useCan, useSession } from './providers';
 import { Footer } from './footer';
 
 type Item = { href: string; label: string; icon: string; show?: boolean };
@@ -12,20 +12,27 @@ export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const router = useRouter();
   const { me, refresh } = useSession();
+  const can = useCan();
   const ws = me?.workspaces;
   // Link views and sign-in show no workspace tabs; public information pages show tabs but no sidebar.
   const bare = path === '/login';
   const pageOnly = bare || ['/', '/about', '/privacy', '/terms', '/account', '/onboarding', '/set-password'].includes(path);
   const needsSetup = !!me?.user && !me.user.onboarded && !['/onboarding', '/set-password', '/login'].includes(path);
 
-  const area = path.startsWith('/deals') ? 'deals' : path.startsWith('/admin') ? 'admin' : 'events';
+  const area = path.startsWith('/deals') ? 'deals' : path.startsWith('/admin') ? 'admin' : path.startsWith('/people') || path.startsWith('/pages') ? 'network' : 'events';
   const tabs = [
     { key: 'events', href: '/events', label: 'Events' },
+    { key: 'network', href: can('people.search') ? '/people' : '/pages', label: 'Network', show: !!me?.user },
     { key: 'deals', href: '/deals', label: 'Deal flow' },
     { key: 'admin', href: '/admin/events', label: 'Admin', show: !!ws?.admin },
   ].filter((t) => t.show !== false);
 
   const nav: Record<string, Item[]> = {
+    network: [
+      { href: '/people', label: 'People', icon: '◉', show: can('people.search') },
+      { href: '/pages', label: 'Business Pages', icon: '▤' },
+      { href: '/pages/new', label: 'Create a page', icon: '＋', show: can('pages.create') },
+    ],
     events: [
       { href: '/events', label: 'Browse events', icon: '⌕' },
       { href: '/events/for-you', label: 'For you', icon: '★' },

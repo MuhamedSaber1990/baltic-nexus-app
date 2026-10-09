@@ -17,7 +17,8 @@ export default function Privacy() {
         <tbody>
           <tr><td>You create an account and sign in</td><td>Your email address and the date you joined. One-time sign-in codes are stored only as a keyed hash and stop working after 10 minutes; the email that carried a code is cleared once sent. Your password is stored only as a salted scrypt hash, never in readable form. We record failed password attempts to lock the account against guessing.</td></tr>
           <tr><td>You complete your profile</td><td>Your name, and if you add them: headline, city, country, industry, LinkedIn link, interests and goals, and whether you want to appear in search and on event guest lists. Other users never see your email address.</td></tr>
-          <tr><td>You apply for a role</td><td>The role you ask for (Investor, Business, Startup or Entrepreneur), your organization, website and LinkedIn links, your note, and the admin's decision and any note sent to you.</td></tr>
+          <tr><td>You create or join a Business Page</td><td>The page details you enter (name, website, industry, size and revenue bands, city). When you ask to join a page: your job title and message, which the page’s admins see, and their decision.</td></tr>
+          <tr><td>You apply for a role</td><td>The role you ask for (Investor, Business, Startup or Entrepreneur), your organization, website and LinkedIn links, your note, and the admin’s decision and any note sent to you.</td></tr>
           <tr><td>You browse or use the service</td><td>Your IP address and the pages and actions you request, in short-lived server logs used for security and abuse protection.</td></tr>
           <tr><td>You save interests or events</td><td>The cities, topics and events you choose, and whether you want the weekly digest.</td></tr>
           <tr><td>You submit or report an event</td><td>The event details you give, your email address, and any message you add.</td></tr>
@@ -50,7 +51,7 @@ export default function Privacy() {
         </tbody>
       </table>
       <p>Transfers to the USA rely on the EU–US Data Privacy Framework or the European Commission’s standard contractual clauses. We do not sell personal data and do not use advertising or tracking services.</p>
-      <p>Within the service, information is shared only as described above: investors see a startup’s identity only after it accepts.</p>
+      <p>Within the service, information is shared only as described above: investors see a startup’s identity only after it accepts. Approved Investors and Businesses can find your profile (name, headline, city, interests, goals and pages) in people search unless you turn off “Let investors and businesses find me”.</p>
 
       <h2>How long we keep it</h2>
       <ul>

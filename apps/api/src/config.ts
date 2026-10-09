@@ -40,7 +40,7 @@ const schema = z.object({
   RATE_LIMIT_ENABLED: bool.default(true),
   /** Groq (free tier) gives a second opinion on duplicates and match explanations. Empty key = off. */
   GROQ_API_KEY: z.string().default(''),
-  GROQ_MODEL: z.string().default('llama-3.1-8b-instant'),
+  GROQ_MODEL: z.string().default('openai/gpt-oss-20b'),
   GROQ_BASE_URL: z.string().url().default('https://api.groq.com/openai/v1'),
   GROQ_DAILY_BUDGET: z.coerce.number().int().min(0).default(800),
 });

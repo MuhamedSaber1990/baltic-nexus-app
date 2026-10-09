@@ -52,7 +52,8 @@ export class GroqService {
       const res = await fetch(`${c.GROQ_BASE_URL}/chat/completions`, {
         method: 'POST', signal: AbortSignal.timeout(TIMEOUT_MS),
         headers: { authorization: `Bearer ${c.GROQ_API_KEY}`, 'content-type': 'application/json' },
-        body: JSON.stringify({ model: c.GROQ_MODEL, temperature: 0, max_tokens: 300, response_format: { type: 'json_object' },
+        // gpt-oss models reason before answering; low effort keeps the reasoning short so the JSON answer fits.
+        body: JSON.stringify({ model: c.GROQ_MODEL, temperature: 0, max_tokens: 600, response_format: { type: 'json_object' }, ...(c.GROQ_MODEL.includes('gpt-oss') ? { reasoning_effort: 'low' } : {}),
           messages: [{ role: 'system', content: prompt.system }, { role: 'user', content: prompt.user }] }),
       });
       if (res.status === 429 || res.status >= 500) {

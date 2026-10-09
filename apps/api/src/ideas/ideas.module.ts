@@ -90,19 +90,19 @@ export class IdeasController {
   @Get('inbox')
   async inbox(@CurrentUser() u: AuthUser) {
     const rows = await this.prisma.contactRequest.findMany({ where: { idea: { authorUserId: u.id } }, orderBy: { createdAt: 'desc' }, take: 200,
-      include: { idea: { select: { id: true, title: true, summary: true, contactPhone: true, linkedinUrl: true, patentNumber: true, documents: { where: { replacedAt: null }, select: { id: true } } } },
+      include: { idea: { select: { id: true, title: true, summary: true, companyName: true, website: true, contactPhone: true, linkedinUrl: true, patentNumber: true, documents: { where: { replacedAt: null }, select: { id: true } } } },
         disclosure: true, documentAccess: { select: { status: true } },
         requester: { select: { id: true, displayName: true, accountType: true, profile: { select: { headline: true } }, pageMemberships: { where: { status: 'ACTIVE' }, select: { page: { select: { name: true, slug: true } } } } } } } });
     return rows.map((r) => ({ id: r.id, status: r.status, note: r.note, createdAt: r.createdAt, expiresAt: r.expiresAt,
-      idea: { id: r.idea.id, title: r.idea.title, summary: r.idea.summary, has: { contactPhone: !!r.idea.contactPhone, linkedinUrl: !!r.idea.linkedinUrl, patentNumber: !!r.idea.patentNumber, document: !!r.idea.documents.length } },
+      idea: { id: r.idea.id, title: r.idea.title, summary: r.idea.summary, has: { companyName: !!r.idea.companyName, website: !!r.idea.website, contactPhone: !!r.idea.contactPhone, linkedinUrl: !!r.idea.linkedinUrl, patentNumber: !!r.idea.patentNumber, document: !!r.idea.documents.length } },
       requester: r.requester, disclosure: r.disclosure, documentShared: r.documentAccess.some((g) => g.status === 'ACTIVE'), documentRevoked: r.documentAccess.some((g) => g.status === 'REVOKED') }));
   }
 
   /** Requests the signed-in person sent. */
   @Get('requests/sent')
   async sent(@CurrentUser() u: AuthUser) {
-    const rows = await this.prisma.contactRequest.findMany({ where: { requesterId: u.id }, orderBy: { createdAt: 'desc' }, include: { idea: true, disclosure: { select: { companyName: true } } } });
-    return rows.map((r) => ({ id: r.id, status: r.status, createdAt: r.createdAt, card: ideaCard(r.idea), companyName: r.status === 'ACCEPTED' && r.disclosure?.companyName ? r.idea.companyName : null }));
+    const rows = await this.prisma.contactRequest.findMany({ where: { requesterId: u.id }, orderBy: { createdAt: 'desc' }, include: { idea: true, disclosure: { select: { companyName: true, title: true } } } });
+    return rows.map((r) => ({ id: r.id, status: r.status, createdAt: r.createdAt, card: ideaCard(r.idea), companyName: r.status === 'ACCEPTED' && r.disclosure?.companyName ? r.idea.companyName : null, title: r.status === 'ACCEPTED' && r.disclosure?.title ? r.idea.title : null }));
   }
 
   @Get('requests/:id')

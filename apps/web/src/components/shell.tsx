@@ -19,12 +19,12 @@ export function Shell({ children }: { children: ReactNode }) {
   const pageOnly = bare || ['/', '/about', '/privacy', '/terms', '/account', '/onboarding', '/set-password'].includes(path);
   const needsSetup = !!me?.user && !me.user.onboarded && !['/onboarding', '/set-password', '/login'].includes(path);
 
-  const area = path.startsWith('/dashboard') || path.startsWith('/calendar') ? 'home' : path.startsWith('/deals') ? 'deals' : path.startsWith('/admin') ? 'admin' : ['/people', '/pages', '/network', '/messages', '/notifications'].some((p) => path.startsWith(p)) ? 'network' : 'events';
+  const area = path.startsWith('/dashboard') || path.startsWith('/calendar') ? 'home' : path.startsWith('/ideas') ? 'ideas' : path.startsWith('/admin') ? 'admin' : ['/people', '/pages', '/network', '/messages', '/notifications'].some((p) => path.startsWith(p)) ? 'network' : 'events';
   const tabs = [
     { key: 'home', href: '/dashboard', label: 'Dashboard', show: !!me?.user },
     { key: 'events', href: '/events', label: 'Events' },
     { key: 'network', href: '/network', label: 'Network', show: !!me?.user },
-    { key: 'deals', href: '/deals', label: 'Deal flow' },
+    { key: 'ideas', href: can('ideas.browse') ? '/ideas' : '/ideas/mine', label: 'Ideas', show: can('ideas.browse') || can('ideas.create') },
     { key: 'admin', href: '/admin/events', label: 'Admin', show: !!ws?.admin },
   ].filter((t) => t.show !== false);
 
@@ -50,12 +50,12 @@ export function Shell({ children }: { children: ReactNode }) {
       { href: '/events/new', label: 'Create an event', icon: '＋', show: can('events.create') },
       { href: '/events/submit', label: 'Submit an event', icon: '↗' },
     ],
-    deals: [
-      { href: '/deals', label: 'Discover', icon: '⌕' },
-      { href: '/deals/startups', label: 'My startups', icon: '▤', show: !!me?.user },
-      { href: '/deals/inbox', label: 'Startup inbox', icon: '▣', show: !!ws?.startups.length },
-      { href: '/deals/requests', label: 'Firm requests', icon: '↗', show: !!ws?.investorFirm },
-      { href: '/deals/firm', label: 'My firm', icon: '◉', show: !!me?.user },
+    ideas: [
+      { href: '/ideas', label: 'Idea Panel', icon: '⌕', show: can('ideas.browse') },
+      { href: '/ideas/requests', label: 'My requests', icon: '↗', show: can('ideas.requestContact') },
+      { href: '/ideas/mine', label: 'My ideas', icon: '▤', show: can('ideas.create') },
+      { href: '/ideas/inbox', label: 'Contact requests', icon: '▣', show: can('ideas.create') },
+      { href: '/ideas/new', label: 'New idea', icon: '＋', show: can('ideas.create') },
     ],
     admin: [
       { href: '/admin/approvals', label: 'Role approvals', icon: '✓' },
@@ -68,7 +68,7 @@ export function Shell({ children }: { children: ReactNode }) {
     ],
   };
   const items = nav[area]!.filter((i) => i.show !== false);
-  const active = (href: string) => path === href || (href !== '/events' && href !== '/deals' && href !== '/admin/events' && path.startsWith(href + '/'));
+  const active = (href: string) => path === href || (href !== '/events' && href !== '/ideas' && href !== '/admin/events' && path.startsWith(href + '/'));
 
   async function logout() { await api('/auth/logout', { method: 'POST' }); await refresh(); router.push('/'); }
 
@@ -93,7 +93,7 @@ export function Shell({ children }: { children: ReactNode }) {
       {pageOnly ? <main className="content" style={{ margin: '0 auto' }}>{children}<Footer /></main> : (
         <div className="layout">
           <aside className="side">
-            <div className="label">{area === 'deals' ? 'Deal flow' : area === 'home' ? 'Dashboard' : area[0]!.toUpperCase() + area.slice(1)}</div>
+            <div className="label">{area === 'ideas' ? 'Ideas' : area === 'home' ? 'Dashboard' : area[0]!.toUpperCase() + area.slice(1)}</div>
             {items.map((i) => <Link key={i.href} href={i.href} className={`navitem ${active(i.href) || path === i.href ? 'active' : ''}`}><span>{i.icon}</span>{i.label}</Link>)}
           </aside>
           <main className="content">{children}<Footer /></main>

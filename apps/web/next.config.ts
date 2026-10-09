@@ -18,6 +18,10 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return publicApi ? [] : [{ source: '/api/:path*', destination: `${devApi}/api/:path*` }];
   },
+  // The deal flow became the Idea Panel; keep old links working.
+  async redirects() {
+    return [{ source: '/deals', destination: '/ideas', permanent: true }, { source: '/deals/:path*', destination: '/ideas', permanent: true }];
+  },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },

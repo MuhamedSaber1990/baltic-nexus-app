@@ -11,7 +11,7 @@ export interface Me {
   canSetPasswordWithoutCurrent?: boolean;
   pages?: { id: string; slug: string; name: string; kind: string; role: 'ADMIN' | 'MEMBER' }[];
   unread?: { messages: number; notifications: number };
-  workspaces?: { startups: { id: string; companyName: string; visibilityStatus: string }[]; investorFirm: { id: string; name: string; role: string } | null; admin: boolean };
+  workspaces?: { admin: boolean };
 }
 
 const SessionCtx = createContext<{ me: Me | undefined; refresh: () => Promise<void> }>({ me: undefined, refresh: async () => {} });

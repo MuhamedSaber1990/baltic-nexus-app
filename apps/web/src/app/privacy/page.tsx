@@ -26,8 +26,8 @@ export default function Privacy() {
           <tr><td>You browse or use the service</td><td>Your IP address and the pages and actions you request, in short-lived server logs used for security and abuse protection.</td></tr>
           <tr><td>You save interests or events</td><td>The cities, topics and events you choose, and whether you want the weekly digest.</td></tr>
           <tr><td>You submit or report an event</td><td>The event details you give, your email address, and any message you add.</td></tr>
-          <tr><td>You list a startup</td><td>Company details, contact email and phone, fundraising information and an optional pitch deck. These are shown to an investor only after you accept their request and choose to share them.</td></tr>
-          <tr><td>You join an investor firm</td><td>Your name, your firm, and the introduction requests you send.</td></tr>
+          <tr><td>You post an idea</td><td>An anonymous card (summary, sector, country, stage, amount, traction, team size, patent status) that Investors and Businesses can see, plus private details (title, description, company, website, contact details, patent number, an optional PDF). Private details are shown to one requester at a time, only after you accept their request and choose which fields to share; you can turn them off again.</td></tr>
+          <tr><td>You request contact about an idea</td><td>Your name, role, page, headline and note are shown to the idea’s author. We count your requests per day to enforce the limit of three.</td></tr>
           <tr><td>We invite a company to claim a profile</td><td>Basic business information from a public source (company name, country, website, public description, source link) and the business email we write to. No founder contact details from third parties.</td></tr>
         </tbody>
       </table>
@@ -35,7 +35,7 @@ export default function Privacy() {
 
       <h2>Why we use it, and on what legal basis</h2>
       <ul>
-        <li><b>To provide the service you asked for</b> (your account, profile, startup profile, introductions, saved events): performance of a contract, GDPR Article 6(1)(b).</li>
+        <li><b>To provide the service you asked for</b> (your account, profile, ideas, contact requests, saved events): performance of a contract, GDPR Article 6(1)(b).</li>
         <li><b>To check role applications</b> before giving Investor, Business, Startup or Entrepreneur access: our legitimate interest in keeping the community trustworthy, Article 6(1)(f).</li>
         <li><b>To send the weekly digest</b>: your consent, Article 6(1)(a). Turn it off any time in “For you”.</li>
         <li><b>To list public events and invite companies</b> to claim a profile: our legitimate interest in helping the ecosystem find events and investors, Article 6(1)(f). You can object at any time.</li>

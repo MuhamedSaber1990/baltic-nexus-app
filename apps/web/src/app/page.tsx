@@ -7,7 +7,7 @@ export default function Home() {
         <div className="eyebrow">Vilnius</div>
         <h1>The Vilnius startup ecosystem, in one place</h1>
         <p>Find the startup, tech and investor events worth your time and meet Baltic startups on their terms.</p>
-        <div className="btnrow"><Link className="btn" href="/events">Browse events</Link><Link className="btn secondary" href="/deals">Discover startups</Link></div>
+        <div className="btnrow"><Link className="btn" href="/events">Browse events</Link><Link className="btn secondary" href="/login">Join the network</Link></div>
       </section>
 
       <section className="cols2" style={{ marginTop: 36 }}>
@@ -18,10 +18,10 @@ export default function Home() {
           <Link className="textbtn" href="/events/submit">Organizing an event? Submit it →</Link>
         </div>
         <div className="panel pillar" style={{ margin: 0 }}>
-          <div className="eyebrow">Deal flow</div>
-          <h3>Startups stay anonymous until they say yes</h3>
-          <p>Investors browse anonymous profiles and request introductions. Each startup decides who to meet and exactly what to share. No fees on introductions or investments.</p>
-          <Link className="textbtn" href="/deals/startups">List your startup →</Link>
+          <div className="eyebrow">Idea Panel</div>
+          <h3>Ideas stay anonymous until their authors say yes</h3>
+          <p>Startups and entrepreneurs post pitches, patents and concepts. Investors and businesses see an anonymous card and request contact; each author decides who to talk to and exactly what to share. No fees.</p>
+          <Link className="textbtn" href="/ideas/mine">Post an idea →</Link>
         </div>
       </section>
 

@@ -32,9 +32,8 @@ function Account() {
         <div className="list">
           <div className="listrow"><span>Name</span><b>{u.displayName}</b></div>
           <div className="listrow"><span>Email</span><span>{u.email}{u.emailVerified ? '' : ' (not verified)'}</span></div>
-          <div className="listrow"><span>Role</span><span>{label(u.accountType)}{ws.admin ? ' · Admin' : ''}{ws.investorFirm ? ` · ${ws.investorFirm.name}` : ''}</span></div>
+          <div className="listrow"><span>Role</span><span>{label(u.accountType)}{ws.admin ? ' · Admin' : ''}</span></div>
           {me!.application && <div className="listrow"><span>Role application</span><span>{label(me!.application.requestedType)} <Status value={me!.application.status} />{me!.application.decisionNote ? <span className="small muted"> · {me!.application.decisionNote}</span> : null}</span></div>}
-          <div className="listrow"><span>Startup profiles</span><span>{ws.startups.length ? ws.startups.map((s) => s.companyName).join(', ') : 'None'}</span></div>
         </div>
         <div className="btnrow" style={{ marginTop: 12 }}><Link className="btn secondary small" href="/onboarding?next=/account">Edit profile, interests and role</Link></div>
       </div>
@@ -47,14 +46,13 @@ function Account() {
 
       <div className="panel">
         <p className="sectiontitle">Download your data</p>
-        <p className="small">A JSON file with everything stored about your account: profile, interests and goals, role applications, saved events, submissions, startup profiles, memberships, requests and recent actions.</p>
+        <p className="small">A JSON file with everything stored about your account: profile, interests and goals, role applications, saved events, submissions, pages, attendance, ideas, contact requests, connections, messages, meetings, notifications and recent actions.</p>
         <a className="btn secondary" href={apiUrl('/me/export')}>Download my data</a>
       </div>
 
       <div className="panel">
         <p className="sectiontitle">Delete your account</p>
-        <p className="small">Deleting removes your name, email, password, profile, sessions, interests and saved events. Records other people rely on, such as introductions you sent, stay with an anonymous user. This cannot be undone.</p>
-        {ws.startups.length > 0 && <p className="notice warn">You own {ws.startups.length} startup profile{ws.startups.length > 1 ? 's' : ''}. Transfer or remove {ws.startups.length > 1 ? 'them' : 'it'} in <Link href="/deals/startups">My startups</Link> first.</p>}
+        <p className="small">Deleting removes your name, email, password, profile, sessions, interests and saved events. Your ideas are removed and their private details erased. Records other people rely on, such as connections and contact requests you sent, stay with an anonymous user. This cannot be undone.</p>
         <Field label="Type DELETE to confirm"><input className="field" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} /></Field>
         <ErrorBox error={err} />
         <div className="btnrow"><button className="btn danger" disabled={confirmText !== 'DELETE'} onClick={remove}>Delete my account</button></div>

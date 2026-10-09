@@ -101,6 +101,8 @@ export class IdeasService implements OnModuleInit {
     if (r.status !== 'PENDING') throw new BadRequestException('This request was already answered.');
     const doc = r.idea.documents[0];
     if (accept && d) {
+      if (d.companyName && !r.idea.companyName) throw new BadRequestException('Add the company name before sharing it.');
+      if (d.website && !r.idea.website) throw new BadRequestException('Add a website before sharing it.');
       if (d.contactPhone && !r.idea.contactPhone) throw new BadRequestException('Add a phone number before sharing it.');
       if (d.linkedinUrl && !r.idea.linkedinUrl) throw new BadRequestException('Add a LinkedIn link before sharing it.');
       if (d.patentNumber && !r.idea.patentNumber) throw new BadRequestException('Add the patent number before sharing it.');

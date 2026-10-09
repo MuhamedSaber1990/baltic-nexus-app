@@ -6,10 +6,14 @@
 }
 
 {$API_DOMAIN} {
-	encode zstd gzip
+	# Live updates (server-sent events) must not be compressed or buffered.
+	@compressible not path /api/realtime/*
+	encode @compressible zstd gzip
 	request_body {
 		max_size 30MB
 	}
 	header -Server
-	reverse_proxy api:4000
+	reverse_proxy api:4000 {
+		flush_interval -1
+	}
 }

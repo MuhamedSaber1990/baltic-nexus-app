@@ -42,12 +42,27 @@ export class PeopleController {
     return people;
   }
 
-  /** A person's profile, for people who may search, or the person themself. Event and connection access comes later. */
+  /**
+   * A person's profile. Visible to the person, to people they are connected with or have an open request
+   * with, to people attending the same event while they are on its guest list, and (if they allow
+   * discovery) to Investors, Businesses and admins.
+   */
   @Get(':id')
   async view(@CurrentUser() u: AuthUser, @Param('id') id: string) {
-    const allowed = u.id === id || can(u, 'people.search');
-    const p = allowed ? await this.prisma.user.findFirst({ where: { id, status: 'ACTIVE', ...(u.id === id ? {} : { profile: { is: { discoverable: true } } }) }, select: publicPerson }) : null;
-    if (!p) throw new NotFoundException('This profile is not available.');
-    return p;
+    const p = await this.prisma.user.findFirst({ where: { id, status: 'ACTIVE' }, select: { ...publicPerson, profile: { select: { ...publicPerson.profile.select, discoverable: true } } } });
+    if (!p || !(await this.canView(u, id, p.profile?.discoverable ?? false))) throw new NotFoundException('This profile is not available.');
+    const { profile, ...rest } = p;
+    return { ...rest, profile: profile ? { ...profile, discoverable: undefined } : null };
+  }
+
+  private async canView(u: AuthUser, id: string, discoverable: boolean) {
+    if (u.id === id || (discoverable && can(u, 'people.search'))) return true;
+    const [low, high] = u.id < id ? [u.id, id] : [id, u.id];
+    if (await this.prisma.connection.findFirst({ where: { userLowId: low, userHighId: high, status: { in: ['PENDING', 'ACCEPTED'] } }, select: { id: true } })) return true;
+    const shared = await this.prisma.$queryRaw<{ n: bigint }[]>`
+      SELECT count(*)::bigint AS n FROM "EventAttendance" a JOIN "EventAttendance" b ON a."eventId" = b."eventId"
+      WHERE a."userId" = ${u.id} AND b."userId" = ${id} AND b."listed" = true
+        AND a."status" IN ('GOING', 'REGISTERED', 'CHECKED_IN') AND b."status" IN ('GOING', 'REGISTERED', 'CHECKED_IN')`;
+    return Number(shared[0]?.n ?? 0) > 0;
   }
 }

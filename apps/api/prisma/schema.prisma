@@ -59,6 +59,142 @@ model User {
   attendance        EventAttendance[]
   bookmarks         PersonBookmark[]      @relation("BookmarkOwner")
   bookmarkedBy      PersonBookmark[]      @relation("BookmarkTarget")
+  sentConnections     Connection[]          @relation("ConnectionRequester")
+  receivedConnections Connection[]          @relation("ConnectionAddressee")
+  conversations       ConversationMember[]
+  messages            Message[]
+  notifications       Notification[]
+}
+
+enum ConnectionStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  WITHDRAWN
+}
+
+enum ConnectionOrigin {
+  EVENT
+  SEARCH
+  PAGE
+  IDEA
+}
+
+/// A request to connect, and once accepted, the right to message each other. One open connection per pair.
+model Connection {
+  id            String           @id @default(uuid())
+  requesterId   String
+  requester     User             @relation("ConnectionRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  addresseeId   String
+  addressee     User             @relation("ConnectionAddressee", fields: [addresseeId], references: [id], onDelete: Cascade)
+  /// The pair in a fixed order, so A-B and B-A are the same connection.
+  userLowId     String
+  userHighId    String
+  status        ConnectionStatus @default(PENDING)
+  origin        ConnectionOrigin
+  originEventId String?
+  originPageId  String?
+  note          String?
+  createdAt     DateTime         @default(now())
+  respondedAt   DateTime?
+
+  @@index([addresseeId, status])
+  @@index([requesterId, status])
+}
+
+model Conversation {
+  id            String               @id @default(uuid())
+  userLowId     String
+  userHighId    String
+  lastMessageAt DateTime             @default(now())
+  createdAt     DateTime             @default(now())
+  members       ConversationMember[]
+  messages      Message[]
+
+  @@unique([userLowId, userHighId])
+}
+
+model ConversationMember {
+  conversationId  String
+  conversation    Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId          String
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastReadAt      DateTime     @default(now())
+  /// Last time we emailed this person about unread messages here.
+  emailNotifiedAt DateTime?
+
+  @@id([conversationId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id             String              @id @default(uuid())
+  conversationId String
+  conversation   Conversation        @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User                @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  body           String
+  createdAt      DateTime            @default(now())
+  deletedAt      DateTime?
+  attachments    MessageAttachment[]
+
+  @@index([conversationId, createdAt])
+}
+
+/// A file sent in a message. The file lives in private storage; downloads use short-lived links.
+model MessageAttachment {
+  id         String   @id @default(uuid())
+  messageId  String
+  message    Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  storageKey String
+  filename   String
+  mimeType   String
+  sizeBytes  Int
+  createdAt  DateTime @default(now())
+}
+
+model Notification {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  body      String?
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt, createdAt])
+}
+
+/// A person someone blocked: no connection requests or messages either way.
+model UserBlock {
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+}
+
+enum UserReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+model UserReport {
+  id           String           @id @default(uuid())
+  reporterId   String
+  targetUserId String
+  messageId    String?
+  reason       String
+  note         String?
+  status       UserReportStatus @default(OPEN)
+  createdAt    DateTime         @default(now())
+  resolvedAt   DateTime?
+
+  @@index([status, createdAt])
 }
 
 enum AccountType {

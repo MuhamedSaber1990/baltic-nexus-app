@@ -8,6 +8,7 @@ import { CurrentUser, RequireUser, type AuthUser, type AuthedRequest } from '../
 import { burnPasswordCheck, hashPassword, passwordProblem, verifyPassword } from '../common/password.js';
 import { capabilities, roleOf } from '../common/permissions.js';
 import { AuditService } from '../common/audit.service.js';
+import { UnreadService } from '../network/realtime.js';
 import { ZodPipe } from '../common/zod.pipe.js';
 import { config } from '../config.js';
 import { Limit } from '../common/rate-limit.js';
@@ -24,7 +25,7 @@ const LOCK_MINUTES = 15;
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly prisma: PrismaService, private readonly sessions: SessionService, private readonly codes: CodeService, private readonly audit: AuditService) {}
+  constructor(private readonly prisma: PrismaService, private readonly sessions: SessionService, private readonly codes: CodeService, private readonly audit: AuditService, private readonly unread: UnreadService) {}
 
   /** Emails a one-time code. Answers the same way whether or not the address has an account. */
   @Post('code/request')
@@ -127,11 +128,12 @@ export class AuthController {
   @Get('me')
   async me(@CurrentUser() u: AuthUser | undefined, @Req() req: AuthedRequest) {
     if (!u) return { user: null, role: 'VISITOR', capabilities: [] };
-    const [startups, membership, application, pages] = await Promise.all([
+    const [startups, membership, application, pages, unread] = await Promise.all([
       this.prisma.startupProfile.findMany({ where: { ownerUserId: u.id, visibilityStatus: { not: 'REMOVED' } }, select: { id: true, companyName: true, visibilityStatus: true } }),
       this.prisma.investorMembership.findFirst({ where: { userId: u.id, status: 'ACTIVE' }, include: { firm: { select: { id: true, name: true } } } }),
       this.prisma.roleApplication.findFirst({ where: { userId: u.id }, orderBy: { createdAt: 'desc' }, select: { requestedType: true, status: true, createdAt: true, decisionNote: true } }),
       this.prisma.businessMembership.findMany({ where: { userId: u.id, status: 'ACTIVE' }, select: { role: true, page: { select: { id: true, slug: true, name: true, kind: true } } } }),
+      this.unread.counts(u.id),
     ]);
     return {
       user: u,
@@ -139,6 +141,7 @@ export class AuthController {
       capabilities: capabilities(u),
       application,
       pages: pages.map((m) => ({ ...m.page, role: m.role })),
+      unread,
       canSetPasswordWithoutCurrent: !!req.session?.stepUpUntil && req.session.stepUpUntil > new Date(),
       workspaces: {
         startups,

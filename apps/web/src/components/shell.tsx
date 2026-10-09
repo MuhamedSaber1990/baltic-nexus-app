@@ -15,7 +15,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const can = useCan();
   const ws = me?.workspaces;
   // Link views and sign-in show no workspace tabs; public information pages show tabs but no sidebar.
-  const bare = path === '/login';
+  const bare = path === '/login' || path.startsWith('/invite/');
   const pageOnly = bare || ['/', '/about', '/privacy', '/terms', '/account', '/onboarding', '/set-password'].includes(path);
   const needsSetup = !!me?.user && !me.user.onboarded && !['/onboarding', '/set-password', '/login'].includes(path);
 
@@ -37,7 +37,9 @@ export function Shell({ children }: { children: ReactNode }) {
       { href: '/events', label: 'Browse events', icon: '⌕' },
       { href: '/events/for-you', label: 'For you', icon: '★' },
       { href: '/events/saved', label: 'Saved', icon: '♡' },
-      { href: '/events/submit', label: 'Submit an event', icon: '＋' },
+      { href: '/events/mine', label: 'My events', icon: '▣', show: !!me?.user },
+      { href: '/events/new', label: 'Create an event', icon: '＋', show: can('events.create') },
+      { href: '/events/submit', label: 'Submit an event', icon: '↗' },
     ],
     deals: [
       { href: '/deals', label: 'Discover', icon: '⌕' },

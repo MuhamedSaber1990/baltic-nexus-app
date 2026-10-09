@@ -55,6 +55,7 @@ model User {
   submittedEvents   Event[]               @relation("EventCreator")
   profile           Profile?
   applications      RoleApplication[]     @relation("Applicant")
+  pageMemberships   BusinessMembership[]
 }
 
 enum AccountType {
@@ -109,6 +110,73 @@ model RoleApplication {
 
   @@index([status, createdAt])
   @@index([userId])
+}
+
+enum PageKind {
+  COMPANY
+  STARTUP
+  INVESTOR_FIRM
+}
+
+enum PageStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum PageRole {
+  ADMIN
+  MEMBER
+}
+
+enum PageMemberStatus {
+  REQUESTED
+  ACTIVE
+  DECLINED
+  REMOVED
+}
+
+/// A company's page (a business, startup or investment firm). People link their profiles to it.
+model BusinessPage {
+  id            String               @id @default(uuid())
+  slug          String               @unique
+  kind          PageKind
+  name          String
+  website       String?
+  description   String?
+  industry      String?
+  /// Employees: 1-10, 11-50, 51-200, 201-1000, 1000+
+  sizeBucket    String?
+  /// Yearly revenue: <1M, 1-10M, 10-50M, 50M+, undisclosed
+  revenueBucket String?
+  city          String?
+  country       String?
+  status        PageStatus           @default(ACTIVE)
+  createdById   String
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  members       BusinessMembership[]
+
+  @@index([status, kind])
+}
+
+/// A person's link to a Business Page. Requests are approved by the page's admins; a page always keeps an admin.
+model BusinessMembership {
+  id          String           @id @default(uuid())
+  pageId      String
+  page        BusinessPage     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role        PageRole         @default(MEMBER)
+  status      PageMemberStatus @default(REQUESTED)
+  /// Job title shown on the page.
+  title       String?
+  message     String?
+  requestedAt DateTime         @default(now())
+  decidedById String?
+  decidedAt   DateTime?
+
+  @@index([pageId, status])
+  @@index([userId, status])
 }
 
 enum OtpPurpose {

@@ -3,10 +3,13 @@ import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 
 /** Configure the environment, then boot the compiled app (tsc output carries the decorator metadata Nest needs). */
+/** Unique per test run, so repeated runs against the same test database never collide. */
+export const RUN = Date.now().toString(36);
+
 export async function bootApp() {
   Object.assign(process.env, {
     DATABASE_URL: process.env.TEST_DATABASE_URL ?? 'postgresql://bn:bn@localhost:5432/baltic_nexus_test',
-    DEMO_MODE: 'true', JOBS_INLINE: 'true', ADMIN_EMAILS: 'ops@test.local', SCHEDULER_ENABLED: 'false', SMTP_HOST: '', STORAGE_DRIVER: 'local', NODE_ENV: 'test', WEB_ORIGIN: 'http://localhost:3000',
+    DEMO_MODE: 'true', JOBS_INLINE: 'true', ADMIN_EMAILS: `ops@test.local,ops-${RUN}@test.local`, SCHEDULER_ENABLED: 'false', SMTP_HOST: '', STORAGE_DRIVER: 'local', NODE_ENV: 'test', WEB_ORIGIN: 'http://localhost:3000',
   });
   const { resetConfig } = await import('../dist/config.js');
   resetConfig();
@@ -23,8 +26,6 @@ export async function bootApp() {
   return { app, prisma: app.get(PrismaService) as any };
 }
 
-/** Unique per test run, so repeated runs against the same test database never collide. */
-export const RUN = Date.now().toString(36);
 
 export async function persona(app: INestApplication, prisma: any, name: string, extra: Record<string, unknown> = {}) {
   const key = `${name}-${RUN}`;

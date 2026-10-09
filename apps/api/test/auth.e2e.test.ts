@@ -77,7 +77,7 @@ describe('Sign-in with an email code', () => {
   });
 
   it('makes ADMIN_EMAILS addresses admins only after a code proves the address', async () => {
-    const { agent } = await signInWithCode('Ops@Test.local');
+    const { agent } = await signInWithCode(`Ops-${RUN}@Test.local`);
     const me = (await agent.get('/api/auth/me')).body;
     expect(me.role).toBe('ADMIN');
     expect(me.capabilities).toContain('admin');

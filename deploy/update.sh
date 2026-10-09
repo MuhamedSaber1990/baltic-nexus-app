@@ -13,6 +13,14 @@ if grep -Ev '^\s*#' "$ENV_FILE" | grep -Eq "$PLACEHOLDER"; then
 fi
 
 git pull --ff-only
+
+# Migrations run when the new API container starts, so take a backup first. Skipped only on the very
+# first deploy, when there is no database yet. A failed backup stops the deploy.
+if [ -n "$("${COMPOSE[@]}" ps -q --status running backup 2>/dev/null)" ]; then
+  echo "==> Backing up the database before deploying"
+  "${COMPOSE[@]}" exec -T backup backup.sh
+fi
+
 "${COMPOSE[@]}" up -d --build --remove-orphans
 docker image prune -f >/dev/null
 

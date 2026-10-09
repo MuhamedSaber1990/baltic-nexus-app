@@ -1,6 +1,6 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { api } from '@/lib/api';
+import { api, apiUrl } from '@/lib/api';
 
 export type AccountType = 'GENERAL' | 'INVESTOR' | 'BUSINESS' | 'STARTUP' | 'ENTREPRENEUR';
 export interface Me {
@@ -10,6 +10,7 @@ export interface Me {
   application?: { requestedType: AccountType; status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN'; createdAt: string; decisionNote: string | null } | null;
   canSetPasswordWithoutCurrent?: boolean;
   pages?: { id: string; slug: string; name: string; kind: string; role: 'ADMIN' | 'MEMBER' }[];
+  unread?: { messages: number; notifications: number };
   workspaces?: { startups: { id: string; companyName: string; visibilityStatus: string }[]; investorFirm: { id: string; name: string; role: string } | null; admin: boolean };
 }
 
@@ -21,6 +22,18 @@ export function Providers({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<{ msg: string; kind: 'ok' | 'error' } | null>(null);
   const refresh = useCallback(async () => { try { setMe(await api<Me>('/auth/me')); } catch { setMe({ user: null }); } }, []);
   useEffect(() => { api<Me>('/auth/me').then(setMe, () => setMe({ user: null })); }, []);
+  const userId = me?.user?.id;
+  // One live connection per tab. Events only say that something changed; pages refetch what they show.
+  useEffect(() => {
+    if (!userId || typeof EventSource === 'undefined') return;
+    const es = new EventSource(apiUrl('/realtime/stream'), { withCredentials: true });
+    const relay = (type: string) => (ev: MessageEvent) => {
+      window.dispatchEvent(new CustomEvent('bn:live', { detail: { type, ...JSON.parse(ev.data || '{}') } }));
+      if (type !== 'ping') void refresh();
+    };
+    for (const t of ['message', 'read', 'notification', 'connection', 'meeting']) es.addEventListener(t, relay(t));
+    return () => es.close();
+  }, [userId, refresh]);
   const show = useCallback((msg: string, kind: 'ok' | 'error' = 'ok') => {
     setToast({ msg, kind }); setTimeout(() => setToast((t) => (t?.msg === msg ? null : t)), 3500);
   }, []);
@@ -35,6 +48,16 @@ export function Providers({ children }: { children: ReactNode }) {
 }
 
 export const useSession = () => useContext(SessionCtx);
+
+/** Calls fn whenever a live event of one of these types arrives (new message, notification, ...). */
+export function useLive(types: string[], fn: (e: { type: string; conversationId?: string }) => void) {
+  const key = types.join(',');
+  useEffect(() => {
+    const h = (ev: Event) => { const d = (ev as CustomEvent).detail; if (key.split(',').includes(d.type)) fn(d); };
+    window.addEventListener('bn:live', h);
+    return () => window.removeEventListener('bn:live', h);
+  }, [key, fn]);
+}
 /** True when the signed-in user's role includes the action (see the API's permission map). */
 export const useCan = () => { const { me } = useContext(SessionCtx); return (action: string) => !!me?.capabilities?.includes(action); };
 export const useToast = () => useContext(ToastCtx);

@@ -4,7 +4,7 @@ import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { api, useApi } from '@/lib/api';
 import { PAGE_KINDS, REVENUE_BUCKETS, ROLE_NAMES, type Page as BizPage } from '@/lib/directory';
-import { useSession, useToast } from '@/components/providers';
+import { useCan, useSession, useToast } from '@/components/providers';
 import { Empty, Field, Loading, PageHead, SignedIn, Status } from '@/components/ui';
 
 interface Member { id: string; userId: string; name: string; headline: string | null; accountType: string; role: 'ADMIN' | 'MEMBER'; status: 'ACTIVE' | 'REQUESTED'; title: string | null; message?: string | null; requestedAt?: string }
@@ -27,6 +27,25 @@ function Join({ page, onDone }: { page: PageView; onDone: () => void }) {
       <Field label="Your job title"><input id="join-title" className="field" maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
       <Field label="Message to the admins (optional)"><textarea id="join-message" className="field" maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)} /></Field>
       <div className="btnrow"><button className="btn small" onClick={send}>Send request</button><button className="textbtn" onClick={() => setOpen(false)}>Cancel</button></div>
+    </div>
+  );
+}
+
+function Contact({ page }: { page: PageView }) {
+  const can = useCan();
+  const toast = useToast();
+  const [note, setNote] = useState('');
+  const [sent, setSent] = useState(false);
+  if (page.myMembership?.status === 'ACTIVE' || !(can('connect.viaPage') || can('connect.anyone'))) return null;
+  if (sent) return <div className="panel"><p className="small" style={{ margin: 0 }}>Request sent to the page’s admin.</p></div>;
+  async function send() {
+    try { await api('/connections', { method: 'POST', json: { pageId: page.id, note: note || undefined } }); setSent(true); toast('Request sent.'); } catch (e) { toast((e as Error).message, 'error'); }
+  }
+  return (
+    <div className="panel stack">
+      <p className="sectiontitle" style={{ margin: 0 }}>Contact {page.name}</p>
+      <textarea id="page-contact-note" className="field" maxLength={500} placeholder="What would you like to discuss?" value={note} onChange={(e) => setNote(e.target.value)} />
+      <button className="btn small" style={{ justifySelf: 'start' }} onClick={send}>Send a connection request</button>
     </div>
   );
 }
@@ -67,6 +86,7 @@ function View() {
                 <span className="small muted">{m.role === 'ADMIN' ? 'Admin' : ROLE_NAMES[m.accountType]}</span>
               </Link>))}</div>
           </div>
+          <Contact page={p} />
           <div className="panel">
             {p.myMembership?.status === 'ACTIVE' ? <div className="between"><span className="small">Your profile is linked to this page.</span><button className="textbtn danger" onClick={leave}>Leave page</button></div>
               : p.myMembership?.status === 'REQUESTED' ? <div className="between"><span className="small">Your request is waiting for the page admins.</span><button className="textbtn" onClick={leave}>Withdraw</button></div>

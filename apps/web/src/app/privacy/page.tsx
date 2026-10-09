@@ -19,6 +19,7 @@ export default function Privacy() {
           <tr><td>You complete your profile</td><td>Your name, and if you add them: headline, city, country, industry, LinkedIn link, interests and goals, and whether you want to appear in search and on event guest lists. Other users never see your email address.</td></tr>
           <tr><td>You attend or register for an event</td><td>That you are going, registered, on the waitlist or checked in, and when; whether you chose to appear on the guest list; and people you bookmarked from guest lists. Other attendees see your name, role, headline, page, interests and goals on the guest list unless you hide yourself there. The organizers of an event created on Baltic Nexus also see your email address, so they can reach registered guests.</td></tr>
           <tr><td>Someone invites you to an event</td><td>Your email address, who invited you, and whether you accepted. If you never create an account, the invitation is deleted 30 days after it expires. Access codes are stored only as hashes and record who used them.</td></tr>
+          <tr><td>You connect and send messages</td><td>Connection requests and their notes, who you are connected with, your messages and files you send, when they were read, notifications, people you blocked, and reports you make. Only the two people in a conversation can read it; admins see a message only when one of them reports it. If a message stays unread for 10 minutes we email the recipient that it arrived, without its text.</td></tr>
           <tr><td>You create or join a Business Page</td><td>The page details you enter (name, website, industry, size and revenue bands, city). When you ask to join a page: your job title and message, which the page’s admins see, and their decision.</td></tr>
           <tr><td>You apply for a role</td><td>The role you ask for (Investor, Business, Startup or Entrepreneur), your organization, website and LinkedIn links, your note, and the admin’s decision and any note sent to you.</td></tr>
           <tr><td>You browse or use the service</td><td>Your IP address and the pages and actions you request, in short-lived server logs used for security and abuse protection.</td></tr>
@@ -58,7 +59,7 @@ export default function Privacy() {
       <h2>How long we keep it</h2>
       <ul>
         <li>Sign-in sessions: 14 days.</li>
-        <li>Your account: until you delete it. Deleting it anonymizes your account at once and ends all sessions.</li>
+        <li>Your account: until you delete it. Deleting it anonymizes your account at once, ends all sessions, removes the text and files of messages you sent, your event attendance, bookmarks and notifications, and closes your connections.</li>
         <li>Unanswered company invitations: removed 90 days after the invitation. If a company asks not to be contacted, we keep only its name to respect that request.</li>
         <li>Server logs: rotated automatically and kept only for a short time.</li>
         <li>Backups: 14 days, then deleted.</li>

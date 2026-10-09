@@ -4,9 +4,10 @@ import { useState } from 'react';
 import { api, useApi } from '@/lib/api';
 import { ROLE_NAMES, type Person } from '@/lib/directory';
 import { useToast } from './providers';
+import { ConnectButton, type ConnectionState } from './connect-button';
 import { Empty, Loading } from './ui';
 
-type Guest = Person & { listed: boolean; checkedIn: boolean; bookmarked: boolean };
+type Guest = Person & { listed: boolean; checkedIn: boolean; bookmarked: boolean; connection: ConnectionState };
 interface Guests { visible: boolean; count: number; reason?: string; people: Guest[] }
 interface Taxonomy { interests: string[]; goals: { key: string; label: string }[] }
 
@@ -48,6 +49,7 @@ export function GuestList({ eventId, organizer }: { eventId: string; organizer: 
             {organizer && !p.listed && <span className="badge">Hidden</span>}
             {p.checkedIn && <span className="badge ok">Here</span>}
             <button className="textbtn" onClick={() => mark(p)} aria-pressed={p.bookmarked}>{p.bookmarked ? '★ Saved' : '☆ Save'}</button>
+            <ConnectButton userId={p.id} eventId={eventId} initial={p.connection} small />
           </span>
         </div>))}</div>
         : <Empty>{tab === 'bookmarks' ? 'Save people from the guest list to find them here.' : 'No one matches these filters.'}</Empty>}

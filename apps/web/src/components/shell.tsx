@@ -19,16 +19,18 @@ export function Shell({ children }: { children: ReactNode }) {
   const pageOnly = bare || ['/', '/about', '/privacy', '/terms', '/account', '/onboarding', '/set-password'].includes(path);
   const needsSetup = !!me?.user && !me.user.onboarded && !['/onboarding', '/set-password', '/login'].includes(path);
 
-  const area = path.startsWith('/deals') ? 'deals' : path.startsWith('/admin') ? 'admin' : path.startsWith('/people') || path.startsWith('/pages') ? 'network' : 'events';
+  const area = path.startsWith('/deals') ? 'deals' : path.startsWith('/admin') ? 'admin' : ['/people', '/pages', '/network', '/messages', '/notifications'].some((p) => path.startsWith(p)) ? 'network' : 'events';
   const tabs = [
     { key: 'events', href: '/events', label: 'Events' },
-    { key: 'network', href: can('people.search') ? '/people' : '/pages', label: 'Network', show: !!me?.user },
+    { key: 'network', href: '/network', label: 'Network', show: !!me?.user },
     { key: 'deals', href: '/deals', label: 'Deal flow' },
     { key: 'admin', href: '/admin/events', label: 'Admin', show: !!ws?.admin },
   ].filter((t) => t.show !== false);
 
   const nav: Record<string, Item[]> = {
     network: [
+      { href: '/network', label: 'Connections', icon: '⇄' },
+      { href: '/messages', label: 'Messages', icon: '✉' },
       { href: '/people', label: 'People', icon: '◉', show: can('people.search') },
       { href: '/pages', label: 'Business Pages', icon: '▤' },
       { href: '/pages/new', label: 'Create a page', icon: '＋', show: can('pages.create') },
@@ -50,6 +52,7 @@ export function Shell({ children }: { children: ReactNode }) {
     ],
     admin: [
       { href: '/admin/approvals', label: 'Role approvals', icon: '✓' },
+      { href: '/admin/reports', label: 'Reported users', icon: '⚑' },
       { href: '/admin/events', label: 'Event review', icon: '✓' },
       { href: '/admin/events/duplicates', label: 'Duplicates', icon: '⧉' },
       { href: '/admin/events/sources', label: 'Sources', icon: '⚙' },
@@ -70,6 +73,8 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className="userbox">
           {me?.user ? (
             <>
+              <Link className="textbtn" href="/messages" aria-label={`Messages${me.unread?.messages ? `, ${me.unread.messages} unread` : ''}`}>Messages{!!me.unread?.messages && <span className="hdr-badge">{me.unread.messages}</span>}</Link>
+              <Link className="textbtn" href="/notifications" aria-label={`Notifications${me.unread?.notifications ? `, ${me.unread.notifications} new` : ''}`}>🔔{!!me.unread?.notifications && <span className="hdr-badge">{me.unread.notifications}</span>}</Link>
               <Link className="who" href="/account" style={{ color: 'inherit', textDecoration: 'none' }}>{me.user.displayName}</Link>
               <span className="avatar" title={me.user.email}>{me.user.displayName.slice(0, 1)}</span>
               <button className="textbtn" onClick={logout}>Sign out</button>

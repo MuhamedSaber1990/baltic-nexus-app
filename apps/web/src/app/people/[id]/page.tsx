@@ -4,6 +4,7 @@ import { useParams } from 'next/navigation';
 import { useApi } from '@/lib/api';
 import { PAGE_KINDS, ROLE_NAMES, type Person } from '@/lib/directory';
 import { Empty, Loading, PageHead, SignedIn } from '@/components/ui';
+import { PersonActions } from '@/components/person-actions';
 
 interface Taxonomy { goals: { key: string; label: string }[] }
 
@@ -35,7 +36,7 @@ function Profile() {
             ))}</div> : <p className="small muted">Not linked to a page.</p>}
           </div>
           {p.profile?.linkedinUrl && <div className="panel"><a href={p.profile.linkedinUrl} target="_blank" rel="noopener noreferrer">LinkedIn profile ↗</a></div>}
-          <p className="small muted">Connecting and messaging arrive with the networking update.</p>
+          <PersonActions userId={p.id} />
         </div>
       </div>
     </>

@@ -17,7 +17,7 @@ export class AccountController {
   @Get('export')
   async export(@CurrentUser() u: AuthUser, @Res() res: Response) {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: u.id }, select: {
-      id: true, authProvider: true, email: true, emailVerifiedAt: true, displayName: true, platformRole: true, status: true, createdAt: true,
+      id: true, email: true, accountType: true, onboardedAt: true, passwordSetAt: true, profile: true, applications: true, emailVerifiedAt: true, displayName: true, platformRole: true, status: true, createdAt: true,
       interestProfile: true, eventSaves: { select: { eventId: true, createdAt: true, event: { select: { title: true, startsAt: true } } } },
       submittedEvents: { select: { id: true, title: true, startsAt: true, status: true, createdAt: true } },
       startupProfiles: { include: { opportunities: true, decks: { select: { originalFilename: true, version: true, uploadedAt: true, replacedAt: true } } } },
@@ -46,11 +46,14 @@ export class AccountController {
     const anonymous = `deleted-${u.id}`;
     await this.prisma.$transaction([
       this.prisma.session.deleteMany({ where: { userId: u.id } }),
+      this.prisma.profile.deleteMany({ where: { userId: u.id } }),
+      this.prisma.roleApplication.deleteMany({ where: { userId: u.id } }),
+      this.prisma.otpCode.deleteMany({ where: { email: u.email } }),
       this.prisma.eventInterestProfile.deleteMany({ where: { userId: u.id } }),
       this.prisma.eventSave.deleteMany({ where: { userId: u.id } }),
       this.prisma.investorMembership.updateMany({ where: { userId: u.id, status: { not: 'REMOVED' } }, data: { status: 'REMOVED', removedAt: new Date() } }),
       this.prisma.eventReport.updateMany({ where: { reporterUserId: u.id }, data: { reporterEmail: null } }),
-      this.prisma.user.update({ where: { id: u.id }, data: { email: `${anonymous}@invalid`, providerSubject: anonymous, displayName: 'Deleted user', emailVerifiedAt: null, platformRole: 'USER', status: 'SUSPENDED' } }),
+      this.prisma.user.update({ where: { id: u.id }, data: { email: `${anonymous}@invalid`, displayName: 'Deleted user', emailVerifiedAt: null, passwordHash: null, passwordSetAt: null, accountType: 'GENERAL', platformRole: 'USER', status: 'SUSPENDED' } }),
     ]);
     await this.audit.record(`user:${u.id}`, 'account.delete', 'User', u.id);
     await this.sessions.destroy(req.cookies?.[SESSION_COOKIE], res);

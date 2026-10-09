@@ -220,7 +220,7 @@ export class AdminDealflowController {
   @Get('accounts')
   async accounts() {
     const [users, firms] = await Promise.all([
-      this.prisma.user.findMany({ where: { authProvider: { not: 'DEMO' } }, select: { id: true, displayName: true, email: true, status: true, authProvider: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 100 }),
+      this.prisma.user.findMany({ where: { isDemo: false }, select: { id: true, displayName: true, email: true, status: true, accountType: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 100 }),
       this.prisma.investorFirm.findMany({ select: { id: true, name: true, status: true } }),
     ]);
     return { users, firms };

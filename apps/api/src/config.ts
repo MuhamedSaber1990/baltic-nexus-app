@@ -28,11 +28,6 @@ const schema = z.object({
   S3_BUCKET: z.string().default('baltic-nexus-private'),
   S3_ACCESS_KEY: z.string().default(''),
   S3_SECRET_KEY: z.string().default(''),
-  GOOGLE_CLIENT_ID: z.string().default(''),
-  GOOGLE_CLIENT_SECRET: z.string().default(''),
-  MICROSOFT_CLIENT_ID: z.string().default(''),
-  MICROSOFT_CLIENT_SECRET: z.string().default(''),
-  MICROSOFT_TENANT: z.string().default('common'),
   SCHEDULER_ENABLED: bool.default(true),
   // Run jobs in-process instead of through Redis (tests only).
   JOBS_INLINE: bool.default(false),

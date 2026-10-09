@@ -3,7 +3,7 @@ import { addDays, vilniusDate } from '../common/time.js';
 
 /** Fictional startups and one investor firm. Returns the startup ids. */
 export async function seedDealflow(prisma: Db, people: Personas) {
-  const other = await prisma.user.create({ data: { authProvider: 'GOOGLE', providerSubject: 'demo-owner-2', email: 'owner2@demo.baltic-nexus.local', displayName: 'Demo founder 2', emailVerifiedAt: new Date() } });
+  const other = await prisma.user.create({ data: { isDemo: true, accountType: 'STARTUP', onboardedAt: new Date(), email: 'owner2@demo.baltic-nexus.local', displayName: 'Demo founder 2', emailVerifiedAt: new Date() } });
   type S = { name: string; owner: string; inc: any; hq: any; sector: any; tags?: any[]; summary: string; full: string; web: string; stage: any; raising: boolean; min?: number; max?: number; mode?: 'EXACT' | 'RANGE'; use?: string; traction?: string; metric?: [string, string, string]; team?: number };
   const list: S[] = [
     { name: 'Demo GridFlex OÜ (fictional)', owner: people.founder.id, inc: 'EE', hq: 'EE', sector: 'CLIMATE_ENERGY', tags: ['SOFTWARE_SAAS'], summary: 'Software that helps energy operators balance renewable supply with real-time demand.',

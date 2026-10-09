@@ -28,10 +28,11 @@ export const RUN = Date.now().toString(36);
 
 export async function persona(app: INestApplication, prisma: any, name: string, extra: Record<string, unknown> = {}) {
   const key = `${name}-${RUN}`;
-  await prisma.user.upsert({ where: { authProvider_providerSubject: { authProvider: 'DEMO', providerSubject: key } }, update: {},
-    create: { authProvider: 'DEMO', providerSubject: key, email: `${key}@test.local`, displayName: key, emailVerifiedAt: new Date(), ...extra } });
+  const email = `${key}@test.local`;
+  await prisma.user.upsert({ where: { email }, update: {},
+    create: { isDemo: true, email, displayName: key, emailVerifiedAt: new Date(), onboardedAt: new Date(), ...extra } });
   const agent = request.agent(app.getHttpServer());
-  await agent.post('/api/auth/demo').send({ persona: key }).expect(201);
-  const user = await prisma.user.findUniqueOrThrow({ where: { authProvider_providerSubject: { authProvider: 'DEMO', providerSubject: key } } });
+  await agent.post('/api/auth/dev/login').send({ email }).expect(201);
+  const user = await prisma.user.findUniqueOrThrow({ where: { email } });
   return { agent, user };
 }

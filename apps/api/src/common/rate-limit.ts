@@ -9,6 +9,9 @@ const HOUR = 60 * MINUTE;
 /** Per-route limits for endpoints that are public or easy to abuse. Counted per client IP. */
 export const Limit = {
   signIn: () => Throttle({ default: { limit: 20, ttl: MINUTE } }),
+  codeRequest: () => Throttle({ default: { limit: 5, ttl: 10 * MINUTE } }),
+  codeVerify: () => Throttle({ default: { limit: 10, ttl: 10 * MINUTE } }),
+  login: () => Throttle({ default: { limit: 10, ttl: MINUTE } }),
   submission: () => Throttle({ default: { limit: 5, ttl: HOUR } }),
   report: () => Throttle({ default: { limit: 10, ttl: HOUR } }),
   introRequest: () => Throttle({ default: { limit: 20, ttl: HOUR } }),

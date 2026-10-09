@@ -13,13 +13,20 @@ const SESSION_DAYS = 14;
 export class SessionService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(userId: string, res: Response) {
+  /** Starts a session. `stepUpMinutes` lets the user set a password without the current one (right after a code sign-in). */
+  async create(userId: string, res: Response, opts: { method: 'CODE' | 'PASSWORD' | 'INVITE' | 'DEV'; stepUpMinutes?: number }) {
     const token = newToken();
-    await this.prisma.session.create({ data: { userId, tokenHash: hashToken(token), expiresAt: addDays(new Date(), SESSION_DAYS) } });
+    await this.prisma.session.create({ data: { userId, tokenHash: hashToken(token), expiresAt: addDays(new Date(), SESSION_DAYS), authMethod: opts.method,
+      stepUpUntil: opts.stepUpMinutes ? new Date(Date.now() + opts.stepUpMinutes * 60_000) : null } });
     res.cookie(SESSION_COOKIE, token, {
       httpOnly: true, sameSite: 'lax', secure: config().NODE_ENV === 'production', maxAge: SESSION_DAYS * 86_400_000, path: '/',
       ...(config().COOKIE_DOMAIN ? { domain: config().COOKIE_DOMAIN } : {}),
     });
+  }
+
+  /** Signs the user out everywhere except the given session (after a password change). */
+  async revokeOthers(userId: string, keepSessionId: string | undefined) {
+    await this.prisma.session.deleteMany({ where: { userId, ...(keepSessionId ? { id: { not: keepSessionId } } : {}) } });
   }
 
   async destroy(token: string | undefined, res: Response) {
@@ -38,7 +45,9 @@ export class SessionMiddleware implements NestMiddleware {
       const s = await this.prisma.session.findUnique({ where: { tokenHash: hashToken(token) }, include: { user: true } });
       if (s && s.expiresAt > new Date()) {
         const u = s.user;
-        req.user = { id: u.id, email: u.email, displayName: u.displayName, platformRole: u.platformRole, status: u.status, emailVerified: !!u.emailVerifiedAt };
+        req.user = { id: u.id, email: u.email, displayName: u.displayName, platformRole: u.platformRole, status: u.status, emailVerified: !!u.emailVerifiedAt,
+          accountType: u.accountType, onboarded: !!u.onboardedAt, hasPassword: !!u.passwordHash };
+        req.session = { id: s.id, stepUpUntil: s.stepUpUntil };
       }
     }
     next();

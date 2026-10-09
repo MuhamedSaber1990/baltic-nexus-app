@@ -13,7 +13,12 @@ export interface OutgoingEmail {
   text: string;
   relatedType?: string;
   relatedId?: string;
+  /** 'high' goes ahead of other queued mail (sign-in codes). */
+  priority?: 'high';
 }
+
+/** Email types whose text is a secret and is wiped from the outbox once delivered. */
+const REDACT_AFTER_SEND = new Set(['auth.code']);
 
 /** Email outbox: rows in PostgreSQL, delivery by a retried job. Uses Mailpit (SMTP) or logs when SMTP_HOST is empty. */
 @Injectable()
@@ -33,8 +38,8 @@ export class MailService implements OnModuleInit {
     return stale.length;
   }
 
-  private async enqueue(id: string) {
-    try { await this.queue.add('mail.send', { id }, { jobId: `mail-${id}-${Math.floor(Date.now() / 300_000)}` }); }
+  private async enqueue(id: string, priority?: 'high') {
+    try { await this.queue.add('mail.send', { id }, { jobId: `mail-${id}-${Math.floor(Date.now() / 300_000)}`, ...(priority ? { priority: 1 } : {}) }); }
     catch (e) { this.log.warn(`Could not queue email ${id}; the outbox sweep will retry: ${String(e)}`); }
   }
 
@@ -44,7 +49,7 @@ export class MailService implements OnModuleInit {
     const row = await this.prisma.emailNotification.create({ data: {
       idempotencyKey: m.key, type: m.type, recipient: m.to, subject: m.subject, bodyText: m.text, relatedType: m.relatedType, relatedId: m.relatedId,
     } });
-    await this.enqueue(row.id);
+    await this.enqueue(row.id, m.priority);
     return row;
   }
 
@@ -69,7 +74,8 @@ export class MailService implements OnModuleInit {
       } else {
         this.log.log(`[mail:log] to=${row.recipient} subject="${row.subject}"`);
       }
-      await this.prisma.emailNotification.update({ where: { id }, data: { status: 'SENT', sentAt: new Date(), attempts: { increment: 1 } } });
+      await this.prisma.emailNotification.update({ where: { id }, data: { status: 'SENT', sentAt: new Date(), attempts: { increment: 1 },
+        ...(REDACT_AFTER_SEND.has(row.type) ? { bodyText: '[removed after sending]', subject: 'Baltic Nexus code' } : {}) } });
     } catch (e) {
       const failed = await this.prisma.emailNotification.update({ where: { id }, data: { status: 'FAILED', attempts: { increment: 1 }, lastError: String(e).slice(0, 500) } });
       // After the last retry, tell the admins (unless the failing email is itself an alert).

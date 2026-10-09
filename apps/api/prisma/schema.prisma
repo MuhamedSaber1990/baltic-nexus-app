@@ -14,11 +14,6 @@ datasource db {
 
 // ============================================================ Identity
 
-enum AuthProvider {
-  GOOGLE
-  MICROSOFT
-  DEMO
-}
 
 enum PlatformRole {
   USER
@@ -31,15 +26,23 @@ enum AccountStatus {
   SUSPENDED
 }
 
+/// One account per email address. Emails are stored lower-case (enforced in SQL).
 model User {
   id              String        @id @default(uuid())
-  authProvider    AuthProvider
-  providerSubject String
-  email           String
+  email           String        @unique
   emailVerifiedAt DateTime?
   displayName     String
   platformRole    PlatformRole  @default(USER)
+  /// The approved role. Changes only when an admin approves a RoleApplication.
+  accountType     AccountType   @default(GENERAL)
   status          AccountStatus @default(ACTIVE)
+  /// scrypt hash; null until the user sets a password after their first sign-in code.
+  passwordHash    String?
+  passwordSetAt   DateTime?
+  failedLogins    Int           @default(0)
+  lockedUntil     DateTime?
+  onboardedAt     DateTime?
+  isDemo          Boolean       @default(false)
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
@@ -50,31 +53,98 @@ model User {
   eventSaves        EventSave[]
   sentRequests      IntroductionRequest[] @relation("RequestSender")
   submittedEvents   Event[]               @relation("EventCreator")
+  profile           Profile?
+  applications      RoleApplication[]     @relation("Applicant")
+}
 
-  @@unique([authProvider, providerSubject])
-  @@index([email])
+enum AccountType {
+  GENERAL
+  INVESTOR
+  BUSINESS
+  STARTUP
+  ENTREPRENEUR
+}
+
+/// A person's public profile. Interests and goals are taxonomy keys used for search and matching.
+model Profile {
+  userId             String   @id
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  headline           String?
+  bio                String?
+  city               String?
+  country            String?
+  linkedinUrl        String?
+  interests          String[]
+  goals              String[]
+  industry           String?
+  /// Shown in people search and suggestions.
+  discoverable       Boolean  @default(true)
+  /// Default for "show me in the guest list" when registering for events.
+  listedInGuestLists Boolean  @default(true)
+  updatedAt          DateTime @updatedAt
+}
+
+enum ApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+/// A request to be approved as Investor, Business, Startup or Entrepreneur. Until approved the user is General.
+model RoleApplication {
+  id            String            @id @default(uuid())
+  userId        String
+  user          User              @relation("Applicant", fields: [userId], references: [id], onDelete: Cascade)
+  requestedType AccountType
+  status        ApplicationStatus @default(PENDING)
+  organization  String?
+  website       String?
+  linkedinUrl   String?
+  note          String?
+  decidedById   String?
+  decidedAt     DateTime?
+  decisionNote  String?
+  createdAt     DateTime          @default(now())
+
+  @@index([status, createdAt])
+  @@index([userId])
+}
+
+enum OtpPurpose {
+  SIGN_IN
+  RESET
+}
+
+/// One-time sign-in codes. Only an HMAC of the code is stored.
+model OtpCode {
+  id         String     @id @default(uuid())
+  email      String
+  purpose    OtpPurpose
+  codeHash   String
+  attempts   Int        @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime   @default(now())
+
+  @@index([email, purpose, createdAt])
 }
 
 model Session {
-  id        String   @id @default(uuid())
-  tokenHash String   @unique
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expiresAt DateTime
-  createdAt DateTime @default(now())
+  id          String    @id @default(uuid())
+  tokenHash   String    @unique
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// How the session started: CODE, PASSWORD, INVITE or DEV.
+  authMethod  String    @default("CODE")
+  /// Until this time the user may set a password without entering the current one (right after a code sign-in).
+  stepUpUntil DateTime?
+  expiresAt   DateTime
+  createdAt   DateTime  @default(now())
 
   @@index([userId])
 }
 
-model OAuthState {
-  id           String       @id @default(uuid())
-  stateHash    String       @unique
-  provider     AuthProvider
-  codeVerifier String
-  returnTo     String?
-  expiresAt    DateTime
-  createdAt    DateTime     @default(now())
-}
 
 // ============================================================ Deal flow: startups
 

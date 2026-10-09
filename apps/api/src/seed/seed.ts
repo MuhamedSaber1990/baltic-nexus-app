@@ -26,8 +26,9 @@ async function wipe() {
 }
 
 async function personas() {
+  const type: Record<string, 'GENERAL' | 'INVESTOR' | 'BUSINESS' | 'STARTUP'> = { admin: 'INVESTOR', coordinator: 'BUSINESS', founder: 'STARTUP', investor: 'INVESTOR', seeker: 'GENERAL' };
   const p = (key: string, name: string, email: string, admin = false) => prisma.user.create({ data: {
-    authProvider: 'DEMO', providerSubject: key, displayName: name, email, emailVerifiedAt: new Date(), platformRole: admin ? 'ADMIN' : 'USER' } });
+    isDemo: true, displayName: name, email, emailVerifiedAt: new Date(), onboardedAt: new Date(), accountType: type[key] ?? 'GENERAL', platformRole: admin ? 'ADMIN' : 'USER' } });
   return {
     admin: await p('admin', 'Rasa (Baltic Nexus admin)', 'admin@demo.baltic-nexus.local', true),
     coordinator: await p('coordinator', 'Lina (Go Vilnius coordinator)', 'coordinator@demo.baltic-nexus.local'),

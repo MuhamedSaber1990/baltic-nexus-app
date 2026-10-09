@@ -8,9 +8,15 @@ export interface AuthUser {
   platformRole: 'USER' | 'ADMIN';
   status: 'ACTIVE' | 'REVIEW' | 'SUSPENDED';
   emailVerified: boolean;
+  accountType: 'GENERAL' | 'INVESTOR' | 'BUSINESS' | 'STARTUP' | 'ENTREPRENEUR';
+  onboarded: boolean;
+  hasPassword: boolean;
 }
 
-export type AuthedRequest = Request & { user?: AuthUser };
+/** The current session, for actions that depend on how the user signed in. */
+export interface SessionInfo { id: string; stepUpUntil: Date | null }
+
+export type AuthedRequest = Request & { user?: AuthUser; session?: SessionInfo };
 
 export const CurrentUser = createParamDecorator((_: unknown, ctx: ExecutionContext): AuthUser | undefined =>
   ctx.switchToHttp().getRequest<AuthedRequest>().user);

@@ -31,7 +31,7 @@ const SOURCES: Prisma.EventSourceCreateInput[] = [
 ];
 
 async function main() {
-  const demo = await prisma.user.count({ where: { authProvider: 'DEMO' } });
+  const demo = await prisma.user.count({ where: { isDemo: true } });
   if (demo) throw new Error(`This database contains ${demo} demo personas. The production seed only runs on a clean production database.`);
 
   for (const s of SOURCES) {

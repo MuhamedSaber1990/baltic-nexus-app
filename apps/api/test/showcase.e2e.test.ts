@@ -37,7 +37,9 @@ describe('Showcase sample data', () => {
     }
     const tiers = new Set(orgs.map((o: any) => o.trustTier));
     expect(tiers.size).toBeGreaterThanOrEqual(3);
-    expect(tiers.has('DIAMOND')).toBe(true);
+    // Fictional companies earn no registry points, so no sample reaches Diamond.
+    expect(tiers.has('DIAMOND')).toBe(false);
+    expect(tiers.has('GOLD') || tiers.has('SILVER')).toBe(true);
     expect(tiers.has('UNRATED')).toBe(true);
 
     // Hub-confirmed startups are verified and scored higher than before the confirmation.

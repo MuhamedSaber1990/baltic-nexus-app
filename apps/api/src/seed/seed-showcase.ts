@@ -397,8 +397,9 @@ export async function seedShowcase(db: ShowcaseDb, opts: { now?: Date } = {}) {
       ...Object.entries({ ...o.facts, companyCode: companyCode(i) }).map(([field, v]) => ({ field, value: String(v), source: 'ADMIN' as const })),
       { field: 'flags', value: o.flags, source: 'ADMIN' },
     ];
-    // Simulated registry lookup: the only way the scoring code awards "registered and active".
-    if (o.registryActive) facts.push({ field: 'status', value: 'ACTIVE', source: 'REGISTRY' });
+    // Sample companies are fictional, so nothing is attributed to the Registry Centre: the status is admin-entered sample data and
+    // "registered and active" points (registry sources only) are not earned. Sample tiers therefore top out at Gold.
+    if (o.registryActive) facts.push({ field: 'status', value: 'ACTIVE', source: 'ADMIN' });
     await db.orgFact.createMany({ data: facts.map((f) => ({ orgId: org.id, ...f, sourceUrl: SAMPLE_SOURCE_URL, observedAt: now })) });
     await db.orgFinancial.createMany({ data: o.financials.map(([year, revenueEur, profitEur, employees]) => ({ orgId: org.id, year, revenueEur, profitEur, employees,
       source: 'ADMIN' as const, sourceUrl: SAMPLE_SOURCE_URL, observedAt: now })) });

@@ -9,6 +9,7 @@ import { PrismaClient } from '../generated/prisma/client.js';
 import { seedEvents } from './seed-events.js';
 import { seedIdeas } from './seed-ideas.js';
 import { seedFeedback } from './seed-feedback.js';
+import { seedGovilnius } from './seed-govilnius.js';
 
 if (process.env.NODE_ENV === 'production') throw new Error('Refusing to seed in production');
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
@@ -54,6 +55,7 @@ async function main() {
   await seedEvents(prisma, people);
   await seedIdeas(prisma, people);
   await seedFeedback(prisma, people);
+  await seedGovilnius(prisma);
   console.log('Seed complete. Demo personas:', Object.keys(people).join(', '));
 }
 

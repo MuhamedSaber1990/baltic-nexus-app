@@ -205,3 +205,20 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13px; min-width
 .langswitch { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
 .langswitch button { border: 0; background: transparent; padding: 3px 9px; font: 600 11px var(--font-body, inherit); cursor: pointer; color: var(--muted); }
 .langswitch button.active { background: var(--green); color: #fff; }
+
+/* ---- Go Vilnius: templates, Data Hub, feedback and users ---- */
+.govcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.govcards > .panel { margin: 0; }
+.govtile { padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.govday { margin-top: 14px; }
+.govday > .small { display: block; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 2px; }
+.govitemrow { display: grid; grid-template-columns: 110px minmax(0, 2fr) 130px minmax(0, 1fr) 24px; gap: 8px; align-items: center; margin-top: 8px; }
+.govsub { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line); }
+.govinline { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.govinline .field { flex: 1 1 180px; }
+.govbar { display: flex; align-items: center; gap: 10px; }
+.govbar b { font: 600 12px var(--font-mono); min-width: 38px; text-align: right; }
+.govbar-track { flex: 1; height: 8px; border-radius: 99px; background: #eef1ea; overflow: hidden; }
+.govbar-fill { display: block; height: 100%; border-radius: 99px; background: var(--green); }
+@media (max-width: 760px) { .govitemrow { grid-template-columns: 1fr 1fr; } .govcards { grid-template-columns: 1fr; } }
+/* ---- end Go Vilnius data screens ---- */

@@ -251,3 +251,16 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13px; min-width
   .eventfilters .filterbody { display: none; }
   .eventfilters.open .filterbody { display: grid; margin-top: 10px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
 }
+.progress { height: 6px; margin: 10px 0 14px; border-radius: 99px; background: var(--pale); overflow: hidden; }
+.progress span { display: block; height: 100%; background: var(--green); border-radius: 99px; transition: width .3s; }
+.checklist { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.checkstep { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: start; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: inherit; text-decoration: none; }
+.checkstep:hover { border-color: #9eb8a1; }
+.checkstep.done { background: #f7f8f3; }
+.checkstep.done b { color: var(--muted); text-decoration: line-through; }
+.checkmark { display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid var(--line); border-radius: 50%; font-size: 12px; font-weight: 700; color: #fff; }
+.checkstep.done .checkmark { background: var(--green); border-color: var(--green); }
+.dashgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+.dashgrid > .panel + .panel { margin-top: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+/* ---- end of refinements ---- */

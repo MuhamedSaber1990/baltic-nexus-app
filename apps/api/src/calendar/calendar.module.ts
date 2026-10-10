@@ -226,15 +226,16 @@ export class DashboardController {
   @Get()
   async get(@CurrentUser() u: AuthUser) {
     const now = new Date();
-    const [attending, meetings, requests, proposals, profile, feedback] = await Promise.all([
+    const [attending, meetings, requests, proposals, profile, feedback, steps] = await Promise.all([
       this.prisma.eventAttendance.findMany({ where: { userId: u.id, status: { in: [...ATTENDING, 'WAITLISTED'] }, event: { startsAt: { gte: new Date(now.getTime() - 3 * 3600_000) } } },
         include: { event: { select: { id: true, title: true, startsAt: true, venueName: true, city: true, origin: true, cancelledAt: true } } }, orderBy: { event: { startsAt: 'asc' } }, take: 5 }),
       this.prisma.meeting.findMany({ where: { OR: [{ organizerId: u.id }, { inviteeId: u.id }], status: { in: ['ACCEPTED', 'PROPOSED'] }, endsAt: { gte: now } }, orderBy: { startsAt: 'asc' }, take: 5,
         include: { organizer: { select: { id: true, displayName: true } }, invitee: { select: { id: true, displayName: true } } } }),
       this.prisma.connection.count({ where: { addresseeId: u.id, status: 'PENDING' } }),
       this.prisma.meeting.count({ where: { inviteeId: u.id, status: 'PROPOSED', endsAt: { gte: now } } }),
-      this.prisma.profile.findUnique({ where: { userId: u.id }, select: { interests: true } }),
+      this.prisma.profile.findUnique({ where: { userId: u.id }, select: { interests: true, goals: true, headline: true, city: true } }),
       this.prisma.feedbackRequest.count({ where: { userId: u.id, respondedAt: null, expiresAt: { gt: now } } }),
+      this.gettingStarted(u),
     ]);
     const going = new Set(attending.map((a) => a.event.id));
     const suggested = (await matchEvents(this.prisma, { cities: ['Vilnius'], audienceTags: [], topicTags: profile?.interests ?? [], formats: [], languages: [] }, 30))
@@ -243,7 +244,26 @@ export class DashboardController {
       attending: attending.map((a) => ({ status: a.status, ...a.event })),
       meetings: meetings.map((m) => ({ id: m.id, startsAt: m.startsAt, endsAt: m.endsAt, status: m.status, location: m.location, mode: m.mode, with: m.organizerId === u.id ? m.invitee : m.organizer, needsAnswer: m.inviteeId === u.id && m.status === 'PROPOSED' })),
       pendingConnectionRequests: requests, pendingMeetingProposals: proposals, pendingFeedback: feedback, suggestedEvents: suggested,
+      pendingIdeaRequests: steps.pendingIdeaRequests,
+      checklist: {
+        profile: !!(profile?.headline && profile.city), interestsAndGoals: !!(profile?.interests.length && profile.goals.length),
+        role: u.accountType !== 'GENERAL' || steps.applied, organization: steps.organization, eventRegistered: steps.eventRegistered, connected: steps.connected,
+        ideaPosted: u.accountType === 'STARTUP' || u.accountType === 'ENTREPRENEUR' ? steps.ideaPosted : null,
+      },
     };
+  }
+
+  /** Facts behind the "Get started" checklist, read from the person's real data. */
+  private async gettingStarted(u: AuthUser) {
+    const [applied, organization, eventRegistered, connected, ideaPosted, pendingIdeaRequests] = await Promise.all([
+      this.prisma.roleApplication.count({ where: { userId: u.id, status: { in: ['PENDING', 'APPROVED'] } } }),
+      this.prisma.organizationMember.count({ where: { userId: u.id, status: 'ACTIVE' } }),
+      this.prisma.eventAttendance.count({ where: { userId: u.id, status: { in: [...ATTENDING, 'WAITLISTED'] } } }),
+      this.prisma.connection.count({ where: { OR: [{ requesterId: u.id }, { addresseeId: u.id }], status: 'ACCEPTED' } }),
+      this.prisma.idea.count({ where: { authorUserId: u.id, status: { not: 'REMOVED' } } }),
+      this.prisma.contactRequest.count({ where: { status: 'PENDING', idea: { authorUserId: u.id } } }),
+    ]);
+    return { applied: applied > 0, organization: organization > 0, eventRegistered: eventRegistered > 0, connected: connected > 0, ideaPosted: ideaPosted > 0, pendingIdeaRequests };
   }
 }
 

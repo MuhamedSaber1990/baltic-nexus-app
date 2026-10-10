@@ -2,11 +2,12 @@
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { api, apiUrl, useApi } from '@/lib/api';
+import { api, useApi } from '@/lib/api';
 import { DateBox, ErrorBox, Field, Loading } from '@/components/ui';
 import { useSession, useToast } from '@/components/providers';
 import { fmtDate, fmtTime, label } from '@/lib/format';
-import { googleCalendarUrl, type EventDetail } from '@/lib/events';
+import type { EventDetail } from '@/lib/events';
+import { AddToCalendar } from '@/components/add-to-calendar';
 import { AccessCode, EventAttend } from '@/components/event-attend';
 import { GuestList } from '@/components/guest-list';
 
@@ -91,8 +92,7 @@ export default function EventPage() {
             <p className="small muted" style={{ marginTop: 12 }}>Last checked {fmtDate(e.lastCheckedAt)} · {fmtTime(e.lastCheckedAt)}</p>
           </>}
           <div className="btnrow">
-            <a className="btn secondary" href={googleCalendarUrl(e, pageUrl)} target="_blank" rel="noopener noreferrer">Add to Google Calendar</a>
-            <a className="btn secondary" href={apiUrl(`/events/${id}/ics`)}>Download .ics (Outlook, Apple)</a>
+            <AddToCalendar small={false} icsPath={`/events/${id}/ics`} item={{ title: e.title, startsAt: e.startsAt, endsAt: e.endsAt, details: e.summary, location: [e.venueName, e.address, e.city].filter(Boolean).join(', '), link: pageUrl }} />
             <button className="btn secondary" onClick={toggleSave}>{e.saved ? '★ Saved' : 'Save event'}</button>
             {e.isOrganizer && native && <Link className="btn" href={`/events/${id}/manage`}>Manage event</Link>}
           </div>

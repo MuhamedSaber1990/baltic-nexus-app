@@ -66,6 +66,20 @@ export class MeetingsController {
     return rows.map((m) => this.view(m, u.id));
   }
 
+  /** The meeting as an .ics file, for "Add to calendar" (Apple and other apps). Only for the two people in it. */
+  @Get(':id/ics')
+  async ics(@CurrentUser() u: AuthUser, @Param('id') id: string, @Res() res: Response) {
+    const m = await this.prisma.meeting.findUnique({ where: { id }, include: { organizer: person, invitee: person } });
+    if (!m || (m.organizerId !== u.id && m.inviteeId !== u.id)) throw new NotFoundException();
+    const other = m.organizerId === u.id ? m.invitee : m.organizer;
+    const body = buildCalendar('Baltic Nexus', [{ uid: `meeting-${m.id}@baltic-nexus`, start: m.startsAt, end: m.endsAt, title: `Meeting with ${other.displayName}`,
+      location: m.mode === 'ONLINE' ? m.onlineUrl ?? 'Online' : m.location, description: m.note, url: `${config().WEB_ORIGIN}/calendar`, updated: m.updatedAt, sequence: m.sequence,
+      status: m.status === 'CANCELLED' || m.status === 'DECLINED' ? 'CANCELLED' : m.status === 'PROPOSED' ? 'TENTATIVE' : 'CONFIRMED' }]);
+    res.setHeader('content-type', 'text/calendar; charset=utf-8');
+    res.setHeader('content-disposition', `attachment; filename="meeting-${m.id.slice(0, 8)}.ics"`);
+    res.send(body);
+  }
+
   /** Propose a meeting. Only possible with someone you are connected with. */
   @Post()
   @Can('meetings')
@@ -78,6 +92,7 @@ export class MeetingsController {
     const [mineBusy, theirBusy] = await Promise.all([this.busy(u.id, b.startsAt, b.endsAt, m.id), this.busy(b.inviteeId, b.startsAt, b.endsAt, m.id)]);
     await this.notify.notify(b.inviteeId, 'meeting.proposed', `${u.displayName} proposed a meeting on ${vilnius(b.startsAt)}`, { body: b.note ?? undefined, link: '/calendar' });
     this.realtime.publish(b.inviteeId, { type: 'meeting', meetingId: m.id, status: m.status });
+    this.realtime.publish(u.id, { type: 'meeting', meetingId: m.id, status: m.status });
     await this.mail.send({ key: `meeting:${m.id}:proposed`, type: 'meeting.proposed', to: m.invitee.email, subject: `${u.displayName} proposed a meeting on ${vilnius(b.startsAt)}`,
       text: `Hello ${m.invitee.displayName},\n\n${u.displayName} would like to meet on ${vilnius(b.startsAt)} (${b.mode === 'ONLINE' ? 'online' : b.location ?? 'place to be agreed'}).${b.note ? `\n\n“${b.note}”` : ''}\n\nAccept or decline: ${config().WEB_ORIGIN}/calendar\n` });
     return { ...this.view(m, u.id), warnings: { youAreBusy: mineBusy > 0, theyAreBusy: theirBusy > 0 } };
@@ -109,6 +124,7 @@ export class MeetingsController {
       await this.prisma.meeting.update({ where: { id }, data: { status, respondedAt: new Date(), sequence: { increment: 1 } } });
       await this.notify.notify(other.id, `meeting.${action}ed`, `${u.displayName} ${action === 'accept' ? 'accepted' : 'declined'} the meeting on ${vilnius(m.startsAt)}`, { link: '/calendar' });
       this.realtime.publish(other.id, { type: 'meeting', meetingId: id, status });
+      this.realtime.publish(u.id, { type: 'meeting', meetingId: id, status });
       return { ok: true, status };
     }
     if (action === 'cancel') {
@@ -116,6 +132,7 @@ export class MeetingsController {
       await this.prisma.meeting.update({ where: { id }, data: { status: 'CANCELLED', cancelledById: u.id, sequence: { increment: 1 } } });
       await this.notify.notify(other.id, 'meeting.cancelled', `${u.displayName} cancelled the meeting on ${vilnius(m.startsAt)}`, { link: '/calendar' });
       this.realtime.publish(other.id, { type: 'meeting', meetingId: id, status: 'CANCELLED' });
+      this.realtime.publish(u.id, { type: 'meeting', meetingId: id, status: 'CANCELLED' });
       if (m.status === 'ACCEPTED') await this.mail.send({ key: `meeting:${id}:cancelled`, type: 'meeting.cancelled', to: other.email, subject: `Cancelled: meeting with ${u.displayName} on ${vilnius(m.startsAt)}`,
         text: `Hello ${other.displayName},\n\n${u.displayName} cancelled your meeting on ${vilnius(m.startsAt)}.\n` });
       return { ok: true, status: 'CANCELLED' };

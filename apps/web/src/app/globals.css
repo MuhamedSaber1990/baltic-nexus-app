@@ -210,3 +210,9 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13px; min-width
 .ideasection { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 .ideasection.locked { background: #f7f8f3; color: var(--muted); }
 .ideasection textarea { min-height: 80px; }
+.addcal { position: relative; display: inline-block; }
+.addcal-menu { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; min-width: 230px; display: grid; padding: 6px; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); }
+.addcal-menu a { padding: 8px 10px; border-radius: 6px; font-size: 13px; color: var(--ink); text-decoration: none; }
+.addcal-menu a:hover, .addcal-menu a:focus { background: var(--pale); }
+.chatmeeting { display: grid; gap: 3px; width: min(100%, 420px); margin: 6px auto; padding: 10px 14px; border: 1px solid var(--line); border-left: 4px solid var(--green); border-radius: 10px; background: #fff; font-size: 13px; }
+.chatmeeting.closed { opacity: .7; border-left-color: var(--line); }

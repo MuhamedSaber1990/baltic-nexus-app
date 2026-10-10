@@ -137,6 +137,15 @@ export class MessagesController {
     return { ok: true };
   }
 
+  /** Meetings between the two members, shown inline in the conversation at the time they were proposed. */
+  @Get(':id/meetings')
+  async meetings(@CurrentUser() u: AuthUser, @Param('id') id: string) {
+    const { other } = await this.member(u, id);
+    const rows = await this.prisma.meeting.findMany({ where: { OR: [{ organizerId: u.id, inviteeId: other.userId }, { organizerId: other.userId, inviteeId: u.id }] }, orderBy: { createdAt: 'asc' }, take: 200 });
+    return rows.map((m) => ({ id: m.id, startsAt: m.startsAt, endsAt: m.endsAt, mode: m.mode, location: m.location, onlineUrl: m.onlineUrl, note: m.note, status: m.status,
+      createdAt: m.createdAt, respondedAt: m.respondedAt, mine: m.organizerId === u.id, cancelledByMe: m.cancelledById === u.id }));
+  }
+
   /** A two-minute download link, only for members of the conversation. */
   @Get(':id/attachments/:attachmentId')
   async attachment(@CurrentUser() u: AuthUser, @Param('id') id: string, @Param('attachmentId') attachmentId: string) {

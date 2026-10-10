@@ -65,6 +65,30 @@ describe('Meetings', () => {
   });
 });
 
+describe('Meeting calendar files and chat timeline', () => {
+  it('serves a meeting .ics only to its two people, and lists meetings inside their conversation', async () => {
+    const a = await persona(app, prisma, 'mics-a', { accountType: 'INVESTOR' });
+    const b = await persona(app, prisma, 'mics-b');
+    const c = await persona(app, prisma, 'mics-c', { accountType: 'INVESTOR' });
+    const conn = (await a.agent.post('/api/connections').send({ toUserId: b.user.id }).expect(201)).body;
+    const { conversationId } = (await b.agent.post(`/api/connections/${conn.id}/accept`).expect(201)).body;
+    const m = (await a.agent.post('/api/meetings').send({ inviteeId: b.user.id, startsAt: at(30), endsAt: at(31), location: 'Workland', note: 'Coffee' }).expect(201)).body;
+    const ics = await b.agent.get(`/api/meetings/${m.id}/ics`).expect(200);
+    expect(ics.headers['content-type']).toContain('text/calendar');
+    expect(ics.text).toContain(`UID:meeting-${m.id}@baltic-nexus`);
+    expect(ics.text).toContain(`SUMMARY:Meeting with ${a.user.displayName}`);
+    expect(ics.text).toContain('STATUS:TENTATIVE');
+    expect((await c.agent.get(`/api/meetings/${m.id}/ics`)).status).toBe(404);
+    expect((await request(app.getHttpServer()).get(`/api/meetings/${m.id}/ics`)).status).toBe(401);
+
+    await b.agent.post(`/api/meetings/${m.id}/decline`).expect(201);
+    const m2 = (await b.agent.post('/api/meetings').send({ inviteeId: a.user.id, startsAt: at(32), endsAt: at(33), location: 'Tech Zity' }).expect(201)).body;
+    const list = (await a.agent.get(`/api/conversations/${conversationId}/meetings`).expect(200)).body;
+    expect(list.map((x: any) => [x.id, x.status, x.mine])).toEqual([[m.id, 'DECLINED', true], [m2.id, 'PROPOSED', false]]);
+    expect((await c.agent.get(`/api/conversations/${conversationId}/meetings`)).status).toBe(404);
+  });
+});
+
 describe('Calendar feed', () => {
   it('lists attended events and meetings, and stops working after the link is replaced', async () => {
     const a = await persona(app, prisma, 'feed-a', { accountType: 'INVESTOR' });

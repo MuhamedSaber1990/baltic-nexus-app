@@ -32,6 +32,9 @@ const application = z.object({
 }).refine((a) => a.requestedType === 'ENTREPRENEUR' || !!a.organization, { message: 'Name your company, fund or startup', path: ['organization'] });
 const decision = z.object({ note: z.string().trim().max(500).optional() });
 
+/** Sample people (showcase data) use this address domain and cannot sign in. */
+const SAMPLE_EMAIL_DOMAIN = '@sample.balticnexus.invalid';
+
 const ROLE_NAME: Record<string, string> = { INVESTOR: 'Investor', BUSINESS: 'Business', STARTUP: 'Startup', ENTREPRENEUR: 'Entrepreneur' };
 /** Role names in Lithuanian, for emails: nominative, and genitive for "application". */
 const ROLE_LT: Record<string, { nom: string; gen: string }> = { INVESTOR: { nom: 'investuotojas', gen: 'investuotojo' }, BUSINESS: { nom: 'verslas', gen: 'verslo' }, STARTUP: { nom: 'startuolis', gen: 'startuolio' }, ENTREPRENEUR: { nom: 'verslininkas', gen: 'verslininko' } };
@@ -41,15 +44,15 @@ const ROLE_LT: Record<string, { nom: string; gen: string }> = { INVESTOR: { nom:
 export class MetaController {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Public figures for the home page: upcoming Vilnius events, organizations, members and published ideas. */
+  /** Public figures for the home page: upcoming Vilnius events, organizations, members and published ideas. Sample and demo data never count. */
   @Get('stats')
   async stats() {
     const now = new Date();
     const [events, organizations, members, ideas] = await Promise.all([
       this.prisma.event.count({ where: { status: 'PUBLISHED', visibility: 'PUBLIC', mergedIntoId: null, cancelledAt: null, startsAt: { gte: now } } }),
       this.prisma.organization.count({ where: { status: 'ACTIVE', isSample: false } }),
-      this.prisma.user.count({ where: { onboardedAt: { not: null }, isDemo: false, status: 'ACTIVE' } }),
-      this.prisma.idea.count({ where: { status: 'ACTIVE' } }),
+      this.prisma.user.count({ where: { onboardedAt: { not: null }, isDemo: false, status: 'ACTIVE', NOT: { email: { endsWith: SAMPLE_EMAIL_DOMAIN } } } }),
+      this.prisma.idea.count({ where: { status: 'ACTIVE', author: { isDemo: false, NOT: { email: { endsWith: SAMPLE_EMAIL_DOMAIN } } } } }),
     ]);
     return { events, organizations, members, ideas };
   }

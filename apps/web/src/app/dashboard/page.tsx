@@ -37,7 +37,7 @@ function Checklist({ d }: { d: Dash['checklist'] }) {
     { done: d.profile, label: 'Complete your profile', hint: 'A headline and your city help people know who you are.', href: '/onboarding?next=/dashboard' },
     { done: d.interestsAndGoals, label: 'Set your interests and goals', hint: 'They power event and people suggestions.', href: '/onboarding?next=/dashboard' },
     ...(general ? [{ done: d.role, label: 'Apply for a role', hint: 'Investors, Businesses, Startups and Entrepreneurs get more tools after approval.', href: '/account' }] : []),
-    { done: d.organization, label: 'Join or create an organization', hint: 'Show where you work and organize events as a team.', href: '/pages' },
+    { done: d.organization, label: 'Join or create an organization', hint: 'Show where you work and organize events as a team.', href: '/organizations' },
     { done: d.eventRegistered, label: 'Register for an event', hint: 'Meet people on the guest list of events you attend.', href: '/events' },
     { done: d.connected, label: 'Connect with someone', hint: 'Connections can message you and meet you.', href: '/network' },
     ...(d.ideaPosted !== null ? [{ done: d.ideaPosted, label: 'Post an idea', hint: 'Share it anonymously with Investors and Businesses.', href: '/ideas/new' }] : []),

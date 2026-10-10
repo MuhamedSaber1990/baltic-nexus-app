@@ -173,9 +173,12 @@ export class CalendarController {
 
   /** Everything on the person's calendar between two dates. */
   private async items(userId: string, from: Date, to: Date) {
-    const [attending, meetings] = await Promise.all([
+    const [attending, meetings, agenda] = await Promise.all([
       this.prisma.eventAttendance.findMany({ where: { userId, status: { in: [...ATTENDING, 'WAITLISTED'] }, event: { startsAt: { gte: from, lte: to } } }, include: { event: true } }),
       this.prisma.meeting.findMany({ where: { OR: [{ organizerId: userId }, { inviteeId: userId }], startsAt: { gte: from, lte: to } }, include: { organizer: person, invitee: person } }),
+      // Agendas of Go Vilnius visits where the person is a delegate, once shared: only the items the visitor sees, and only those with a time.
+      this.prisma.agendaItem.findMany({ where: { vipVisible: true, startTime: { not: null }, date: { gte: new Date(from.getTime() - 86_400_000), lte: to },
+        visit: { shareTokenHash: { not: null }, status: { not: 'CANCELLED' }, delegates: { some: { userId } } } }, include: { visit: { select: { id: true, company: true } } } }),
     ]);
     const web = config().WEB_ORIGIN;
     const events = attending.map((a) => ({ kind: 'event' as const, id: a.eventId, title: a.event.title, startsAt: a.event.startsAt, endsAt: a.event.endsAt ?? new Date(a.event.startsAt.getTime() + 2 * 3600_000),
@@ -186,7 +189,14 @@ export class CalendarController {
         location: m.mode === 'ONLINE' ? m.onlineUrl ?? 'Online' : m.location ?? '', status: m.status, link: `${web}/calendar`, updated: m.updatedAt, sequence: m.sequence,
         mine: m.organizerId === userId, with: { id: other.id, displayName: other.displayName }, note: m.note, mode: m.mode };
     });
-    return [...events, ...mtgs].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+    const visitItems = agenda.map((v) => {
+      const at = (hhmm: string) => fromZonedTime(`${v.date.toISOString().slice(0, 10)}T${hhmm}:00`, 'Europe/Vilnius');
+      const startsAt = at(v.startTime!);
+      const endsAt = v.endTime && at(v.endTime) > startsAt ? at(v.endTime) : new Date(startsAt.getTime() + 3600_000);
+      return { kind: 'visit' as const, id: v.id, title: `${v.title} (${v.visit.company})`, startsAt, endsAt, location: v.location ?? '', status: 'CONFIRMED',
+        link: `${web}/visits/${v.visit.id}`, updated: v.updatedAt, sequence: 0, note: v.publicNote };
+    }).filter((v) => v.startsAt >= from && v.startsAt <= to);
+    return [...events, ...mtgs, ...visitItems].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
   }
 
   @Get('agenda')
@@ -209,19 +219,10 @@ export class CalendarController {
     if (!ok) throw new NotFoundException('This calendar link is not valid any more. Get a new one from your Baltic Nexus calendar page.');
     const items = await this.items(feed!.userId, new Date(Date.now() - 30 * 86_400_000), new Date(Date.now() + 365 * 86_400_000));
     const ics: IcsItem[] = items.filter((i) => i.status !== 'DECLINED').map((i) => ({
-      uid: `${i.kind}-${i.id}@baltic-nexus`, start: i.startsAt, end: i.endsAt, title: i.title, location: i.location, url: i.link, updated: i.updated, sequence: i.sequence,
+      uid: i.kind === 'visit' ? `visit-item-${i.id}@baltic-nexus` : `${i.kind}-${i.id}@baltic-nexus`, start: i.startsAt, end: i.endsAt, title: i.title, location: i.location, url: i.link, updated: i.updated, sequence: i.sequence,
+      ...(i.kind === 'visit' && i.note ? { description: i.note } : {}),
       status: i.status === 'CANCELLED' ? 'CANCELLED' : i.status === 'WAITLISTED' || i.status === 'PROPOSED' ? 'TENTATIVE' : 'CONFIRMED',
     }));
-    // Agendas of Go Vilnius visits where the person is a delegate, once shared: only the items the visitor sees, and only those with a time.
-    const visitItems = await this.prisma.agendaItem.findMany({ where: { vipVisible: true, startTime: { not: null }, date: { gte: new Date(Date.now() - 30 * 86_400_000) },
-      visit: { shareTokenHash: { not: null }, status: { not: 'CANCELLED' }, delegates: { some: { userId: feed!.userId } } } }, include: { visit: { select: { id: true, company: true } } } });
-    for (const v of visitItems) {
-      const at = (hhmm: string) => fromZonedTime(`${v.date.toISOString().slice(0, 10)}T${hhmm}:00`, 'Europe/Vilnius');
-      const start = at(v.startTime!);
-      const end = v.endTime && at(v.endTime) > start ? at(v.endTime) : new Date(start.getTime() + 3600_000);
-      ics.push({ uid: `visit-item-${v.id}@baltic-nexus`, start, end, title: `${v.title} (${v.visit.company})`, location: v.location, description: v.publicNote,
-        url: `${config().WEB_ORIGIN}/visits/${v.visit.id}`, updated: v.updatedAt, status: 'CONFIRMED' });
-    }
     res.setHeader('content-type', 'text/calendar; charset=utf-8');
     res.setHeader('cache-control', 'private, max-age=300');
     res.send(buildCalendar('Baltic Nexus', ics));

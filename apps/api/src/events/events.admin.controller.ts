@@ -19,7 +19,9 @@ const eventPatch = z.object({
   city: z.literal('Vilnius').optional(), venueName: z.string().max(200).nullable().optional(), format: z.enum(['IN_PERSON', 'ONLINE', 'HYBRID']).optional(),
   priceType: z.enum(['FREE', 'PAID', 'UNKNOWN']).optional(), language: z.string().optional(), audienceTags: z.array(z.string()).optional(), topicTags: z.array(z.string()).optional(),
   organizerName: z.string().nullable().optional(), status: z.enum(['PUBLISHED', 'UNPUBLISHED', 'CANCELLED', 'PENDING_REVIEW']).optional(),
-});
+  address: z.string().max(300).nullable().optional(), canonicalUrl: z.url().max(500).nullable().optional(),
+  organizerPageId: z.string().uuid().nullable().optional(),
+}).refine((b) => !(b.startsAt && b.endsAt) || b.endsAt > b.startsAt, { message: 'The end must be after the start', path: ['endsAt'] });
 const heldPublish = z.object({ city: z.literal('Vilnius'), venueName: z.string().max(200).optional(), startsAt: z.coerce.date().optional(), endsAt: z.coerce.date().optional(), title: z.string().optional() });
 
 @Controller('admin/events')
@@ -74,6 +76,12 @@ export class EventsAdminController {
 
   @Patch(':id')
   async edit(@Param('id') id: string, @Body(new ZodPipe(eventPatch)) b: z.infer<typeof eventPatch>, @CurrentUser() u: AuthUser) {
+    // Changing the organizer organization also changes the name shown on the listing.
+    if (b.organizerPageId) {
+      const org = await this.prisma.organization.findFirst({ where: { id: b.organizerPageId, status: 'ACTIVE' }, select: { name: true } });
+      if (!org) throw new NotFoundException('That organization does not exist.');
+      b.organizerName = org.name;
+    }
     const e = await this.prisma.event.update({ where: { id }, data: {
       ...b, ...(b.city ? { country: HUB_CITIES[b.city]! } : {}), ...(b.status === 'PUBLISHED' ? { publishedAt: new Date() } : {}),
     } });

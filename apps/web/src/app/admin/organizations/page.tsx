@@ -139,12 +139,39 @@ function Investors() {
   );
 }
 
+interface Claim { id: string; title: string | null; message: string | null; requestedAt: string; organization: { id: string; slug: string; name: string; website: string | null }; user: { id: string; displayName: string; email: string; profile: { headline: string | null } | null } }
+
+/** Claims on pages nobody manages yet, such as organizers created from imported events. */
+function Claims() {
+  const t = useT();
+  const toast = useToast();
+  const { data, reload } = useApi<Claim[]>('/admin/organizations/claims');
+  if (!data?.length) return null;
+  async function decide(id: string, d: 'approve' | 'decline') {
+    try { await api(`/admin/organizations/claims/${id}/${d}`, { method: 'POST' }); toast(d === 'approve' ? t('Approved. They now manage the page.') : t('Declined.')); reload(); }
+    catch (e) { toast((e as Error).message, 'error'); }
+  }
+  return (
+    <div className="panel">
+      <p className="sectiontitle">{t('Claims on unclaimed pages')}</p>
+      <div className="list">{data.map((c) => (
+        <div key={c.id} className="listrow stackrow">
+          <div className="between"><span><Link href={`/organizations/${c.organization.slug}`}><b>{c.organization.name}</b></Link>{c.organization.website && <span className="small muted"> · {c.organization.website}</span>}</span>
+            <span className="row"><button className="btn small" onClick={() => decide(c.id, 'approve')}>{t('Approve')}</button><button className="btn small secondary" onClick={() => decide(c.id, 'decline')}>{t('Decline')}</button></span></div>
+          <p className="small" style={{ margin: '4px 0 0' }}><Link href={`/people/${c.user.id}`}>{c.user.displayName}</Link> · {c.user.email}{c.title ? ` · ${c.title}` : ''}{c.user.profile?.headline ? ` · ${c.user.profile.headline}` : ''}</p>
+          {c.message && <p className="small muted" style={{ margin: '4px 0 0' }}>“{c.message}”</p>}
+          <p className="small muted" style={{ margin: '4px 0 0' }}>{t('Check that the email or role matches the organization before approving.')}</p>
+        </div>))}</div>
+    </div>
+  );
+}
+
 export default function Page() {
   const t = useT();
   return (
     <AdminOnly>
       <PageHead eyebrow={t('Admin')} title={t('Organizations and trust')} sub={t('Refresh facts from public sources, enter checked facts, verify organizations and investors.')} />
-      <div className="stack"><Orgs /><Investors /></div>
+      <div className="stack"><Claims /><Orgs /><Investors /></div>
     </AdminOnly>
   );
 }

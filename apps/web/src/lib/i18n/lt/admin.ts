@@ -34,5 +34,8 @@ const lt: Record<string, string> = {
   'Verify': 'Patvirtinti',
   'no company code': 'nėra įmonės kodo',
   '{f} facts, {y} years': 'duomenų: {f}, metų: {y}',
+  "Approved. They now manage the page.": "Patvirtinta. Dabar jie tvarko puslapį.",
+  "Claims on unclaimed pages": "Prašymai perimti neperimtus puslapius",
+  "Check that the email or role matches the organization before approving.": "Prieš patvirtindami patikrinkite, ar el. paštas ar pareigos atitinka organizaciją.",
 };
 export default lt;

@@ -8,6 +8,9 @@ export interface ImportedEvent {
   source: 'jsonld' | 'meta'; title: string | null; summary: string | null; imageUrl: string | null; startsAt: string | null; endsAt: string | null;
   venueName: string | null; address: string | null; city: string | null; organizerName: string | null; priceType: 'FREE' | 'PAID' | null;
   format: 'IN_PERSON' | 'ONLINE' | 'HYBRID' | null; canonicalUrl: string | null; topicTags: string[]; audienceTags: string[];
+  organizerUrl?: string | null;
+  /** The organization already on the platform that matches the page's organizer, if any. */
+  matchedOrg?: { id: string; slug: string; name: string; kind: string } | null;
 }
 
 /** "Import from a link": reads an event page and hands the found details to the form for review. */
@@ -25,7 +28,7 @@ export function EventImport({ onImported }: { onImported: (e: ImportedEvent) => 
   return (
     <form className="panel stack" onSubmit={run} style={{ maxWidth: 820 }}>
       <div>
-        <p className="sectiontitle" style={{ margin: 0 }}>{t('Import from a link (optional)')}</p>
+        <p className="sectiontitle" style={{ margin: 0 }}>{t('Event page link')}</p>
         <p className="small muted" style={{ margin: '4px 0 0' }}>{t('Paste the event page from Luma, Eventbrite, Meetup, Facebook or the organizer’s site. We fill in the form for you to check.')}</p>
       </div>
       <div className="row">

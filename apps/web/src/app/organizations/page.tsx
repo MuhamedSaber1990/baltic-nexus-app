@@ -38,7 +38,7 @@ function Search() {
       {!data ? <Loading /> : data.length ? <div className="panel list">{data.map((p) => (
         <Link key={p.id} href={`/organizations/${p.slug}`} className="listrow stackrow" style={{ display: 'block', color: 'inherit', textDecoration: 'none' }}>
           <div className="between"><span><b>{p.name}</b> {p.verifiedAt && <VerifiedBadge kind="organization" compact />}</span>
-            <span className="row"><span className="badge">{t(ORG_CATEGORIES[p.kind] ?? p.kind)}</span><TrustBadge tier={p.trustTier} score={p.trustScore} /></span></div>
+            <span className="row">{p.unclaimed && <span className="badge unclaimed">{t('Not claimed yet')}</span>}<span className="badge">{t(ORG_CATEGORIES[p.kind] ?? p.kind)}</span><TrustBadge tier={p.trustTier} score={p.trustScore} /></span></div>
           <p className="small muted" style={{ margin: '4px 0 0' }}>{[p.industry, p.city, p.companyCode && `${t('Code')} ${p.companyCode}`, t('{n} on Baltic Nexus', { n: p.memberCount ?? 0 })].filter(Boolean).join(' · ')}</p>
         </Link>))}</div> : <Empty>{t('No organizations match yet.')}</Empty>}
     </div>

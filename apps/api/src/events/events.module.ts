@@ -8,9 +8,9 @@ import { AuthModule } from '../auth/auth.module.js';
 import { EventPlatformController } from './platform.controller.js';
 import { EventPlatformService } from './platform.service.js';
 import { AiDedupJob } from './ai-dedup.js';
-import { EventImportController } from './import-url.js';
+import { EventImportController, EventImportSaveController } from './import-url.js';
 
-@Module({ imports: [AuthModule], controllers: [EventImportController, EventsController, InterestsController, EventsAdminController, EventPlatformController], providers: [IngestionService, DigestService, EventPlatformService, AiDedupJob], exports: [IngestionService, EventPlatformService] })
+@Module({ imports: [AuthModule], controllers: [EventImportController, EventImportSaveController, EventsController, InterestsController, EventsAdminController, EventPlatformController], providers: [IngestionService, DigestService, EventPlatformService, AiDedupJob], exports: [IngestionService, EventPlatformService] })
 export class EventsModule implements OnApplicationBootstrap {
   constructor(private readonly queue: QueueService, private readonly platform: EventPlatformService) {}
   async onApplicationBootstrap() {

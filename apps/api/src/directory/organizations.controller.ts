@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma.service.js';
 import { ZodPipe } from '../common/zod.pipe.js';
-import { CurrentUser, RequireUser, type AuthUser } from '../common/auth.js';
+import { CurrentUser, RequireAdmin, RequireUser, type AuthUser } from '../common/auth.js';
 import { Can, can } from '../common/permissions.js';
 import { AuditService } from '../common/audit.service.js';
 import { tr } from '../common/i18n.js';
@@ -109,9 +109,9 @@ export class OrganizationsController {
         ...(term ? { OR: [{ name: { contains: term, mode: 'insensitive' } }, { legalName: { contains: term, mode: 'insensitive' } }, { companyCode: term },
           { description: { contains: term, mode: 'insensitive' } }, { industry: { contains: term, mode: 'insensitive' } }] } : {}) },
       orderBy: [{ name: 'asc' }], take: 100,
-      include: { _count: { select: { members: { where: { status: 'ACTIVE' } } } } },
+      include: { _count: { select: { members: { where: { status: 'ACTIVE' } } } }, members: { where: { status: 'ACTIVE', role: 'ADMIN' }, select: { id: true }, take: 1 } },
     });
-    return orgs.map(({ _count, marketResearch: _m, competitors: _c, traction: _t, ...p }) => ({ ...p, memberCount: _count.members }));
+    return orgs.map(({ _count, members, marketResearch: _m, competitors: _c, traction: _t, ...p }) => ({ ...p, memberCount: _count.members, unclaimed: members.length === 0 }));
   }
 
   /** Organizations the signed-in person belongs to or has asked to join. */
@@ -157,6 +157,8 @@ export class OrganizationsController {
       events: eventsVisible ? { visible: true, items: await this.events(org.id) } : { visible: false, items: [] },
       myMembership: mine ? { id: mine.id, role: mine.role, status: mine.status } : null,
       canManage: manager,
+      // Pages created from imported events have no admin until someone from the organization claims them.
+      unclaimed: !members.some((m) => m.status === 'ACTIVE' && m.role === 'ADMIN'),
     };
   }
 
@@ -343,6 +345,25 @@ export class OrganizationsController {
     }
   }
 
+  /** Asks to become the first admin of a page nobody manages yet. Platform admins check and approve it. */
+  @Post(':id/claim')
+  async claim(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(new ZodPipe(join)) b: z.infer<typeof join>) {
+    if (!u.onboarded) throw new ForbiddenException('Finish setting up your account first.');
+    const org = await this.prisma.organization.findFirst({ where: { id, status: 'ACTIVE' }, include: { members: { where: { status: 'ACTIVE', role: 'ADMIN' }, select: { id: true } } } });
+    if (!org) throw new NotFoundException('This organization does not exist or is suspended.');
+    if (org.members.length) throw new ConflictException('This page already has an admin. Ask to join it instead.');
+    try {
+      const m = await this.prisma.organizationMember.create({ data: { pageId: id, userId: u.id, role: 'ADMIN', title: b.title, message: b.message } });
+      await this.audit.record(`user:${u.id}`, 'org.claim_request', 'Organization', id);
+      await this.mail.alertAdmins(`org-claim-${m.id}`, 'Someone claimed an organization page',
+        `${u.displayName} (${u.email}) asked to manage ${org.name}${b.title ? ` as ${b.title}` : ''}.${b.message ? `\n\nMessage: ${b.message}` : ''}\n\nCheck and approve: ${config().WEB_ORIGIN}/admin/organizations`);
+      return { id: m.id, status: m.status };
+    } catch (e) {
+      if ((e as { code?: string }).code === 'P2002') throw new ConflictException('You already belong to this organization or have asked to join it.');
+      throw e;
+    }
+  }
+
   /** Approve, decline or remove a member, or change their role. An organization always keeps at least one admin. */
   @Post(':id/members/:memberId/:action')
   async member(@CurrentUser() u: AuthUser, @Param('id') id: string, @Param('memberId') memberId: string, @Param('action', new ZodPipe(memberAction)) action: z.infer<typeof memberAction>) {
@@ -404,5 +425,39 @@ export class OrganizationsController {
   private async requireAnotherAdmin(orgId: string, exceptMembershipId: string) {
     const others = await this.prisma.organizationMember.count({ where: { pageId: orgId, status: 'ACTIVE', role: 'ADMIN', id: { not: exceptMembershipId } } });
     if (!others) throw new BadRequestException('An organization needs at least one admin. Make someone else an admin first.');
+  }
+}
+
+/** Platform admins decide claims on pages nobody manages yet (for example organizers of imported events). */
+@Controller('admin/organizations/claims')
+@UseGuards(RequireAdmin)
+export class OrganizationClaimsController {
+  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService, private readonly mail: MailService) {}
+
+  @Get()
+  async list() {
+    const rows = await this.prisma.organizationMember.findMany({ where: { status: 'REQUESTED', role: 'ADMIN', page: { members: { none: { status: 'ACTIVE', role: 'ADMIN' } } } },
+      orderBy: { requestedAt: 'asc' }, take: 100,
+      include: { page: { select: { id: true, slug: true, name: true, website: true } }, user: { select: { id: true, displayName: true, email: true, accountType: true, profile: { select: { headline: true } } } } } });
+    return rows.map((r) => ({ id: r.id, title: r.title, message: r.message, requestedAt: r.requestedAt, organization: r.page, user: r.user }));
+  }
+
+  @Post(':memberId/:decision')
+  async decide(@CurrentUser() admin: AuthUser, @Param('memberId') memberId: string, @Param('decision') decision: string) {
+    if (decision !== 'approve' && decision !== 'decline') throw new NotFoundException();
+    const m = await this.prisma.organizationMember.findFirst({ where: { id: memberId, status: 'REQUESTED', role: 'ADMIN' }, include: { page: true, user: true } });
+    if (!m) throw new NotFoundException('No open claim with this id.');
+    const approve = decision === 'approve';
+    await this.prisma.organizationMember.update({ where: { id: memberId }, data: { status: approve ? 'ACTIVE' : 'DECLINED', decidedById: admin.id, decidedAt: new Date() } });
+    await this.audit.record(`user:${admin.id}`, approve ? 'org.claim_approve' : 'org.claim_decline', 'Organization', m.pageId, { userId: m.userId });
+    const l = m.user.locale;
+    await this.mail.send({ key: `org-claim-decision:${memberId}`, type: 'page.join_decision', to: m.user.email,
+      subject: approve ? tr(l, { en: `You now manage ${m.page.name} on Baltic Nexus`, lt: `Dabar valdote ${m.page.name} Baltic Nexus platformoje` })
+        : tr(l, { en: `Your claim of ${m.page.name} was not approved`, lt: `Jūsų prašymas valdyti ${m.page.name} nepatvirtintas` }),
+      text: approve ? tr(l, { en: `Hello ${m.user.displayName},\n\nYou are now an admin of ${m.page.name}. Add your company details and documents: ${config().WEB_ORIGIN}/organizations/${m.page.slug}/manage\n`,
+        lt: `Sveiki, ${m.user.displayName},\n\nDabar esate ${m.page.name} administratorius. Papildykite įmonės duomenis ir dokumentus: ${config().WEB_ORIGIN}/organizations/${m.page.slug}/manage\n` })
+        : tr(l, { en: `Hello ${m.user.displayName},\n\nWe could not confirm that you represent ${m.page.name}. Reply to this email if you can show it, for example from a company email address.\n`,
+          lt: `Sveiki, ${m.user.displayName},\n\nNepavyko patvirtinti, kad atstovaujate ${m.page.name}. Atsakykite į šį laišką, jei galite tai įrodyti, pavyzdžiui, iš įmonės el. pašto.\n` }) });
+    return { ok: true };
   }
 }

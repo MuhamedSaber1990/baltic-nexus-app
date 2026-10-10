@@ -196,5 +196,11 @@ const lt: Record<string, string> = {
   '{n} on Baltic Nexus': '{n} Baltic Nexus platformoje',
   '€10–50M': '10–50 mln. €',
   '€1–10M': '1–10 mln. €',
+  "Nobody manages this page yet. If you represent {name}, claim it: a Baltic Nexus admin checks and confirms it.": "Šio puslapio dar niekas netvarko. Jei atstovaujate {name}, perimkite jį: Baltic Nexus administratorius patikrins ir patvirtins.",
+  "Claim this page": "Perimti šį puslapį",
+  "Claim sent. A Baltic Nexus admin will confirm it.": "Prašymas išsiųstas. Baltic Nexus administratorius jį patvirtins.",
+  "Created from an event listing. The organization can claim it.": "Sukurta iš renginio skelbimo. Organizacija gali jį perimti.",
+  "Not claimed yet": "Dar neperimta",
+  "Your claim is waiting for a Baltic Nexus admin.": "Jūsų prašymas laukia Baltic Nexus administratoriaus.",
 };
 export default lt;

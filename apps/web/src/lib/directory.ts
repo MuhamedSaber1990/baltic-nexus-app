@@ -28,6 +28,8 @@ export interface Person {
 export interface Org {
   id: string; slug: string; kind: string; name: string; website: string | null; description: string | null; industry: string | null; sizeBucket: string | null; revenueBucket: string | null;
   city: string | null; country: string | null; status: string; memberCount?: number;
+  /** Nobody manages the page yet (for example the organizer of an imported event). */
+  unclaimed?: boolean;
   legalName?: string | null; companyCode?: string | null; vatCode?: string | null; address?: string | null; foundedAt?: string | null; legalForm?: string | null; employees?: number | null; naceCode?: string | null;
   marketResearch?: string | null; competitors?: string | null; traction?: string | null; eventsVisibleTo?: string[];
   trustScore?: number | null; trustTier?: Tier; trustComputedAt?: string | null; verifiedAt?: string | null; verifiedBy?: string | null;

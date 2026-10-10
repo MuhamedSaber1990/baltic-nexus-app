@@ -21,10 +21,17 @@ function Join({ org, onDone }: { org: OrgView; onDone: () => void }) {
   const [title, setTitle] = useState('');
   const [message, setMessage] = useState('');
   if (!me?.user?.onboarded) return <p className="small muted">{t('Finish setting up your account to link your profile to this organization.')}</p>;
-  if (!open) return <button className="btn small" onClick={() => setOpen(true)}>{t('I work here')}</button>;
+  const claim = !!org.unclaimed;
+  if (!open) return claim ? (
+    <div className="stack" style={{ gap: 8 }}>
+      <p className="small" style={{ margin: 0 }}>{t('Nobody manages this page yet. If you represent {name}, claim it: a Baltic Nexus admin checks and confirms it.', { name: org.name })}</p>
+      <div><button className="btn small" onClick={() => setOpen(true)}>{t('Claim this page')}</button></div>
+    </div>) : <button className="btn small" onClick={() => setOpen(true)}>{t('I work here')}</button>;
   async function send() {
-    try { await api(`/organizations/${org.id}/join`, { method: 'POST', json: { title: title || undefined, message: message || undefined } }); toast(t('Request sent to the organization’s admins.')); onDone(); }
-    catch (e) { toast((e as Error).message, 'error'); }
+    try {
+      await api(`/organizations/${org.id}/${claim ? 'claim' : 'join'}`, { method: 'POST', json: { title: title || undefined, message: message || undefined } });
+      toast(claim ? t('Claim sent. A Baltic Nexus admin will confirm it.') : t('Request sent to the organization’s admins.')); onDone();
+    } catch (e) { toast((e as Error).message, 'error'); }
   }
   return (
     <div className="stack">
@@ -163,7 +170,7 @@ function View() {
   return (
     <>
       <PageHead eyebrow={t(ORG_CATEGORIES[p.kind] ?? p.kind)} title={p.name} sub={[p.legalName && p.legalName !== p.name ? p.legalName : null, p.industry, p.city, p.country].filter(Boolean).join(' · ')}
-        actions={<>{p.verifiedAt && <VerifiedBadge kind="organization" />}<TrustBadge tier={p.trustTier} score={p.trustScore} />{p.status !== 'ACTIVE' && <Status value="PAUSED" text={t('Suspended')} />}
+        actions={<>{p.unclaimed && <span className="badge unclaimed" title={t('Created from an event listing. The organization can claim it.')}>{t('Not claimed yet')}</span>}{p.verifiedAt && <VerifiedBadge kind="organization" />}<TrustBadge tier={p.trustTier} score={p.trustScore} />{p.status !== 'ACTIVE' && <Status value="PAUSED" text={t('Suspended')} />}
           {p.canManage && <Link className="btn small secondary" href={`/organizations/${p.slug}/manage`}>{t('Manage')}</Link>}</>} />
       <div className="grid2">
         <div className="stack">
@@ -199,7 +206,7 @@ function View() {
           <Contact org={p} />
           <div className="panel">
             {p.myMembership?.status === 'ACTIVE' ? <div className="between"><span className="small">{t('Your profile is linked to this organization.')}</span><button className="textbtn danger" onClick={leave}>{t('Leave')}</button></div>
-              : p.myMembership?.status === 'REQUESTED' ? <div className="between"><span className="small">{t('Your request is waiting for the organization’s admins.')}</span><button className="textbtn" onClick={leave}>{t('Withdraw')}</button></div>
+              : p.myMembership?.status === 'REQUESTED' ? <div className="between"><span className="small">{p.unclaimed ? t('Your claim is waiting for a Baltic Nexus admin.') : t('Your request is waiting for the organization’s admins.')}</span><button className="textbtn" onClick={leave}>{t('Withdraw')}</button></div>
               : <Join org={p} onDone={reload} />}
           </div>
         </div>

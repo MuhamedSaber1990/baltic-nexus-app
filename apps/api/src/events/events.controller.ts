@@ -86,7 +86,9 @@ export class EventsController {
     if (!e) throw new NotFoundException();
     const organizer = await this.platform.isOrganizer(u, e);
     // Organizers also see their events while they wait for approval, and after cancelling.
-    if (e.status !== 'PUBLISHED' && !(organizer || (e.status === 'CANCELLED' && e.origin === 'NATIVE'))) throw new NotFoundException();
+    // The person who added an event from a link also sees it while it waits for review.
+    const addedByMe = !!u && e.createdByUserId === u.id && e.status === 'PENDING_REVIEW';
+    if (e.status !== 'PUBLISHED' && !(organizer || addedByMe || (e.status === 'CANCELLED' && e.origin === 'NATIVE'))) throw new NotFoundException();
     if (e.visibility === 'PRIVATE' && !(await this.platform.canSeePrivate(u, e))) {
       return { id: e.id, title: e.title, startsAt: e.startsAt, endsAt: e.endsAt, organizerName: e.organizerName, origin: e.origin, visibility: 'PRIVATE', restricted: true };
     }

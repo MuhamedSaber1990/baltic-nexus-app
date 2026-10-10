@@ -249,6 +249,11 @@ export class DashboardController {
       this.prisma.feedbackRequest.count({ where: { userId: u.id, respondedAt: null, expiresAt: { gt: now } } }),
       this.gettingStarted(u),
     ]);
+    const [connections, attendingCount, meetingsThisWeek] = await Promise.all([
+      this.prisma.connection.count({ where: { OR: [{ requesterId: u.id }, { addresseeId: u.id }], status: 'ACCEPTED' } }),
+      this.prisma.eventAttendance.count({ where: { userId: u.id, status: { in: [...ATTENDING] }, event: { startsAt: { gte: now } } } }),
+      this.prisma.meeting.count({ where: { OR: [{ organizerId: u.id }, { inviteeId: u.id }], status: 'ACCEPTED', startsAt: { gte: now, lte: new Date(now.getTime() + 7 * 86_400_000) } } }),
+    ]);
     const going = new Set(attending.map((a) => a.event.id));
     const suggested = (await matchEvents(this.prisma, { cities: ['Vilnius'], audienceTags: [], topicTags: profile?.interests ?? [], formats: [], languages: [] }, 30))
       .filter((e) => !going.has(e.id)).slice(0, 5);
@@ -257,6 +262,7 @@ export class DashboardController {
       meetings: meetings.map((m) => ({ id: m.id, startsAt: m.startsAt, endsAt: m.endsAt, status: m.status, location: m.location, mode: m.mode, with: m.organizerId === u.id ? m.invitee : m.organizer, needsAnswer: m.inviteeId === u.id && m.status === 'PROPOSED' })),
       pendingConnectionRequests: requests, pendingMeetingProposals: proposals, pendingFeedback: feedback, suggestedEvents: suggested,
       pendingIdeaRequests: steps.pendingIdeaRequests,
+      stats: { connections, upcomingEvents: attendingCount, meetingsThisWeek },
       checklist: {
         profile: !!(profile?.headline && profile.city), interestsAndGoals: !!(profile?.interests.length && profile.goals.length),
         role: u.accountType !== 'GENERAL' || steps.applied, organization: steps.organization, eventRegistered: steps.eventRegistered, connected: steps.connected,

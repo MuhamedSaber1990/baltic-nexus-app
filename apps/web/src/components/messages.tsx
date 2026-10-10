@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { Icon } from './icon';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, apiUrl, useApi } from '@/lib/api';
 import { fmtDate, fmtDateTime, fmtTime } from '@/lib/format';
@@ -130,7 +131,7 @@ function ChatMeetingCard({ m, name, onChange }: { m: ChatMeeting; name: string; 
   return (
     <div className={`chatmeeting ${m.mine ? 'mine' : ''} ${open ? '' : 'closed'}`}>
       <div className="between">
-        <b>📅 {m.mine ? t('You proposed a meeting') : t('{name} proposed a meeting', { name: name.split(' ')[0]! })}</b>
+        <b className="row" style={{ gap: 6 }}><Icon name="calendar" size={15} />{m.mine ? t('You proposed a meeting') : t('{name} proposed a meeting', { name: name.split(' ')[0]! })}</b>
         <span className={`badge ${MEETING_TONE[m.status] ?? ''}`}>{t(MEETING_TEXT[m.status] ?? m.status)}</span>
       </div>
       <div className="small">{fmtDate(m.startsAt, { weekday: 'long', day: 'numeric', month: 'long' })} · {fmtTime(m.startsAt)}–{fmtTime(m.endsAt)}</div>

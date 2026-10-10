@@ -39,6 +39,21 @@ const ROLE_LT: Record<string, { nom: string; gen: string }> = { INVESTOR: { nom:
 /** Lists the words used for interests, goals and account types. Public, so the sign-up wizard can show them. */
 @Controller('meta')
 export class MetaController {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** Public figures for the home page: upcoming Vilnius events, organizations, members and published ideas. */
+  @Get('stats')
+  async stats() {
+    const now = new Date();
+    const [events, organizations, members, ideas] = await Promise.all([
+      this.prisma.event.count({ where: { status: 'PUBLISHED', visibility: 'PUBLIC', mergedIntoId: null, cancelledAt: null, startsAt: { gte: now } } }),
+      this.prisma.organization.count({ where: { status: 'ACTIVE', isSample: false } }),
+      this.prisma.user.count({ where: { onboardedAt: { not: null }, isDemo: false, status: 'ACTIVE' } }),
+      this.prisma.idea.count({ where: { status: 'ACTIVE' } }),
+    ]);
+    return { events, organizations, members, ideas };
+  }
+
   @Get('taxonomy')
   taxonomy() {
     return { interests: INTERESTS, goals: GOAL_KEYS.map((k) => ({ key: k, label: GOALS[k].label })), accountTypes: ACCOUNT_TYPES };

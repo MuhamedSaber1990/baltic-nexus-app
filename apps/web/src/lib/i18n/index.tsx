@@ -17,10 +17,11 @@ import account from './lt/account';
 import legal from './lt/legal';
 import adminops from './lt/adminops';
 import social from './lt/social';
+import home from './lt/home';
 
 export type Locale = 'en' | 'lt';
 /** English text is the key; each area file holds its Lithuanian translations. */
-const LT: Record<string, string> = { ...common, ...nav, ...auth, ...events, ...network, ...ideas, ...orgs, ...govilnius, ...govdata, ...vip, ...dashboard, ...calendar, ...admin, ...account, ...legal, ...adminops, ...social };
+const LT: Record<string, string> = { ...common, ...nav, ...auth, ...events, ...network, ...ideas, ...orgs, ...govilnius, ...govdata, ...vip, ...dashboard, ...calendar, ...admin, ...account, ...legal, ...adminops, ...social, ...home };
 const COOKIE = 'bn_locale';
 
 export type T = (text: string, vars?: Record<string, string | number>) => string;
@@ -36,6 +37,7 @@ function readCookie(): Locale | null {
 }
 
 const noSubscribe = () => () => {};
+const LT_MONTHS = ['saus.', 'vas.', 'kov.', 'bal.', 'geg.', 'birž.', 'liep.', 'rugp.', 'rugs.', 'spal.', 'lapkr.', 'gruod.'];
 
 const LocaleCtx = createContext<{ locale: Locale; setLocale: (l: Locale) => void; t: T }>({ locale: 'en', setLocale: () => {}, t: (s) => s });
 
@@ -66,5 +68,10 @@ export function useFormat() {
     date: (d: string | Date, o: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }) => new Intl.DateTimeFormat(tag, { timeZone: 'Europe/Vilnius', ...o }).format(new Date(d)),
     time: (d: string | Date) => new Intl.DateTimeFormat(tag, { timeZone: 'Europe/Vilnius', hour: '2-digit', minute: '2-digit' }).format(new Date(d)),
     number: (n: number) => new Intl.NumberFormat(tag).format(n),
+    /** Short month for date chips; Lithuanian has no short month name in Intl, so it uses the usual abbreviations. */
+    month: (d: string | Date) => {
+      const m = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Vilnius', month: 'numeric' }).format(new Date(d))) - 1;
+      return locale === 'lt' ? LT_MONTHS[m]! : new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Vilnius', month: 'short' }).format(new Date(d));
+    },
   };
 }

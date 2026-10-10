@@ -46,5 +46,7 @@ const lt: Record<string, string> = {
   'Finish setting up your account to get event suggestions and apply for a role.': 'Užbaikite paskyros sąranką, kad gautumėte renginių pasiūlymus ir galėtumėte pateikti paraišką vaidmeniui.',
   'Continue setup →': 'Tęsti sąranką →',
   'Workspace': 'Darbo sritis',
+  "Account menu": "Paskyros meniu",
+  "Account and profile": "Paskyra ir profilis",
 };
 export default lt;

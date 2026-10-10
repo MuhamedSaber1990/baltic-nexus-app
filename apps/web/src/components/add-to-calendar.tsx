@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from './icon';
 import { apiUrl } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 
@@ -36,7 +37,7 @@ export function AddToCalendar({ item, icsPath, small = true }: { item: CalendarI
   }, [open]);
   return (
     <div className="addcal" ref={box}>
-      <button type="button" className={`btn secondary ${small ? 'small' : ''}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>📅 {t('Add to calendar')}</button>
+      <button type="button" className={`btn secondary ${small ? 'small' : ''}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}><Icon name="calendar" size={15} />{t('Add to calendar')}</button>
       {open && <div className="addcal-menu" role="menu">
         <a role="menuitem" href={googleUrl(item)} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>Google Calendar</a>
         <a role="menuitem" href={outlookUrl(item)} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>Outlook</a>

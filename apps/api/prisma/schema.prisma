@@ -14,7 +14,6 @@ datasource db {
 
 // ============================================================ Identity
 
-
 enum PlatformRole {
   USER
   ADMIN
@@ -46,23 +45,24 @@ model User {
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
-  sessions          Session[]
-  ideas             Idea[]                @relation("IdeaAuthor")
-  contactRequests   ContactRequest[]      @relation("ContactRequester")
-  interestProfile   EventInterestProfile?
-  eventSaves        EventSave[]
-  submittedEvents   Event[]               @relation("EventCreator")
-  profile           Profile?
-  applications      RoleApplication[]     @relation("Applicant")
-  pageMemberships   BusinessMembership[]
-  attendance        EventAttendance[]
-  bookmarks         PersonBookmark[]      @relation("BookmarkOwner")
-  bookmarkedBy      PersonBookmark[]      @relation("BookmarkTarget")
+  sessions            Session[]
+  ideas               Idea[]                @relation("IdeaAuthor")
+  contactRequests     ContactRequest[]      @relation("ContactRequester")
+  interestProfile     EventInterestProfile?
+  eventSaves          EventSave[]
+  submittedEvents     Event[]               @relation("EventCreator")
+  profile             Profile?
+  applications        RoleApplication[]     @relation("Applicant")
+  pageMemberships     BusinessMembership[]
+  attendance          EventAttendance[]
+  bookmarks           PersonBookmark[]      @relation("BookmarkOwner")
+  bookmarkedBy        PersonBookmark[]      @relation("BookmarkTarget")
   sentConnections     Connection[]          @relation("ConnectionRequester")
   receivedConnections Connection[]          @relation("ConnectionAddressee")
   conversations       ConversationMember[]
   messages            Message[]
   notifications       Notification[]
+  feedbackRequests    FeedbackRequest[]
   organizedMeetings   Meeting[]             @relation("MeetingOrganizer")
   invitedMeetings     Meeting[]             @relation("MeetingInvitee")
   calendarFeed        CalendarFeed?
@@ -82,25 +82,27 @@ enum MeetingMode {
 
 /// A 1-on-1 meeting between two connected people, optionally at an event.
 model Meeting {
-  id          String        @id @default(uuid())
-  organizerId String
-  organizer   User          @relation("MeetingOrganizer", fields: [organizerId], references: [id], onDelete: Cascade)
-  inviteeId   String
-  invitee     User          @relation("MeetingInvitee", fields: [inviteeId], references: [id], onDelete: Cascade)
-  eventId     String?
-  startsAt    DateTime
-  endsAt      DateTime
-  mode        MeetingMode   @default(IN_PERSON)
-  location    String?
-  onlineUrl   String?
-  note        String?
-  status      MeetingStatus @default(PROPOSED)
+  id                  String            @id @default(uuid())
+  organizerId         String
+  organizer           User              @relation("MeetingOrganizer", fields: [organizerId], references: [id], onDelete: Cascade)
+  inviteeId           String
+  invitee             User              @relation("MeetingInvitee", fields: [inviteeId], references: [id], onDelete: Cascade)
+  eventId             String?
+  startsAt            DateTime
+  endsAt              DateTime
+  mode                MeetingMode       @default(IN_PERSON)
+  location            String?
+  onlineUrl           String?
+  note                String?
+  status              MeetingStatus     @default(PROPOSED)
   /// Bumped on every change so calendar apps update their copy.
-  sequence    Int           @default(0)
-  respondedAt DateTime?
-  cancelledById String?
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  sequence            Int               @default(0)
+  respondedAt         DateTime?
+  cancelledById       String?
+  feedbackRequestedAt DateTime?
+  feedback            FeedbackRequest[]
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
 
   @@index([organizerId, startsAt])
   @@index([inviteeId, startsAt])
@@ -402,7 +404,6 @@ model Session {
   @@index([userId])
 }
 
-
 // ============================================================ Idea Panel (anonymous by default)
 
 enum Country {
@@ -544,17 +545,17 @@ model IdeaInvite {
 }
 
 model ContactRequest {
-  id          String            @id @default(uuid())
-  ideaId      String
-  idea        Idea              @relation(fields: [ideaId], references: [id], onDelete: Cascade)
-  requesterId String
-  requester   User              @relation("ContactRequester", fields: [requesterId], references: [id], onDelete: Cascade)
-  note        String?
-  status      ContactStatus     @default(PENDING)
-  expiresAt   DateTime
-  respondedAt DateTime?
-  createdAt   DateTime          @default(now())
-  disclosure  IdeaDisclosure?
+  id             String           @id @default(uuid())
+  ideaId         String
+  idea           Idea             @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  requesterId    String
+  requester      User             @relation("ContactRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  note           String?
+  status         ContactStatus    @default(PENDING)
+  expiresAt      DateTime
+  respondedAt    DateTime?
+  createdAt      DateTime         @default(now())
+  disclosure     IdeaDisclosure?
   documentAccess DocumentAccess[]
 
   @@index([ideaId, status])
@@ -665,11 +666,11 @@ enum RawStatus {
 }
 
 model RawEventRecord {
-  id               String    @id @default(uuid())
+  id               String      @id @default(uuid())
   sourceId         String
   source           EventSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
   externalId       String
-  fetchedAt        DateTime  @default(now())
+  fetchedAt        DateTime    @default(now())
   payloadHash      String
   title            String
   url              String?
@@ -679,13 +680,13 @@ model RawEventRecord {
   city             String?
   country          String?
   organizerName    String?
-  isOnline         Boolean   @default(false)
+  isOnline         Boolean     @default(false)
   textExcerpt      String?
-  status           RawStatus @default(REVIEW)
+  status           RawStatus   @default(REVIEW)
   holdReason       String?
   processedAt      DateTime?
   canonicalEventId String?
-  canonicalEvent   Event?    @relation(fields: [canonicalEventId], references: [id], onDelete: SetNull)
+  canonicalEvent   Event?      @relation(fields: [canonicalEventId], references: [id], onDelete: SetNull)
 
   @@unique([sourceId, externalId])
   @@index([status])
@@ -711,52 +712,53 @@ enum EventStatus {
 }
 
 model Event {
-  id              String      @id @default(uuid())
-  title           String
-  summary         String?
-  startsAt        DateTime
-  endsAt          DateTime?
-  timezone        String      @default("Europe/Vilnius")
-  city            String
-  country         String
-  venueName       String?
-  address         String?
-  format          EventFormat @default(IN_PERSON)
-  priceType       PriceType   @default(UNKNOWN)
-  language        String      @default("en")
-  audienceTags    String[]
-  topicTags       String[]
-  organizerName   String?
-  canonicalUrl    String?
-  status          EventStatus @default(PENDING_REVIEW)
-  publishedAt     DateTime?
-  lastCheckedAt   DateTime    @default(now())
-  createdByUserId String?
-  createdBy       User?       @relation("EventCreator", fields: [createdByUserId], references: [id])
-  submitterEmail  String?
-  mergedIntoId    String?
+  id                   String              @id @default(uuid())
+  title                String
+  summary              String?
+  startsAt             DateTime
+  endsAt               DateTime?
+  timezone             String              @default("Europe/Vilnius")
+  city                 String
+  country              String
+  venueName            String?
+  address              String?
+  format               EventFormat         @default(IN_PERSON)
+  priceType            PriceType           @default(UNKNOWN)
+  language             String              @default("en")
+  audienceTags         String[]
+  topicTags            String[]
+  organizerName        String?
+  canonicalUrl         String?
+  status               EventStatus         @default(PENDING_REVIEW)
+  publishedAt          DateTime?
+  lastCheckedAt        DateTime            @default(now())
+  createdByUserId      String?
+  createdBy            User?               @relation("EventCreator", fields: [createdByUserId], references: [id])
+  submitterEmail       String?
+  mergedIntoId         String?
   /// NATIVE events are run on Baltic Nexus (registration, guest list, check-in); EXTERNAL ones link out.
-  origin              EventOrigin          @default(EXTERNAL)
-  organizerPageId     String?
-  organizerPage       BusinessPage?        @relation(fields: [organizerPageId], references: [id], onDelete: SetNull)
-  visibility          EventVisibility      @default(PUBLIC)
+  origin               EventOrigin         @default(EXTERNAL)
+  organizerPageId      String?
+  organizerPage        BusinessPage?       @relation(fields: [organizerPageId], references: [id], onDelete: SetNull)
+  visibility           EventVisibility     @default(PUBLIC)
   /// Native events only: null means unlimited.
-  capacity            Int?
-  waitlistEnabled     Boolean              @default(true)
+  capacity             Int?
+  waitlistEnabled      Boolean             @default(true)
   registrationClosesAt DateTime?
-  guestListVisibility GuestListVisibility  @default(ATTENDEES)
-  feedbackRequestedAt DateTime?
-  cancelledAt         DateTime?
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
+  guestListVisibility  GuestListVisibility @default(ATTENDEES)
+  feedbackRequestedAt  DateTime?
+  cancelledAt          DateTime?
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
 
-  links        EventSourceLink[]
-  rawRecords   RawEventRecord[]
-  saves        EventSave[]
-  reports      EventReport[]
-  attendance   EventAttendance[]
-  accessCodes  EventAccessCode[]
-  invites      EventInvite[]
+  links       EventSourceLink[]
+  rawRecords  RawEventRecord[]
+  saves       EventSave[]
+  reports     EventReport[]
+  attendance  EventAttendance[]
+  accessCodes EventAccessCode[]
+  invites     EventInvite[]
+  feedback    FeedbackRequest[]
 
   @@index([status, startsAt])
 }
@@ -793,18 +795,18 @@ enum AttendanceSource {
 
 /// Who is attending an event. External events: "I'm attending" (GOING). Native events: registration with capacity and waitlist.
 model EventAttendance {
-  eventId     String
-  event       Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  userId      String
-  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  status      AttendanceStatus
-  source      AttendanceSource
+  eventId       String
+  event         Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status        AttendanceStatus
+  source        AttendanceSource
   /// Shown on the event's guest lists.
-  listed      Boolean          @default(true)
-  checkedInAt DateTime?
+  listed        Boolean          @default(true)
+  checkedInAt   DateTime?
   checkedInById String?
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
 
   @@id([eventId, userId])
   @@index([eventId, status, createdAt])
@@ -903,16 +905,16 @@ enum DigestFrequency {
 }
 
 model EventInterestProfile {
-  userId          String          @id
-  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  cities          String[]
-  audienceTags    String[]
-  topicTags       String[]
-  formats         EventFormat[]
-  languages       String[]
-  digestFrequency DigestFrequency @default(NONE)
+  userId           String          @id
+  user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cities           String[]
+  audienceTags     String[]
+  topicTags        String[]
+  formats          EventFormat[]
+  languages        String[]
+  digestFrequency  DigestFrequency @default(NONE)
   digestLastSentAt DateTime?
-  updatedAt       DateTime        @updatedAt
+  updatedAt        DateTime        @updatedAt
 }
 
 model EventSave {
@@ -940,16 +942,16 @@ enum ReportStatus {
 }
 
 model EventReport {
-  id            String       @id @default(uuid())
-  eventId       String
-  event         Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  reporterEmail String?
+  id             String       @id @default(uuid())
+  eventId        String
+  event          Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  reporterEmail  String?
   reporterUserId String?
-  reason        ReportReason
-  message       String?
-  status        ReportStatus @default(OPEN)
-  createdAt     DateTime     @default(now())
-  resolvedAt    DateTime?
+  reason         ReportReason
+  message        String?
+  status         ReportStatus @default(OPEN)
+  createdAt      DateTime     @default(now())
+  resolvedAt     DateTime?
 }
 
 // ============================================================ Notifications and audit
@@ -977,13 +979,13 @@ model EmailNotification {
 }
 
 model AuditEvent {
-  id          String   @id @default(uuid())
-  actor       String
-  action      String
-  recordType  String
-  recordId    String
-  context     Json?
-  createdAt   DateTime @default(now())
+  id         String   @id @default(uuid())
+  actor      String
+  action     String
+  recordType String
+  recordId   String
+  context    Json?
+  createdAt  DateTime @default(now())
 
   @@index([recordType, recordId])
 }
@@ -1000,4 +1002,49 @@ model AiOpinion {
 
   @@unique([kind, inputHash])
   @@index([createdAt])
+}
+
+// ---------------------------------------------------------------- Feedback after events and meetings
+
+enum FeedbackKind {
+  EVENT
+  MEETING
+}
+
+/// What came out of a meeting, as the person who answers sees it.
+enum FeedbackOutcome {
+  NONE
+  FOLLOW_UP_MEETING
+  PARTNERSHIP
+  INVESTMENT_TALKS
+  HIRING
+  OTHER
+}
+
+/// One feedback ask per person per event or meeting, emailed after it ends. The answer lives on the same row.
+model FeedbackRequest {
+  id                 String           @id @default(uuid())
+  kind               FeedbackKind
+  userId             String
+  user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventId            String?
+  event              Event?           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  meetingId          String?
+  meeting            Meeting?         @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  /// The emailed link carries the token; only its hash is stored.
+  tokenHash          String           @unique
+  expiresAt          DateTime
+  createdAt          DateTime         @default(now())
+  respondedAt        DateTime?
+  rating             Int?
+  comment            String?
+  /// Events only: whether the organizers may read the comment (always without the name).
+  shareWithOrganizer Boolean          @default(true)
+  usefulContacts     Int?
+  outcome            FeedbackOutcome?
+
+  @@unique([eventId, userId])
+  @@unique([meetingId, userId])
+  @@index([userId, respondedAt])
+  @@index([kind, createdAt])
 }

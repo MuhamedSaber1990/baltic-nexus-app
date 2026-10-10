@@ -31,6 +31,7 @@ export class AccountController {
       organizedMeetings: { select: { inviteeId: true, startsAt: true, endsAt: true, mode: true, location: true, note: true, status: true } },
       invitedMeetings: { select: { organizerId: true, startsAt: true, endsAt: true, mode: true, location: true, note: true, status: true } },
       notifications: { select: { type: true, title: true, createdAt: true, readAt: true } },
+      feedbackRequests: { select: { kind: true, eventId: true, meetingId: true, createdAt: true, respondedAt: true, rating: true, comment: true, shareWithOrganizer: true, usefulContacts: true, outcome: true } },
     } });
     const [reports, sessions, audit] = await Promise.all([
       this.prisma.eventReport.findMany({ where: { reporterUserId: u.id }, select: { eventId: true, reason: true, message: true, createdAt: true } }),
@@ -70,6 +71,9 @@ export class AccountController {
         contactEmail: 'removed@invalid', contactPhone: null, linkedinUrl: null, patentNumber: null, unlistedTokenHash: null } }),
       this.prisma.ideaDocument.deleteMany({ where: { idea: { authorUserId: u.id } } }),
       this.prisma.eventReport.updateMany({ where: { reporterUserId: u.id }, data: { reporterEmail: null } }),
+      // Feedback: open requests go; answered ones keep only the rating, without the comment.
+      this.prisma.feedbackRequest.deleteMany({ where: { userId: u.id, respondedAt: null } }),
+      this.prisma.feedbackRequest.updateMany({ where: { userId: u.id }, data: { comment: null } }),
       this.prisma.user.update({ where: { id: u.id }, data: { email: `${anonymous}@invalid`, displayName: 'Deleted user', emailVerifiedAt: null, passwordHash: null, passwordSetAt: null, accountType: 'GENERAL', platformRole: 'USER', status: 'SUSPENDED' } }),
     ]);
     await this.audit.record(`user:${u.id}`, 'account.delete', 'User', u.id);

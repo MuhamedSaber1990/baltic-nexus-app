@@ -209,7 +209,7 @@ export class DashboardController {
   @Get()
   async get(@CurrentUser() u: AuthUser) {
     const now = new Date();
-    const [attending, meetings, requests, proposals, profile] = await Promise.all([
+    const [attending, meetings, requests, proposals, profile, feedback] = await Promise.all([
       this.prisma.eventAttendance.findMany({ where: { userId: u.id, status: { in: [...ATTENDING, 'WAITLISTED'] }, event: { startsAt: { gte: new Date(now.getTime() - 3 * 3600_000) } } },
         include: { event: { select: { id: true, title: true, startsAt: true, venueName: true, city: true, origin: true, cancelledAt: true } } }, orderBy: { event: { startsAt: 'asc' } }, take: 5 }),
       this.prisma.meeting.findMany({ where: { OR: [{ organizerId: u.id }, { inviteeId: u.id }], status: { in: ['ACCEPTED', 'PROPOSED'] }, endsAt: { gte: now } }, orderBy: { startsAt: 'asc' }, take: 5,
@@ -217,6 +217,7 @@ export class DashboardController {
       this.prisma.connection.count({ where: { addresseeId: u.id, status: 'PENDING' } }),
       this.prisma.meeting.count({ where: { inviteeId: u.id, status: 'PROPOSED', endsAt: { gte: now } } }),
       this.prisma.profile.findUnique({ where: { userId: u.id }, select: { interests: true } }),
+      this.prisma.feedbackRequest.count({ where: { userId: u.id, respondedAt: null, expiresAt: { gt: now } } }),
     ]);
     const going = new Set(attending.map((a) => a.event.id));
     const suggested = (await matchEvents(this.prisma, { cities: ['Vilnius'], audienceTags: [], topicTags: profile?.interests ?? [], formats: [], languages: [] }, 30))
@@ -224,7 +225,7 @@ export class DashboardController {
     return {
       attending: attending.map((a) => ({ status: a.status, ...a.event })),
       meetings: meetings.map((m) => ({ id: m.id, startsAt: m.startsAt, endsAt: m.endsAt, status: m.status, location: m.location, mode: m.mode, with: m.organizerId === u.id ? m.invitee : m.organizer, needsAnswer: m.inviteeId === u.id && m.status === 'PROPOSED' })),
-      pendingConnectionRequests: requests, pendingMeetingProposals: proposals, suggestedEvents: suggested,
+      pendingConnectionRequests: requests, pendingMeetingProposals: proposals, pendingFeedback: feedback, suggestedEvents: suggested,
     };
   }
 }

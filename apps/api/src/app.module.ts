@@ -8,6 +8,8 @@ import { AuthModule } from './auth/auth.module.js';
 import { SessionMiddleware } from './auth/session.service.js';
 import { EventsModule } from './events/events.module.js';
 import { IdeasModule } from './ideas/ideas.module.js';
+import { FeedbackModule } from './feedback/feedback.module.js';
+import { ReportsModule } from './reports/reports.module.js';
 import { HealthController } from './health.controller.js';
 import { RateLimitModule } from './common/rate-limit.js';
 import { RealtimeModule } from './network/realtime.js';
@@ -20,7 +22,7 @@ import { ProfilesModule } from './profiles/profiles.module.js';
 import { AccountModule } from './account/account.controller.js';
 
 @Module({
-  imports: [RateLimitModule, PrismaModule, AuditModule, QueueModule, AiModule, MailModule, StorageModule, AuthModule, EventsModule, IdeasModule, ProfilesModule, DirectoryModule, RealtimeModule, NotificationsModule, NetworkModule, CalendarModule, AccountModule],
+  imports: [RateLimitModule, PrismaModule, AuditModule, QueueModule, AiModule, MailModule, StorageModule, AuthModule, EventsModule, IdeasModule, ProfilesModule, DirectoryModule, RealtimeModule, NotificationsModule, NetworkModule, CalendarModule, FeedbackModule, ReportsModule, AccountModule],
   controllers: [HealthController],
 })
 export class AppModule implements NestModule {

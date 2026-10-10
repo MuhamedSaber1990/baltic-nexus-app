@@ -13,6 +13,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "db:seed:prod": "node --env-file-if-exists=../../.env --enable-source-maps dist/seed/seed-prod.js",
     "db:seed:govilnius": "node --env-file-if-exists=../../.env --enable-source-maps dist/seed/seed-govilnius.js",
+    "db:seed:showcase": "node --env-file-if-exists=../../.env --enable-source-maps dist/seed/seed-showcase.js",
     "db:vilnius-only": "node --env-file-if-exists=../../.env --enable-source-maps dist/seed/vilnius-only.js"
   },
   "dependencies": {

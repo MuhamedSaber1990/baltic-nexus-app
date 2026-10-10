@@ -15,10 +15,12 @@ import calendar from './lt/calendar';
 import admin from './lt/admin';
 import account from './lt/account';
 import legal from './lt/legal';
+import adminops from './lt/adminops';
+import social from './lt/social';
 
 export type Locale = 'en' | 'lt';
 /** English text is the key; each area file holds its Lithuanian translations. */
-const LT: Record<string, string> = { ...common, ...nav, ...auth, ...events, ...network, ...ideas, ...orgs, ...govilnius, ...govdata, ...vip, ...dashboard, ...calendar, ...admin, ...account, ...legal };
+const LT: Record<string, string> = { ...common, ...nav, ...auth, ...events, ...network, ...ideas, ...orgs, ...govilnius, ...govdata, ...vip, ...dashboard, ...calendar, ...admin, ...account, ...legal, ...adminops, ...social };
 const COOKIE = 'bn_locale';
 
 export type T = (text: string, vars?: Record<string, string | number>) => string;

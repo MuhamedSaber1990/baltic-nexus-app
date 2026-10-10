@@ -216,3 +216,22 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13px; min-width
 .addcal-menu a:hover, .addcal-menu a:focus { background: var(--pale); }
 .chatmeeting { display: grid; gap: 3px; width: min(100%, 420px); margin: 6px auto; padding: 10px 14px; border: 1px solid var(--line); border-left: 4px solid var(--green); border-radius: 10px; background: #fff; font-size: 13px; }
 .chatmeeting.closed { opacity: .7; border-left-color: var(--line); }
+.segmented { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: #fff; width: fit-content; }
+.segmented button { border: 0; background: transparent; padding: 6px 14px; font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer; }
+.segmented button.on { background: var(--green); color: #fff; }
+.timetable-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.timetable { display: grid; min-width: 100%; }
+.tt-corner, .tt-dayhead { position: sticky; top: 0; z-index: 2; background: #fff; border-bottom: 1px solid var(--line); }
+.tt-dayhead { padding: 8px; font: 700 12px var(--font-head); text-align: center; border-left: 1px solid var(--line); }
+.tt-dayhead.today { color: var(--green); background: var(--pale); }
+.tt-hours { font: 10px var(--font-mono); color: var(--muted); }
+.tt-hours > div { padding: 2px 6px 0 0; text-align: right; border-top: 1px solid #f0f2ec; box-sizing: border-box; }
+.tt-day { position: relative; border-left: 1px solid var(--line); background-image: linear-gradient(to bottom, #f0f2ec 1px, transparent 1px); }
+.tt-day.today { background-color: #fbfcf8; }
+.tt-block { position: absolute; overflow: hidden; padding: 3px 6px; border: 0; border-left: 3px solid var(--green); border-radius: 6px; background: var(--pale); color: var(--ink); font-size: 11px; line-height: 1.3; text-align: left; text-decoration: none; cursor: pointer; }
+.tt-block:hover, .tt-block.sel { box-shadow: var(--shadow); z-index: 1; }
+.tt-block.meeting { background: #eef2fb; border-left-color: #4a63a8; }
+.tt-block.visit { background: #fdf3e6; border-left-color: var(--orange); }
+.tt-block.tentative { border-left-style: dashed; opacity: .85; }
+.tt-block.off { opacity: .45; text-decoration: line-through; }
+.tt-time { font: 600 10px var(--font-mono); opacity: .75; }

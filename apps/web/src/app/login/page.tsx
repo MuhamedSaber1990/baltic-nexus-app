@@ -6,6 +6,7 @@ import { api, useApi } from '@/lib/api';
 import { nextStep, safeNext } from '@/lib/auth';
 import { useSession, useToast } from '@/components/providers';
 import { Field } from '@/components/ui';
+import { useT } from '@/lib/i18n';
 
 type Step = 'email' | 'password' | 'code';
 
@@ -15,6 +16,7 @@ function Login() {
   const { refresh } = useSession();
   const toast = useToast();
   const router = useRouter();
+  const t = useT();
   const [step, setStep] = useState<Step>('email');
   const [purpose, setPurpose] = useState<'SIGN_IN' | 'RESET'>('SIGN_IN');
   const [email, setEmail] = useState('');
@@ -54,56 +56,56 @@ function Login() {
   return (
     <div style={{ maxWidth: 440, margin: '40px auto' }} className="panel">
       <div className="eyebrow">Baltic Nexus</div>
-      <h1 style={{ fontSize: 26, margin: '6px 0 4px' }}>{step === 'code' ? 'Check your email' : 'Sign in or create an account'}</h1>
+      <h1 style={{ fontSize: 26, margin: '6px 0 4px' }}>{step === 'code' ? t('Check your email') : t('Sign in or create an account')}</h1>
 
       {step === 'email' && (
         <form onSubmit={submitEmail} className="stack" style={{ marginTop: 16 }}>
-          <p className="sub" style={{ margin: 0 }}>Enter your email. We will send a 6-digit code; first-time users choose a password afterwards.</p>
-          <Field label="Email"><input id="login-email" className="field" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+          <p className="sub" style={{ margin: 0 }}>{t('Enter your email. We will send a 6-digit code; first-time users choose a password afterwards.')}</p>
+          <Field label={t('Email')}><input id="login-email" className="field" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
           {error && <div className="notice bad">{error}</div>}
           <div className="btnrow">
-            <button className="btn" disabled={busy || !email}>Email me a code</button>
-            <button type="button" className="btn secondary" disabled={busy || !email} onClick={() => { setError(undefined); setStep('password'); }}>Use my password</button>
+            <button className="btn" disabled={busy || !email}>{t('Email me a code')}</button>
+            <button type="button" className="btn secondary" disabled={busy || !email} onClick={() => { setError(undefined); setStep('password'); }}>{t('Use my password')}</button>
           </div>
         </form>
       )}
 
       {step === 'password' && (
         <form onSubmit={submitPassword} className="stack" style={{ marginTop: 16 }}>
-          <p className="sub" style={{ margin: 0 }}>{email} · <button type="button" className="textbtn" onClick={() => setStep('email')}>change</button></p>
-          <Field label="Password"><input id="login-password" className="field" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} autoFocus /></Field>
+          <p className="sub" style={{ margin: 0 }}>{email} · <button type="button" className="textbtn" onClick={() => setStep('email')}>{t('change')}</button></p>
+          <Field label={t('Password')}><input id="login-password" className="field" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} autoFocus /></Field>
           {error && <div className="notice bad">{error}</div>}
           <div className="btnrow">
-            <button className="btn" disabled={busy || !password}>Sign in</button>
-            <button type="button" className="textbtn" disabled={busy} onClick={() => sendCode('RESET')}>Forgot password?</button>
-            <button type="button" className="textbtn" disabled={busy} onClick={() => sendCode('SIGN_IN')}>Email me a code instead</button>
+            <button className="btn" disabled={busy || !password}>{t('Sign in')}</button>
+            <button type="button" className="textbtn" disabled={busy} onClick={() => sendCode('RESET')}>{t('Forgot password?')}</button>
+            <button type="button" className="textbtn" disabled={busy} onClick={() => sendCode('SIGN_IN')}>{t('Email me a code instead')}</button>
           </div>
         </form>
       )}
 
       {step === 'code' && (
         <form onSubmit={submitCode} className="stack" style={{ marginTop: 16 }}>
-          <p className="sub" style={{ margin: 0 }}>If {email} can sign in, a code is on its way. It expires in 10 minutes.{purpose === 'RESET' ? ' After the code you choose a new password.' : ''}</p>
-          <Field label="6-digit code"><input id="login-code" className="field" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required value={code}
+          <p className="sub" style={{ margin: 0 }}>{t('If {email} can sign in, a code is on its way. It expires in 10 minutes.', { email })}{purpose === 'RESET' ? ` ${t('After the code you choose a new password.')}` : ''}</p>
+          <Field label={t('6-digit code')}><input id="login-code" className="field" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} autoFocus style={{ letterSpacing: '0.3em', fontSize: 20 }} /></Field>
           {error && <div className="notice bad">{error}</div>}
           <div className="btnrow">
-            <button className="btn" disabled={busy || code.length !== 6}>Continue</button>
-            <button type="button" className="textbtn" disabled={busy} onClick={() => sendCode(purpose)}>Send a new code</button>
-            <button type="button" className="textbtn" onClick={() => setStep('email')}>Use another email</button>
+            <button className="btn" disabled={busy || code.length !== 6}>{t('Continue')}</button>
+            <button type="button" className="textbtn" disabled={busy} onClick={() => sendCode(purpose)}>{t('Send a new code')}</button>
+            <button type="button" className="textbtn" onClick={() => setStep('email')}>{t('Use another email')}</button>
           </div>
-          <p className="small muted" style={{ margin: 0 }}>No email after a minute? Check your spam folder, then ask for a new code.</p>
+          <p className="small muted" style={{ margin: 0 }}>{t('No email after a minute? Check your spam folder, then ask for a new code.')}</p>
         </form>
       )}
 
-      <p className="small muted" style={{ margin: '16px 0 0' }}>By signing in you agree to the <Link href="/terms">terms of use</Link> and confirm you have read the <Link href="/privacy">privacy notice</Link>.</p>
+      <p className="small muted" style={{ margin: '16px 0 0' }}>{t('By signing in you agree to the')} <Link href="/terms">{t('terms of use')}</Link> {t('and confirm you have read the')} <Link href="/privacy">{t('privacy notice')}</Link>.</p>
 
       {!!devUsers?.length && (
         <div style={{ marginTop: 24 }}>
-          <div className="label" style={{ marginBottom: 8 }}>Demo mode · sign in as</div>
+          <div className="label" style={{ marginBottom: 8 }}>{t('Demo mode · sign in as')}</div>
           <div className="list">
             {devUsers.map((p) => (
-              <div key={p.email} className="listrow"><span>{p.displayName} <span className="small muted">· {p.accountType.toLowerCase()}</span></span><button className="btn small secondary" onClick={() => devLogin(p.email)}>Use</button></div>
+              <div key={p.email} className="listrow"><span>{p.displayName} <span className="small muted">· {p.accountType.toLowerCase()}</span></span><button className="btn small secondary" onClick={() => devLogin(p.email)}>{t('Use')}</button></div>
             ))}
           </div>
         </div>

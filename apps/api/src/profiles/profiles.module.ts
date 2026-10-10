@@ -7,6 +7,7 @@ import { AuditService } from '../common/audit.service.js';
 import { MailService } from '../mail/mail.service.js';
 import { ACCOUNT_TYPES, GOAL_KEYS, GOALS, INTERESTS } from '../common/taxonomy.js';
 import { config } from '../config.js';
+import { tr } from '../common/i18n.js';
 
 const url = z.string().trim().url().max(300);
 const profile = z.object({
@@ -32,6 +33,8 @@ const application = z.object({
 const decision = z.object({ note: z.string().trim().max(500).optional() });
 
 const ROLE_NAME: Record<string, string> = { INVESTOR: 'Investor', BUSINESS: 'Business', STARTUP: 'Startup', ENTREPRENEUR: 'Entrepreneur' };
+/** Role names in Lithuanian, for emails: nominative, and genitive for "application". */
+const ROLE_LT: Record<string, { nom: string; gen: string }> = { INVESTOR: { nom: 'investuotojas', gen: 'investuotojo' }, BUSINESS: { nom: 'verslas', gen: 'verslo' }, STARTUP: { nom: 'startuolis', gen: 'startuolio' }, ENTREPRENEUR: { nom: 'verslininkas', gen: 'verslininko' } };
 
 /** Lists the words used for interests, goals and account types. Public, so the sign-up wizard can show them. */
 @Controller('meta')
@@ -134,11 +137,20 @@ export class AdminApplicationsController {
       await this.audit.record(`user:${admin.id}`, `application.${d}`, 'RoleApplication', id, { requestedType: app.requestedType }, tx);
     });
     const role = ROLE_NAME[app.requestedType];
+    const rl = ROLE_LT[app.requestedType] ?? { nom: role!, gen: role! };
+    const loc = app.user.locale;
+    const name = app.user.displayName;
     await this.mail.send({ key: `application:${id}:${status}`, type: 'account.application_decision', to: app.user.email,
-      subject: status === 'APPROVED' ? `You're approved as ${role} on Baltic Nexus` : `Your ${role} application on Baltic Nexus`,
+      subject: status === 'APPROVED'
+        ? tr(loc, { en: `You're approved as ${role} on Baltic Nexus`, lt: `Jūsų vaidmuo „${rl.nom}“ Baltic Nexus platformoje patvirtintas` })
+        : tr(loc, { en: `Your ${role} application on Baltic Nexus`, lt: `Jūsų ${rl.gen} vaidmens paraiška Baltic Nexus platformoje` }),
       text: status === 'APPROVED'
-        ? `Hello ${app.user.displayName},\n\nYour account is now approved as ${role}. Sign in to use everything this role includes: ${config().WEB_ORIGIN}/dashboard\n${b.note ? `\nNote from the team: ${b.note}\n` : ''}`
-        : `Hello ${app.user.displayName},\n\nWe couldn't approve your ${role} application this time. Your account stays a General account, so you can still attend events and meet people there.\n${b.note ? `\nReason: ${b.note}\n` : ''}\nReply to this email if you have questions.\n` });
+        ? tr(loc, {
+          en: `Hello ${name},\n\nYour account is now approved as ${role}. Sign in to use everything this role includes: ${config().WEB_ORIGIN}/dashboard\n${b.note ? `\nNote from the team: ${b.note}\n` : ''}`,
+          lt: `Sveiki, ${name},\n\nJūsų paskyrai patvirtintas vaidmuo „${rl.nom}“. Prisijunkite ir naudokitės visomis šio vaidmens galimybėmis: ${config().WEB_ORIGIN}/dashboard\n${b.note ? `\nKomandos pastaba: ${b.note}\n` : ''}` })
+        : tr(loc, {
+          en: `Hello ${name},\n\nWe couldn't approve your ${role} application this time. Your account stays a General account, so you can still attend events and meet people there.\n${b.note ? `\nReason: ${b.note}\n` : ''}\nReply to this email if you have questions.\n`,
+          lt: `Sveiki, ${name},\n\nŠį kartą negalėjome patvirtinti jūsų ${rl.gen} vaidmens paraiškos. Jūsų paskyra lieka bendroji, todėl ir toliau galite dalyvauti renginiuose ir juose susipažinti su žmonėmis.\n${b.note ? `\nPriežastis: ${b.note}\n` : ''}\nJei turite klausimų, atsakykite į šį laišką.\n` }) });
     return { ok: true, status };
   }
 }

@@ -6,6 +6,7 @@ import { safeNext } from '@/lib/auth';
 import { useSession, useToast, type AccountType } from '@/components/providers';
 import { Chips, ErrorBox, Field, Loading, SignedIn } from '@/components/ui';
 import { PasswordForm } from '@/components/password-form';
+import { useT } from '@/lib/i18n';
 
 interface Taxonomy { interests: string[]; goals: { key: string; label: string }[]; accountTypes: Record<AccountType, string> }
 interface Profile { displayName: string; headline: string | null; city: string | null; linkedinUrl: string | null; industry: string | null; interests: string[]; goals: string[]; discoverable: boolean; listedInGuestLists: boolean }
@@ -18,6 +19,7 @@ function Wizard({ tax, initial, next }: { tax: Taxonomy; initial: Profile; next:
   const { me, refresh } = useSession();
   const toast = useToast();
   const router = useRouter();
+  const t = useT();
   const [step, setStep] = useState(0);
   const [p, setP] = useState(initial);
   const pending = me?.application?.status === 'PENDING' ? me.application : null;
@@ -41,7 +43,7 @@ function Wizard({ tax, initial, next }: { tax: Taxonomy; initial: Profile; next:
       if (name === 'Your role' && role !== 'GENERAL' && role !== me?.user?.accountType && !pending) {
         await api('/me/application', { method: 'POST', json: { requestedType: role, organization: app.organization || undefined, website: app.website || undefined,
           linkedinUrl: app.linkedinUrl || undefined, note: app.note || undefined } });
-        toast('Application sent. An admin will review it; you can use the platform as a General user meanwhile.');
+        toast(t('Application sent. An admin will review it; you can use the platform as a General user meanwhile.'));
         await refresh();
       }
       if (last) await finish(); else setStep(step + 1);
@@ -50,7 +52,7 @@ function Wizard({ tax, initial, next }: { tax: Taxonomy; initial: Profile; next:
 
   async function finish() {
     await api('/me/onboarding/complete', { method: 'POST' });
-    await refresh(); toast('Welcome to Baltic Nexus.'); router.push(next);
+    await refresh(); toast(t('Welcome to Baltic Nexus.')); router.push(next);
   }
 
   const name = steps[step];
@@ -61,47 +63,47 @@ function Wizard({ tax, initial, next }: { tax: Taxonomy; initial: Profile; next:
 
   return (
     <div className="panel" style={{ maxWidth: 680, margin: '24px auto' }}>
-      <div className="eyebrow">Set up your account · step {step + 1} of {steps.length}</div>
-      <h1 style={{ fontSize: 26, margin: '6px 0 14px' }}>{name}</h1>
-      <ol className="steps-bar" aria-label="Progress">{steps.map((s, i) => <li key={s} className={i === step ? 'on' : i < step ? 'done' : ''}>{s}</li>)}</ol>
+      <div className="eyebrow">{t('Set up your account · step {n} of {total}', { n: step + 1, total: steps.length })}</div>
+      <h1 style={{ fontSize: 26, margin: '6px 0 14px' }}>{t(name)}</h1>
+      <ol className="steps-bar" aria-label={t('Progress')}>{steps.map((s, i) => <li key={s} className={i === step ? 'on' : i < step ? 'done' : ''}>{t(s)}</li>)}</ol>
 
       {name === 'About you' && (
         <div className="formgrid">
-          <Field label="Your name"><input id="ob-name" className="field" required value={p.displayName} onChange={(e) => setP({ ...p, displayName: e.target.value })} /></Field>
-          <Field label="Headline" hint="For example: Partner at Amber Capital, or Founder of a fintech startup"><input id="ob-headline" className="field" maxLength={120} value={p.headline ?? ''} onChange={set('headline')} /></Field>
-          <Field label="City"><input id="ob-city" className="field" value={p.city ?? ''} onChange={set('city')} /></Field>
-          <Field label="Industry"><input id="ob-industry" className="field" value={p.industry ?? ''} onChange={set('industry')} /></Field>
-          <Field label="LinkedIn profile (optional)"><input id="ob-linkedin" className="field" type="url" placeholder="https://www.linkedin.com/in/…" value={p.linkedinUrl ?? ''} onChange={set('linkedinUrl')} /></Field>
+          <Field label={t('Your name')}><input id="ob-name" className="field" required value={p.displayName} onChange={(e) => setP({ ...p, displayName: e.target.value })} /></Field>
+          <Field label={t('Headline')} hint={t('For example: Partner at Amber Capital, or Founder of a fintech startup')}><input id="ob-headline" className="field" maxLength={120} value={p.headline ?? ''} onChange={set('headline')} /></Field>
+          <Field label={t('City')}><input id="ob-city" className="field" value={p.city ?? ''} onChange={set('city')} /></Field>
+          <Field label={t('Industry')}><input id="ob-industry" className="field" value={p.industry ?? ''} onChange={set('industry')} /></Field>
+          <Field label={t('LinkedIn profile (optional)')}><input id="ob-linkedin" className="field" type="url" placeholder="https://www.linkedin.com/in/…" value={p.linkedinUrl ?? ''} onChange={set('linkedinUrl')} /></Field>
         </div>
       )}
 
       {name === 'Interests and goals' && (
         <div className="stack">
-          <div><span className="formlabel">Interests (up to 8)</span><Chips options={tax.interests} value={p.interests} onChange={(v) => setP({ ...p, interests: v.slice(0, 8) })} /></div>
-          <div><span className="formlabel">What are you looking for? (up to 6)</span>
-            <Chips options={tax.goals.map((g) => g.key)} labels={Object.fromEntries(tax.goals.map((g) => [g.key, g.label]))} value={p.goals} onChange={(v) => setP({ ...p, goals: v.slice(0, 6) })} /></div>
-          <p className="small muted" style={{ margin: 0 }}>We use these to suggest events and the people worth meeting at them.</p>
+          <div><span className="formlabel">{t('Interests (up to 8)')}</span><Chips options={tax.interests} labels={Object.fromEntries(tax.interests.map((i) => [i, t(i)]))} value={p.interests} onChange={(v) => setP({ ...p, interests: v.slice(0, 8) })} /></div>
+          <div><span className="formlabel">{t('What are you looking for? (up to 6)')}</span>
+            <Chips options={tax.goals.map((g) => g.key)} labels={Object.fromEntries(tax.goals.map((g) => [g.key, t(g.label)]))} value={p.goals} onChange={(v) => setP({ ...p, goals: v.slice(0, 6) })} /></div>
+          <p className="small muted" style={{ margin: 0 }}>{t('We use these to suggest events and the people worth meeting at them.')}</p>
         </div>
       )}
 
       {name === 'Your role' && (
         <div className="stack">
-          {pending && <div className="notice">Your application to be {pending.requestedType.toLowerCase()} is waiting for an admin. You can continue as a General user meanwhile.</div>}
-          <div className="stack" role="radiogroup" aria-label="Role">
-            {(Object.keys(tax.accountTypes) as AccountType[]).map((t) => (
-              <label key={t} className={`choice ${role === t ? 'on' : ''}`}>
-                <input type="radio" name="role" value={t} checked={role === t} disabled={!!pending} onChange={() => setRole(t)} />
-                <span><b>{tax.accountTypes[t].split(':')[0]}</b><span className="small muted">{tax.accountTypes[t].split(':')[1]}</span></span>
+          {pending && <div className="notice">{t('Your application for the {role} role is waiting for an admin. You can continue as a General user meanwhile.', { role: t(tax.accountTypes[pending.requestedType]?.split(':')[0] ?? pending.requestedType) })}</div>}
+          <div className="stack" role="radiogroup" aria-label={t('Role')}>
+            {(Object.keys(tax.accountTypes) as AccountType[]).map((k) => (
+              <label key={k} className={`choice ${role === k ? 'on' : ''}`}>
+                <input type="radio" name="role" value={k} checked={role === k} disabled={!!pending} onChange={() => setRole(k)} />
+                <span><b>{t(tax.accountTypes[k].split(':')[0]!)}</b><span className="small muted"> {t((tax.accountTypes[k].split(':')[1] ?? '').trim())}</span></span>
               </label>
             ))}
           </div>
           {role !== 'GENERAL' && role !== me?.user?.accountType && !pending && (
             <div className="formgrid">
-              {ORG_LABEL[role] && <Field label={ORG_LABEL[role]!}><input id="ob-org" className="field" value={app.organization} onChange={(e) => setApp({ ...app, organization: e.target.value })} /></Field>}
-              {ORG_LABEL[role] && <Field label="Website"><input id="ob-site" className="field" type="url" placeholder="https://" value={app.website} onChange={(e) => setApp({ ...app, website: e.target.value })} /></Field>}
-              <Field label={role === 'ENTREPRENEUR' ? 'Your concept or patent, in two sentences' : 'Anything that helps us check (optional)'}>
+              {ORG_LABEL[role] && <Field label={t(ORG_LABEL[role]!)}><input id="ob-org" className="field" value={app.organization} onChange={(e) => setApp({ ...app, organization: e.target.value })} /></Field>}
+              {ORG_LABEL[role] && <Field label={t('Website')}><input id="ob-site" className="field" type="url" placeholder="https://" value={app.website} onChange={(e) => setApp({ ...app, website: e.target.value })} /></Field>}
+              <Field label={role === 'ENTREPRENEUR' ? t('Your concept or patent, in two sentences') : t('Anything that helps us check (optional)')}>
                 <textarea id="ob-note" className="field" maxLength={1000} value={app.note} onChange={(e) => setApp({ ...app, note: e.target.value })} /></Field>
-              <p className="small muted" style={{ margin: 0 }}>An admin checks every Investor, Business, Startup and Entrepreneur account. Until then your account works as a General account.</p>
+              <p className="small muted" style={{ margin: 0 }}>{t('An admin checks every Investor, Business, Startup and Entrepreneur account. Until then your account works as a General account.')}</p>
             </div>
           )}
         </div>
@@ -110,10 +112,10 @@ function Wizard({ tax, initial, next }: { tax: Taxonomy; initial: Profile; next:
       {name === 'Privacy' && (
         <div className="stack">
           <label className="check"><input type="checkbox" checked={p.discoverable} onChange={(e) => setP({ ...p, discoverable: e.target.checked })} />
-            <span>Let investors and businesses find me in search and suggestions.</span></label>
+            <span>{t('Let investors and businesses find me in search and suggestions.')}</span></label>
           <label className="check"><input type="checkbox" checked={p.listedInGuestLists} onChange={(e) => setP({ ...p, listedInGuestLists: e.target.checked })} />
-            <span>Show me on guest lists of events I attend, so other attendees can connect. You can change this for each event.</span></label>
-          <p className="small muted" style={{ margin: 0 }}>Your email address is never shown to other users.</p>
+            <span>{t('Show me on guest lists of events I attend, so other attendees can connect. You can change this for each event.')}</span></label>
+          <p className="small muted" style={{ margin: 0 }}>{t('Your email address is never shown to other users.')}</p>
         </div>
       )}
 
@@ -122,8 +124,8 @@ function Wizard({ tax, initial, next }: { tax: Taxonomy; initial: Profile; next:
       <ErrorBox error={err} />
       {name !== 'Password' && (
         <div className="btnrow" style={{ marginTop: 18 }}>
-          {step > 0 && <button className="btn secondary" disabled={busy} onClick={() => setStep(step - 1)}>Back</button>}
-          <button className="btn" disabled={busy || !canGo} onClick={forward}>{last ? 'Finish' : 'Continue'}</button>
+          {step > 0 && <button className="btn secondary" disabled={busy} onClick={() => setStep(step - 1)}>{t('Back')}</button>}
+          <button className="btn" disabled={busy || !canGo} onClick={forward}>{last ? t('Finish') : t('Continue')}</button>
         </div>
       )}
     </div>

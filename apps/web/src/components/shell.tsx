@@ -100,7 +100,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <>
       <header className="topbar">
         <Link href="/events" className="brand"><span className="brandmark">bn</span><span>Baltic Nexus</span></Link>
-        {!bare && <nav className="tabs" aria-label="Workspace">{tabs.map((x) => <Link key={x.key} href={x.href} className={`tab ${area === x.key && !pageOnly ? 'active' : ''}`}>{x.label}</Link>)}</nav>}
+        {!bare && <nav className="tabs" aria-label={t('Workspace')}>{tabs.map((x) => <Link key={x.key} href={x.href} className={`tab ${area === x.key && !pageOnly ? 'active' : ''}`}>{x.label}</Link>)}</nav>}
         <div className="userbox">
           <span className="langswitch" role="group" aria-label={t('Language')}>
             {(['en', 'lt'] as const).map((l) => <button key={l} type="button" className={locale === l ? 'active' : ''} aria-pressed={locale === l} onClick={() => setLocale(l)}>{l.toUpperCase()}</button>)}

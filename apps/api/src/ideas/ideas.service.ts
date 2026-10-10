@@ -8,8 +8,10 @@ import { NotificationService } from '../network/notifications.js';
 import { addDays, vilniusDate } from '../common/time.js';
 import { can } from '../common/permissions.js';
 import { config } from '../config.js';
+import { tr } from '../common/i18n.js';
+import { viewerSections } from './sections.js';
 import type { AuthUser } from '../common/auth.js';
-import type { FollowUpChannel, Idea } from '../generated/prisma/client.js';
+import type { FollowUpChannel, Idea, IdeaSectionKind } from '../generated/prisma/client.js';
 
 export const DAILY_LIMIT = 3;
 const REQUEST_DAYS = 14;
@@ -17,6 +19,8 @@ const REQUEST_DAYS = 14;
 export interface DisclosureInput {
   title: boolean; fullDescription: boolean; companyName: boolean; website: boolean; contactEmail: boolean; contactPhone: boolean;
   linkedinUrl: boolean; patentNumber: boolean; authorProfile: boolean; document: boolean; preferredFollowUp: FollowUpChannel;
+  /** Locked sections unlocked for this requester. */
+  sections?: IdeaSectionKind[];
 }
 const FIELDS = ['title', 'fullDescription', 'companyName', 'website', 'contactEmail', 'contactPhone', 'linkedinUrl', 'patentNumber'] as const;
 
@@ -71,9 +75,42 @@ export class IdeasService implements OnModuleInit {
     return !!(await this.prisma.ideaInvite.findUnique({ where: { ideaId_userId: { ideaId: i.id, userId: u.id } } }));
   }
 
-  async requestContact(u: AuthUser, ideaId: string, note: string | undefined, viaToken: boolean) {
+  /** Locked sections the author unlocked for this person through an accepted request. */
+  async grantedKinds(userId: string, ideaId: string) {
+    const rows = await this.prisma.sectionAccess.findMany({ where: { request: { ideaId, requesterId: userId, status: 'ACCEPTED' } }, select: { kind: true } });
+    return new Set(rows.map((r) => r.kind));
+  }
+
+  /** Sections as this person may see them (never the bodies of sections still locked for them). */
+  async sectionsFor(u: AuthUser, ideaId: string) {
+    const [rows, granted] = await Promise.all([this.prisma.ideaSection.findMany({ where: { ideaId } }), this.grantedKinds(u.id, ideaId)]);
+    return viewerSections(rows, granted);
+  }
+
+  /**
+   * A two-minute link to a section's PDF: for the author, for anyone who may see the card when the section is
+   * unlocked, and for requesters the author unlocked it for. Checked again on every download.
+   */
+  async sectionDocumentUrl(u: AuthUser, ideaId: string, kind: IdeaSectionKind, viaToken = false) {
+    const i = await this.prisma.idea.findUnique({ where: { id: ideaId } });
+    const s = i ? await this.prisma.ideaSection.findUnique({ where: { ideaId_kind: { ideaId, kind } } }) : null;
+    if (!i || !s?.documentKey || !(await this.canSee(u, i, viaToken))) throw new NotFoundException('No document is shared with you.');
+    const allowed = i.authorUserId === u.id || !s.locked || (await this.grantedKinds(u.id, ideaId)).has(kind);
+    if (!allowed) throw new NotFoundException('No document is shared with you.');
+    await this.audit.record(`user:${u.id}`, 'idea.section_document_download', 'Idea', ideaId, { kind });
+    return { url: await this.storage.downloadUrl(s.documentKey, s.documentName ?? 'document.pdf', 'application/pdf') };
+  }
+
+  /** Keeps exactly the chosen locked sections unlocked for one request. */
+  private async setSectionAccess(tx: Parameters<Parameters<PrismaService['$transaction']>[0]>[0], ideaId: string, requestId: string, kinds: IdeaSectionKind[]) {
+    const lockedKinds = (await tx.ideaSection.findMany({ where: { ideaId, locked: true, kind: { in: kinds } }, select: { kind: true } })).map((s) => s.kind);
+    await tx.sectionAccess.deleteMany({ where: { requestId, kind: { notIn: lockedKinds } } });
+    await tx.sectionAccess.createMany({ data: lockedKinds.map((kind) => ({ requestId, kind })), skipDuplicates: true });
+  }
+
+  async requestContact(u: AuthUser, ideaId: string, note: string | undefined, viaToken: boolean, withConnection = false) {
     if (u.status !== 'ACTIVE') throw new ForbiddenException('Your account is held for review.');
-    const i = await this.prisma.idea.findUnique({ where: { id: ideaId }, include: { author: { select: { email: true, displayName: true } } } });
+    const i = await this.prisma.idea.findUnique({ where: { id: ideaId }, include: { author: { select: { email: true, displayName: true, locale: true } } } });
     if (!i || i.authorUserId === u.id || !(await this.canSee(u, i, viaToken))) throw new NotFoundException('This idea is not available.');
     const today = vilniusDate();
     try {
@@ -82,12 +119,19 @@ export class IdeasService implements OnModuleInit {
         await tx.contactRequestDay.createMany({ data: [{ userId: u.id, localDate: today, count: 0 }], skipDuplicates: true });
         const bumped = await tx.$executeRaw`UPDATE "ContactRequestDay" SET count = count + 1 WHERE "userId" = ${u.id} AND "localDate" = ${today} AND count < ${DAILY_LIMIT}`;
         if (bumped === 0) throw new HttpException(`You have used today's ${DAILY_LIMIT} contact requests. The limit resets at midnight Vilnius time.`, 429);
-        return tx.contactRequest.create({ data: { ideaId, requesterId: u.id, note: note || null, expiresAt: addDays(new Date(), REQUEST_DAYS) } });
+        return tx.contactRequest.create({ data: { ideaId, requesterId: u.id, note: note || null, withConnection, expiresAt: addDays(new Date(), REQUEST_DAYS) } });
       });
-      await this.audit.record(`user:${u.id}`, 'idea.contact_request', 'ContactRequest', req.id, { ideaId });
-      await this.notify.notify(i.authorUserId, 'idea.request', 'Someone asked to contact you about your idea', { body: note, link: '/ideas/inbox' });
-      await this.mail.send({ key: `idea-request:${req.id}`, type: 'idea.request', to: i.author.email, subject: 'New contact request for your idea on Baltic Nexus',
-        text: `Hello ${i.author.displayName},\n\n${u.displayName} would like to get in touch about your idea “${i.summary.slice(0, 80)}”.${note ? `\n\nTheir note: “${note}”` : ''}\n\nYou stay anonymous unless you accept and choose what to share. Answer within ${REQUEST_DAYS} days: ${config().WEB_ORIGIN}/ideas/inbox\n` });
+      await this.audit.record(`user:${u.id}`, 'idea.contact_request', 'ContactRequest', req.id, { ideaId, withConnection });
+      const loc = i.author.locale;
+      await this.notify.notify(i.authorUserId, 'idea.request', withConnection ? tr(loc, { en: `${u.displayName} asked for details about your idea`, lt: `${u.displayName} paprašė išsamesnės informacijos apie jūsų idėją` })
+        : tr(loc, { en: 'Someone asked to contact you about your idea', lt: 'Kažkas nori su jumis susisiekti dėl jūsų idėjos' }), { body: note, link: '/ideas/inbox' });
+      const summary = i.summary.slice(0, 80);
+      await this.mail.send({ key: `idea-request:${req.id}`, type: 'idea.request', to: i.author.email,
+        subject: tr(loc, { en: withConnection ? 'New request for details about your idea on Baltic Nexus' : 'New contact request for your idea on Baltic Nexus', lt: withConnection ? 'Nauja užklausa dėl jūsų idėjos detalių Baltic Nexus' : 'Nauja kontakto užklausa dėl jūsų idėjos Baltic Nexus' }),
+        text: tr(loc, {
+          en: `Hello ${i.author.displayName},\n\n${u.displayName} would like ${withConnection ? 'more details about' : 'to get in touch about'} your idea “${summary}”.${note ? `\n\nTheir note: “${note}”` : ''}\n\nYou stay anonymous unless you accept and choose what to share.${withConnection ? ' Accepting also connects you, so you can message and meet.' : ''} Answer within ${REQUEST_DAYS} days: ${config().WEB_ORIGIN}/ideas/inbox\n`,
+          lt: `Sveiki, ${i.author.displayName},\n\n${u.displayName} ${withConnection ? 'norėtų sužinoti daugiau apie' : 'norėtų susisiekti dėl'} jūsų idėjos „${summary}“.${note ? `\n\nŽinutė: „${note}“` : ''}\n\nLiekate anonimiški, kol nepriimate ir nepasirenkate, ką parodyti.${withConnection ? ' Priėmus jūs taip pat susijungsite, todėl galėsite rašyti žinutes ir susitikti.' : ''} Atsakykite per ${REQUEST_DAYS} d.: ${config().WEB_ORIGIN}/ideas/inbox\n`,
+        }) });
       return req;
     } catch (e) {
       if ((e as { code?: string }).code === 'P2002') throw new ConflictException('You already have an open request for this idea.');
@@ -111,13 +155,14 @@ export class IdeasService implements OnModuleInit {
     await this.prisma.$transaction(async (tx) => {
       await tx.contactRequest.update({ where: { id: requestId }, data: { status: accept ? 'ACCEPTED' : 'DECLINED', respondedAt: new Date() } });
       if (accept && d) {
-        const { document, ...flags } = d;
+        const { document, sections, ...flags } = d;
         await tx.ideaDisclosure.create({ data: { requestId, ...flags } });
         if (document && doc) await tx.documentAccess.create({ data: { requestId, documentId: doc.id } });
-        if (d.authorProfile) await this.connect(tx, u.id, r.requester.id);
+        await this.setSectionAccess(tx, r.ideaId, requestId, sections ?? []);
+        if (d.authorProfile || r.withConnection) await this.connect(tx, u.id, r.requester.id);
       }
       await this.audit.record(`user:${u.id}`, accept ? 'idea.request_accept' : 'idea.request_decline', 'ContactRequest', requestId,
-        accept && d ? { shared: Object.entries(d).filter(([k, v]) => v === true && k !== 'preferredFollowUp').map(([k]) => k) } : undefined, tx);
+        accept && d ? { shared: Object.entries(d).filter(([k, v]) => v === true && k !== 'preferredFollowUp').map(([k]) => k), sections: d.sections ?? [] } : undefined, tx);
     });
     await this.notify.notify(r.requester.id, accept ? 'idea.accepted' : 'idea.declined', accept ? 'Your contact request was accepted' : 'Your contact request was declined', { link: accept ? `/ideas/requests/${requestId}` : '/ideas/requests' });
     await this.mail.send({ key: `idea-decision:${requestId}`, type: 'idea.decision', to: r.requester.email, subject: accept ? 'Your contact request was accepted' : 'Your contact request was declined',
@@ -143,9 +188,10 @@ export class IdeasService implements OnModuleInit {
     if (r.status !== 'ACCEPTED' || !r.disclosure) throw new BadRequestException('Only accepted requests have shared details.');
     const active = r.documentAccess.find((g) => g.status === 'ACTIVE');
     if (d.document && !active && r.documentAccess.length) throw new BadRequestException('Document access was revoked and cannot be restored.');
-    const { document, ...flags } = d;
+    const { document, sections, ...flags } = d;
     await this.prisma.$transaction(async (tx) => {
       await tx.ideaDisclosure.update({ where: { requestId }, data: flags });
+      if (sections) await this.setSectionAccess(tx, r.ideaId, requestId, sections);
       if (!document && active) await tx.documentAccess.update({ where: { id: active.id }, data: { status: 'REVOKED', revokedAt: new Date() } });
       if (document && !active && r.idea.documents[0]) await tx.documentAccess.create({ data: { requestId, documentId: r.idea.documents[0].id } });
       if (flags.authorProfile && !r.disclosure!.authorProfile) await this.connect(tx, u.id, r.requesterId);
@@ -162,11 +208,14 @@ export class IdeasService implements OnModuleInit {
     const d = r.status === 'ACCEPTED' ? r.disclosure : null;
     const disclosed = d ? {
       ...Object.fromEntries(FIELDS.filter((f) => d[f]).map((f) => [f, r.idea[f]])),
-      author: d.authorProfile ? r.idea.author : null,
+      author: d.authorProfile || r.withConnection ? r.idea.author : null,
       document: r.documentAccess[0] && !r.documentAccess[0].document.replacedAt ? { filename: r.documentAccess[0].document.filename, version: r.documentAccess[0].document.version } : null,
       preferredFollowUp: d.preferredFollowUp,
     } : null;
-    return { id: r.id, status: r.status, note: r.note, createdAt: r.createdAt, respondedAt: r.respondedAt, expiresAt: r.expiresAt, card: ideaCard(r.idea), disclosed };
+    const [rows, access] = await Promise.all([this.prisma.ideaSection.findMany({ where: { ideaId: r.ideaId } }),
+      r.status === 'ACCEPTED' ? this.prisma.sectionAccess.findMany({ where: { requestId }, select: { kind: true } }) : []]);
+    const sections = viewerSections(rows, new Set(access.map((a) => a.kind)));
+    return { id: r.id, status: r.status, note: r.note, withConnection: r.withConnection, createdAt: r.createdAt, respondedAt: r.respondedAt, expiresAt: r.expiresAt, card: ideaCard(r.idea), disclosed, sections };
   }
 
   /** Every download re-checks the requester, acceptance and an active grant to the current document. */

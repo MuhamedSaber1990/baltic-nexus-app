@@ -14,8 +14,17 @@ export interface IdeaCard {
   id: string; kind: string; visibility: string; summary: string; sector: string; sectorTags: string[]; country: string; stage: string | null; raising: boolean;
   amount: { minEur: number | null; maxEur: number | null } | null; useOfFunds: string | null; tractionSummary: string | null; teamSize: number | null; patentStatus: string | null; publishedAt: string | null;
 }
-export interface Disclosure { title: boolean; fullDescription: boolean; companyName: boolean; website: boolean; contactEmail: boolean; contactPhone: boolean; linkedinUrl: boolean; patentNumber: boolean; authorProfile: boolean; document: boolean; preferredFollowUp: string }
-export const SHARE_LABELS: Record<Exclude<keyof Disclosure, 'preferredFollowUp'>, string> = {
+export interface Disclosure { sections?: string[]; title: boolean; fullDescription: boolean; companyName: boolean; website: boolean; contactEmail: boolean; contactPhone: boolean; linkedinUrl: boolean; patentNumber: boolean; authorProfile: boolean; document: boolean; preferredFollowUp: string }
+export const SHARE_LABELS: Record<Exclude<keyof Disclosure, 'preferredFollowUp' | 'sections'>, string> = {
   title: 'Title', companyName: 'Company name', website: 'Website', contactEmail: 'Contact email', contactPhone: 'Phone', linkedinUrl: 'LinkedIn', patentNumber: 'Patent number',
   fullDescription: 'Full description', document: 'Document (PDF)', authorProfile: 'My profile (also connects you, so you can message)',
 };
+
+export const SECTION_LABELS: Record<string, string> = {
+  PROBLEM: 'Problem', SOLUTION: 'Solution', MONETIZATION: 'Monetization', MARKET_RESEARCH: 'Market research', DESIGN_DOC: 'Business design document',
+  FINANCIALS: 'Financials', PORTFOLIO: 'Portfolio', PITCH_VIDEO: 'Pitch video',
+};
+export const SECTION_KINDS = Object.keys(SECTION_LABELS);
+/** Sections that can carry a PDF next to their text. */
+export const DOCUMENT_KINDS = ['DESIGN_DOC', 'FINANCIALS', 'MARKET_RESEARCH', 'PORTFOLIO'];
+export interface IdeaSection { kind: string; locked: boolean; visible: boolean; body?: string | null; url?: string | null; document?: { name: string | null } | null; updatedAt?: string }

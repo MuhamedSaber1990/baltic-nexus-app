@@ -125,3 +125,88 @@ describe('Idea visibility', () => {
     expect((await inv.agent.get(`/api/connections/with/${a.user.id}`)).body).toMatchObject({ status: 'ACCEPTED' });
   });
 });
+
+describe('Idea sections and Request details', () => {
+  const SECRET = `Locked financial projections ${RUN}`;
+  async function withSections(name: string) {
+    const a = await author(name);
+    const i = await draft(a.agent, { summary: `Grid balancing software for utilities with sections, ${name}.` });
+    await a.agent.put(`/api/ideas/${i.id}/sections/PROBLEM`).send({ body: 'Utilities waste energy at peak hours.', locked: false }).expect(200);
+    await a.agent.put(`/api/ideas/${i.id}/sections/FINANCIALS`).send({ body: SECRET }).expect(200);
+    await a.agent.put(`/api/ideas/${i.id}/sections/MONETIZATION`).send({ body: `Locked monetization ${RUN}`, locked: true }).expect(200);
+    await a.agent.post(`/api/ideas/${i.id}/sections/FINANCIALS/document`).attach('file', Buffer.from('%PDF-1.4 numbers'), 'numbers.pdf').expect(201);
+    return { a, i };
+  }
+
+  it('validates pitch video links and keeps unlocked sections anonymous', async () => {
+    const { a, i } = await withSections('sec-validate');
+    expect((await a.agent.put(`/api/ideas/${i.id}/sections/PITCH_VIDEO`).send({ url: 'https://evil.example/video' })).status).toBe(400);
+    expect((await a.agent.put(`/api/ideas/${i.id}/sections/PITCH_VIDEO`).send({ url: 'http://youtube.com/watch?v=x' })).status).toBe(400);
+    await a.agent.put(`/api/ideas/${i.id}/sections/PITCH_VIDEO`).send({ url: 'https://www.youtube.com/watch?v=abc', locked: false }).expect(200);
+    await a.agent.put(`/api/ideas/${i.id}/sections/PITCH_VIDEO`).send({ url: 'https://www.loom.com/share/abc' }).expect(200);
+    expect((await a.agent.put(`/api/ideas/${i.id}/sections/NOPE`).send({ body: 'x' })).status).toBe(400);
+    const tag = RUN.slice(-5);
+    expect((await a.agent.put(`/api/ideas/${i.id}/sections/SOLUTION`).send({ body: `Voltaflex ${tag} builds it`, locked: false })).status).toBe(400);
+    const manage = (await a.agent.get(`/api/ideas/${i.id}/manage`).expect(200)).body;
+    expect(manage.sections.find((s: any) => s.kind === 'FINANCIALS')).toMatchObject({ locked: true, body: SECRET, document: { name: 'numbers.pdf' } });
+  });
+
+  it('never shows locked bodies in browse, view or unlisted responses before they are unlocked', async () => {
+    const { a, i } = await withSections('sec-hidden');
+    const inv = await persona(app, prisma, 'sec-hidden-inv', { accountType: 'INVESTOR' });
+    await publish(a.agent, i.id).expect(201);
+    const browse = JSON.stringify((await inv.agent.get('/api/ideas').expect(200)).body);
+    const view = (await inv.agent.get(`/api/ideas/${i.id}`).expect(200)).body;
+    for (const json of [browse, JSON.stringify(view)]) { expect(json).not.toContain(SECRET); expect(json).not.toContain('Locked monetization'); expect(json).not.toContain('numbers.pdf'); }
+    expect(view.sections.find((s: any) => s.kind === 'PROBLEM')).toMatchObject({ visible: true, body: 'Utilities waste energy at peak hours.' });
+    expect(view.sections.find((s: any) => s.kind === 'FINANCIALS')).toEqual({ kind: 'FINANCIALS', locked: true, visible: false });
+    expect((await inv.agent.get(`/api/ideas/${i.id}/sections/FINANCIALS/document`)).status).toBe(404);
+
+    const { unlistedLink } = (await publish(a.agent, i.id, 'UNLISTED').expect(201)).body;
+    const token = unlistedLink.split('/ideas/u/')[1];
+    const other = await persona(app, prisma, 'sec-hidden-biz', { accountType: 'BUSINESS' });
+    const unl = JSON.stringify((await other.agent.get(`/api/ideas/u/${token}`).expect(200)).body);
+    expect(unl).not.toContain(SECRET);
+    expect(unl).toContain('Utilities waste energy');
+    const r = (await other.agent.post(`/api/ideas/${i.id}/request`).send({ token, withConnection: true }).expect(201)).body;
+    expect(JSON.stringify((await other.agent.get(`/api/ideas/requests/${r.id}`).expect(200)).body)).not.toContain(SECRET);
+  });
+
+  it('Request details: accepting unlocks only the chosen sections for that requester and connects the two people; revoking hides them again', async () => {
+    const { a, i } = await withSections('sec-unlock');
+    const inv = await persona(app, prisma, 'sec-unlock-inv', { accountType: 'INVESTOR' });
+    const biz = await persona(app, prisma, 'sec-unlock-biz', { accountType: 'BUSINESS' });
+    await publish(a.agent, i.id).expect(201);
+    const r = (await inv.agent.post(`/api/ideas/${i.id}/request`).send({ note: 'Keen', withConnection: true }).expect(201)).body;
+    expect(r.withConnection).toBe(true);
+    const r2 = (await biz.agent.post(`/api/ideas/${i.id}/request`).send({ withConnection: true }).expect(201)).body;
+    const inbox = (await a.agent.get('/api/ideas/inbox').expect(200)).body.find((x: any) => x.id === r.id);
+    expect(inbox).toMatchObject({ withConnection: true, requester: { id: inv.user.id } });
+    expect(inbox.idea.lockedSections).toEqual(['MONETIZATION', 'FINANCIALS']);
+    // Nothing is unlocked before the author answers.
+    expect((await inv.agent.get(`/api/ideas/${i.id}/sections/FINANCIALS/document`)).status).toBe(404);
+
+    await a.agent.post(`/api/ideas/requests/${r.id}/accept`).send({ ...share, sections: ['FINANCIALS'] }).expect(201);
+    const seen = (await inv.agent.get(`/api/ideas/requests/${r.id}`).expect(200)).body;
+    expect(seen.sections.find((s: any) => s.kind === 'FINANCIALS')).toMatchObject({ visible: true, body: SECRET });
+    expect(seen.sections.find((s: any) => s.kind === 'MONETIZATION')).toEqual({ kind: 'MONETIZATION', locked: true, visible: false });
+    expect(seen.disclosed.author.id).toBe(a.user.id);
+    expect((await inv.agent.get(`/api/ideas/${i.id}`).expect(200)).body.sections.find((s: any) => s.kind === 'FINANCIALS').body).toBe(SECRET);
+    expect((await inv.agent.get(`/api/connections/with/${a.user.id}`)).body).toMatchObject({ status: 'ACCEPTED' });
+    expect((await inv.agent.get(`/api/ideas/${i.id}/sections/FINANCIALS/document`).expect(200)).body.url).toContain('/api/files/');
+    // Other requesters still see nothing locked.
+    expect(JSON.stringify((await biz.agent.get(`/api/ideas/${i.id}`)).body)).not.toContain(SECRET);
+    expect(JSON.stringify((await biz.agent.get(`/api/ideas/requests/${r2.id}`)).body)).not.toContain(SECRET);
+    expect((await biz.agent.get(`/api/ideas/${i.id}/sections/FINANCIALS/document`)).status).toBe(404);
+
+    // Unlock later, then revoke.
+    await a.agent.patch(`/api/ideas/requests/${r.id}/disclosure`).send({ ...share, sections: ['FINANCIALS', 'MONETIZATION'] }).expect(200);
+    expect(JSON.stringify((await inv.agent.get(`/api/ideas/requests/${r.id}`)).body)).toContain('Locked monetization');
+    await a.agent.patch(`/api/ideas/requests/${r.id}/disclosure`).send({ ...share, sections: [] }).expect(200);
+    const after = JSON.stringify((await inv.agent.get(`/api/ideas/requests/${r.id}`)).body);
+    expect(after).not.toContain(SECRET);
+    expect(after).not.toContain('Locked monetization');
+    expect((await inv.agent.get(`/api/ideas/${i.id}/sections/FINANCIALS/document`)).status).toBe(404);
+    expect((await a.agent.get(`/api/ideas/${i.id}/sections/FINANCIALS/document`).expect(200)).body.url).toContain('/api/files/');
+  });
+});

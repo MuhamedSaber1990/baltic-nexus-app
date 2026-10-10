@@ -205,3 +205,8 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13px; min-width
 .langswitch { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
 .langswitch button { border: 0; background: transparent; padding: 3px 9px; font: 600 11px var(--font-body, inherit); cursor: pointer; color: var(--muted); }
 .langswitch button.active { background: var(--green); color: #fff; }
+
+/* ---- Refinements: idea sections, event filters, timetable, add to calendar, chat meetings, dashboard ---- */
+.ideasection { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.ideasection.locked { background: #f7f8f3; color: var(--muted); }
+.ideasection textarea { min-height: 80px; }

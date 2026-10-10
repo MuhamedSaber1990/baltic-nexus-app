@@ -3,14 +3,15 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { api, useApi } from '@/lib/api';
-import { VISIBILITY, type IdeaCard } from '@/lib/ideas';
+import { VISIBILITY, type IdeaCard, type IdeaSection } from '@/lib/ideas';
+import { IdeaSectionsEditor } from '@/components/idea-sections';
 import { IdeaCardView } from '@/components/idea-card';
 import { IdeaForm, type IdeaInput } from '@/components/idea-form';
 import { useToast } from '@/components/providers';
 import { Empty, Field, Loading, PageHead, SignedIn, Status } from '@/components/ui';
 
 type Manage = IdeaInput & { id: string; status: string; visibility: string; hasUnlistedLink: boolean; pendingRequests: number; preview: IdeaCard; identifyingWarnings: string[];
-  document: { filename: string; version: number; uploadedAt: string } | null; invited: { id: string; displayName: string; accountType: string }[] };
+  document: { filename: string; version: number; uploadedAt: string } | null; invited: { id: string; displayName: string; accountType: string }[]; sections: IdeaSection[] };
 
 function Manage() {
   const { id } = useParams<{ id: string }>();
@@ -49,6 +50,7 @@ function Manage() {
           {editing ? <IdeaForm editing initial={data} submitLabel="Save changes" onSubmit={async (v) => { await api(`/ideas/${id}`, { method: 'PATCH', json: v }); toast('Saved.'); setEditing(false); reload(); }} />
             : <button className="btn secondary" onClick={() => setEditing(true)}>Edit idea</button>}
         </div>
+        <IdeaSectionsEditor ideaId={id} sections={data.sections} onChange={reload} />
       </div>
       <div className="stack" style={{ minWidth: 0 }}>
         <div className="panel stack">

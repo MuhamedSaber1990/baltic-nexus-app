@@ -63,10 +63,13 @@ export default function Privacy() {
 
       <h2>How long we keep it</h2>
       <ul>
-        <li>Sign-in sessions: 14 days.</li>
-        <li>Your account: until you delete it. Deleting it anonymizes your account at once, ends all sessions, removes the text and files of messages you sent, your event attendance, bookmarks and notifications, and closes your connections.</li>
-        <li>Feedback: links work for 30 days. Deleting your account removes open requests and the comments of answers you gave; the rating stays, without your name.</li>
-        <li>Server logs: rotated automatically and kept only for a short time.</li>
+        <li>Your account and what you create (profile, ideas, messages, meetings, pages): until you delete it or your account. Deleting your account anonymizes it at once, ends all sessions, removes the text and files of messages you sent, your event attendance, bookmarks, notifications, invitations, blocks and calendar link, removes your ideas’ private details, closes your connections and cancels future meetings.</li>
+        <li>Sign-in sessions: 14 days. One-time sign-in codes: deleted after 24 hours.</li>
+        <li>Emails we send you: the text is erased after 30 days (sign-in codes right after sending); the record of what was sent and when is deleted after 180 days.</li>
+        <li>Notifications: deleted 90 days after you read them, and after one year at the latest.</li>
+        <li>Feedback: unanswered requests are deleted 30 days after the link expires; comments are erased after 24 months, keeping only the rating.</li>
+        <li>Second opinions from Groq: kept 90 days so the same question isn’t asked twice.</li>
+        <li>Security and audit records: 24 months. Server logs: rotated automatically and kept only for a short time.</li>
         <li>Backups: 14 days, then deleted.</li>
       </ul>
 

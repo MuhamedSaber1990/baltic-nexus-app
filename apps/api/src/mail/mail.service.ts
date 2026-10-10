@@ -1,4 +1,4 @@
-import { Controller, Get, Global, Injectable, Logger, Module, NotFoundException, OnApplicationBootstrap, OnModuleInit, UseGuards } from '@nestjs/common';
+import { Controller, Get, Global, Injectable, Logger, Module, OnApplicationBootstrap, OnModuleInit, UseGuards } from '@nestjs/common';
 import nodemailer from 'nodemailer';
 import { PrismaService } from '../prisma.service.js';
 import { QueueService } from '../queue/queue.service.js';
@@ -20,6 +20,17 @@ export interface OutgoingEmail {
 /** Email types whose text is a secret and is wiped from the outbox once delivered. */
 const REDACT_AFTER_SEND = new Set(['auth.code']);
 
+/**
+ * Sending budget per rolling 24 hours (Gmail caps a normal account at about 500). Sign-in codes and alerts may
+ * use all of it; everyday mail stops at 90% and bulk mail (digests, feedback asks, chat reminders) at 60%,
+ * so people can always sign in. Held mail waits and is retried hourly.
+ */
+const CRITICAL = new Set(['auth.code', 'ops.alert']);
+const BULK = new Set(['events.digest', 'feedback.request', 'chat.unread']);
+export function budgetShare(type: string) { return CRITICAL.has(type) ? 1 : BULK.has(type) ? 0.6 : 0.9; }
+/** Bulk mail that waited this long is out of date and is dropped instead of sent. */
+const BULK_STALE_MS = 48 * 3600_000;
+
 /** Email outbox: rows in PostgreSQL, delivery by a retried job. Uses Mailpit (SMTP) or logs when SMTP_HOST is empty. */
 @Injectable()
 export class MailService implements OnModuleInit {
@@ -33,7 +44,8 @@ export class MailService implements OnModuleInit {
 
   /** Outbox safety net: re-queue emails that were never delivered (e.g. Redis was down when they were created). */
   async sweep() {
-    const stale = await this.prisma.emailNotification.findMany({ where: { status: { in: ['PENDING', 'FAILED'] }, attempts: { lt: 5 }, createdAt: { lt: new Date(Date.now() - 60_000) } }, take: 100 });
+    const stale = await this.prisma.emailNotification.findMany({ where: { status: { in: ['PENDING', 'FAILED'] }, attempts: { lt: 5 }, createdAt: { lt: new Date(Date.now() - 60_000) },
+      OR: [{ notBefore: null }, { notBefore: { lte: new Date() } }] }, take: 100 });
     for (const m of stale) await this.enqueue(m.id);
     return stale.length;
   }
@@ -62,9 +74,35 @@ export class MailService implements OnModuleInit {
     this.log.error(`ALERT ${subject}: ${text.split('\n')[0]}`);
   }
 
+  /** Emails sent in the last 24 hours, the budget and how many are waiting for it. */
+  async usage() {
+    const [sent24h, waiting] = await Promise.all([
+      this.prisma.emailNotification.count({ where: { status: 'SENT', sentAt: { gte: new Date(Date.now() - 24 * 3600_000) } } }),
+      this.prisma.emailNotification.count({ where: { status: 'PENDING', notBefore: { gt: new Date() } } }),
+    ]);
+    return { sent24h, budget: config().MAIL_DAILY_BUDGET, waiting };
+  }
+
+  /** Holds an email back when its share of the daily budget is used up. Returns true when it was held. */
+  private async heldByBudget(row: { id: string; type: string; createdAt: Date }) {
+    const { sent24h, budget } = await this.usage();
+    if (sent24h < Math.floor(budget * budgetShare(row.type))) return false;
+    if (BULK.has(row.type) && Date.now() - row.createdAt.getTime() > BULK_STALE_MS) {
+      await this.prisma.emailNotification.update({ where: { id: row.id }, data: { status: 'FAILED', attempts: 5, lastError: 'Dropped: waited over 48 hours for the daily email budget' } });
+      return true;
+    }
+    await this.prisma.emailNotification.update({ where: { id: row.id }, data: { notBefore: new Date(Date.now() + 3600_000) } });
+    this.log.warn(`Email budget: ${sent24h}/${budget} sent in 24 h; holding ${row.type} for an hour`);
+    await this.alertAdmins('mail-budget', 'Daily email budget reached',
+      `${sent24h} of ${budget} emails were sent in the last 24 hours, so less urgent emails are waiting. Sign-in codes still go out.\n\nSee Admin > Email outbox. To raise the limit, set MAIL_DAILY_BUDGET (Gmail allows about 500 a day).`);
+    return true;
+  }
+
   async deliver(id: string) {
     const row = await this.prisma.emailNotification.findUnique({ where: { id } });
     if (!row || row.status === 'SENT') return;
+    if (row.notBefore && row.notBefore > new Date()) return;
+    if (await this.heldByBudget(row)) return;
     const c = config();
     try {
       if (c.SMTP_HOST) {
@@ -88,20 +126,21 @@ export class MailService implements OnModuleInit {
   }
 }
 
-/** Demo-mode inbox so judges can see outgoing email even without Mailpit. */
-@Controller('dev/mail')
-export class DevMailController {
-  constructor(private readonly prisma: PrismaService) {}
+/** The admin outbox: recent emails, delivery state and the budget. Email text is shown only in demo mode. */
+@Controller('admin/mail')
+@UseGuards(RequireAdmin)
+export class AdminMailController {
+  constructor(private readonly prisma: PrismaService, private readonly mail: MailService) {}
   @Get()
-  @UseGuards(RequireAdmin)
   async list() {
-    if (!config().DEMO_MODE) throw new NotFoundException();
-    return this.prisma.emailNotification.findMany({ orderBy: { createdAt: 'desc' }, take: 50 });
+    const rows = await this.prisma.emailNotification.findMany({ orderBy: { createdAt: 'desc' }, take: 100 });
+    const demo = config().DEMO_MODE;
+    return { ...(await this.mail.usage()), emails: rows.map(({ bodyText, ...r }) => ({ ...r, ...(demo ? { bodyText } : {}) })) };
   }
 }
 
 @Global()
-@Module({ controllers: [DevMailController], providers: [MailService], exports: [MailService] })
+@Module({ controllers: [AdminMailController], providers: [MailService], exports: [MailService] })
 export class MailModule implements OnApplicationBootstrap {
   constructor(private readonly queue: QueueService) {}
   async onApplicationBootstrap() { await this.queue.every('mail-sweep', 'mail.sweep', 5 * 60_000); }

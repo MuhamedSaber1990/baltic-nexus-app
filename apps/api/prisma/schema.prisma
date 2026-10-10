@@ -974,8 +974,13 @@ model EmailNotification {
   status         EmailStatus @default(PENDING)
   attempts       Int         @default(0)
   lastError      String?
+  /// Held back until this time because the daily sending budget was reached.
+  notBefore      DateTime?
   createdAt      DateTime    @default(now())
   sentAt         DateTime?
+
+  @@index([status, sentAt])
+  @@index([recipient])
 }
 
 model AuditEvent {

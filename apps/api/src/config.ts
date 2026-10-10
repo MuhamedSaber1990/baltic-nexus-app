@@ -20,6 +20,8 @@ const schema = z.object({
   // Authenticated SMTP for a real provider (e.g. Resend: smtp.resend.com, port 465, user "resend", password = API key).
   SMTP_USER: z.string().default(''),
   SMTP_PASS: z.string().default(''),
+  /** Emails per rolling 24 hours. Gmail allows about 500 for a normal account; keep a margin. */
+  MAIL_DAILY_BUDGET: z.coerce.number().int().min(10).default(450),
   SMTP_SECURE: bool.default(false),
   MAIL_FROM: z.string().default('Baltic Nexus <no-reply@baltic-nexus.local>'),
   STORAGE_DRIVER: z.enum(['s3', 'local']).default('local'),

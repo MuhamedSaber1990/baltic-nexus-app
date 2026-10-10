@@ -32,16 +32,24 @@ export class AccountController {
       invitedMeetings: { select: { organizerId: true, startsAt: true, endsAt: true, mode: true, location: true, note: true, status: true } },
       notifications: { select: { type: true, title: true, createdAt: true, readAt: true } },
       feedbackRequests: { select: { kind: true, eventId: true, meetingId: true, createdAt: true, respondedAt: true, rating: true, comment: true, shareWithOrganizer: true, usefulContacts: true, outcome: true } },
+      conversations: { select: { conversationId: true, lastReadAt: true } },
+      calendarFeed: { select: { createdAt: true, version: true } },
     } });
-    const [reports, sessions, audit] = await Promise.all([
+    const [reports, sessions, audit, blocks, userReports, ideaInvites, eventInvites, emails] = await Promise.all([
       this.prisma.eventReport.findMany({ where: { reporterUserId: u.id }, select: { eventId: true, reason: true, message: true, createdAt: true } }),
       this.prisma.session.count({ where: { userId: u.id } }),
       this.prisma.auditEvent.findMany({ where: { actor: `user:${u.id}` }, select: { action: true, recordType: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 500 }),
+      this.prisma.userBlock.findMany({ where: { blockerId: u.id }, select: { blockedId: true, createdAt: true } }),
+      this.prisma.userReport.findMany({ where: { reporterId: u.id }, select: { targetUserId: true, reason: true, note: true, status: true, createdAt: true } }),
+      this.prisma.ideaInvite.findMany({ where: { userId: u.id }, select: { ideaId: true, createdAt: true } }),
+      this.prisma.eventInvite.findMany({ where: { OR: [{ email: u.email }, { userId: u.id }, { invitedById: u.id }] }, select: { eventId: true, email: true, status: true, createdAt: true, invitedById: true } }),
+      // Emails we sent you: what and when, not the text (sign-in codes are already erased).
+      this.prisma.emailNotification.findMany({ where: { recipient: u.email }, select: { type: true, subject: true, status: true, createdAt: true, sentAt: true }, orderBy: { createdAt: 'desc' }, take: 500 }),
     ]);
     await this.audit.record(`user:${u.id}`, 'account.export', 'User', u.id);
     res.setHeader('content-type', 'application/json; charset=utf-8');
     res.setHeader('content-disposition', `attachment; filename="baltic-nexus-my-data-${new Date().toISOString().slice(0, 10)}.json"`);
-    res.send(JSON.stringify({ exportedAt: new Date(), user, eventReports: reports, activeSessions: sessions, recentActions: audit }, null, 2));
+    res.send(JSON.stringify({ exportedAt: new Date(), user, eventReports: reports, userReports, blocks, ideaInvites, eventInvites, emails, activeSessions: sessions, recentActions: audit }, null, 2));
   }
 
   /**
@@ -71,6 +79,16 @@ export class AccountController {
         contactEmail: 'removed@invalid', contactPhone: null, linkedinUrl: null, patentNumber: null, unlistedTokenHash: null } }),
       this.prisma.ideaDocument.deleteMany({ where: { idea: { authorUserId: u.id } } }),
       this.prisma.eventReport.updateMany({ where: { reporterUserId: u.id }, data: { reporterEmail: null } }),
+      // Calendar link, blocks, invites and the daily request counter go; future meetings are cancelled.
+      this.prisma.calendarFeed.deleteMany({ where: { userId: u.id } }),
+      this.prisma.userBlock.deleteMany({ where: { OR: [{ blockerId: u.id }, { blockedId: u.id }] } }),
+      this.prisma.ideaInvite.deleteMany({ where: { userId: u.id } }),
+      this.prisma.eventInvite.deleteMany({ where: { OR: [{ email: u.email }, { userId: u.id }], status: { not: 'ACCEPTED' } } }),
+      this.prisma.contactRequestDay.deleteMany({ where: { userId: u.id } }),
+      this.prisma.meeting.updateMany({ where: { OR: [{ organizerId: u.id }, { inviteeId: u.id }], status: { in: ['PROPOSED', 'ACCEPTED'] }, endsAt: { gt: new Date() } }, data: { status: 'CANCELLED', cancelledById: u.id, sequence: { increment: 1 } } }),
+      this.prisma.meeting.updateMany({ where: { organizerId: u.id }, data: { note: null } }),
+      // The email log keeps what was sent and when, for delivery records, but not the address or the text.
+      this.prisma.emailNotification.updateMany({ where: { recipient: u.email }, data: { recipient: `${anonymous}@invalid`, bodyText: '[removed: account deleted]' } }),
       // Feedback: open requests go; answered ones keep only the rating, without the comment.
       this.prisma.feedbackRequest.deleteMany({ where: { userId: u.id, respondedAt: null } }),
       this.prisma.feedbackRequest.updateMany({ where: { userId: u.id }, data: { comment: null } }),

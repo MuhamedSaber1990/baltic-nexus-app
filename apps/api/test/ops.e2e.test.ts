@@ -114,6 +114,10 @@ describe('Account deletion coverage', () => {
     await prisma.contactRequestDay.create({ data: { userId: me.user.id, localDate: '2099-01-01', count: 1 } });
     const future = await prisma.meeting.create({ data: { organizerId: other.user.id, inviteeId: me.user.id, startsAt: new Date(Date.now() + 86_400_000), endsAt: new Date(Date.now() + 90_000_000), status: 'ACCEPTED' } });
     const sent = await email({ recipient: address, status: 'SENT', bodyText: 'Hello there' });
+    const agency = await prisma.organization.create({ data: { slug: `del-agency-${RUN}`, kind: 'GOVERNMENT_AGENCY', name: `Agency ${RUN}`, createdById: other.user.id } });
+    await prisma.govAccess.create({ data: { userId: me.user.id, level: 'PARTNER', orgId: agency.id, grantedBy: other.user.id } });
+    const visit = await prisma.visit.create({ data: { refNo: `DEL-${RUN}`, company: 'Visiting Co', sector: 'FINTECH', startDate: new Date(), endDate: new Date(), createdById: other.user.id,
+      delegates: { create: [{ name: 'Me', email: address, userId: me.user.id }] } } });
 
     const exported = JSON.parse((await me.agent.get('/api/me/export').expect(200)).text);
     expect(exported.blocks).toHaveLength(1);
@@ -121,6 +125,8 @@ describe('Account deletion coverage', () => {
     expect(exported.eventInvites).toHaveLength(1);
     expect(exported.user.calendarFeed).not.toBeNull();
     expect(exported.emails.some((e: any) => e.subject === 's')).toBe(true);
+    expect(exported.visitsAsVisitor[0].visit.refNo).toBe(`DEL-${RUN}`);
+    expect(exported.user.govAccess.level).toBe('PARTNER');
 
     await me.agent.post('/api/me/delete').send({ confirm: 'DELETE' }).expect(201);
     expect(await prisma.calendarFeed.count({ where: { userId: me.user.id } })).toBe(0);
@@ -133,5 +139,7 @@ describe('Account deletion coverage', () => {
     expect(log.recipient).toBe(`deleted-${me.user.id}@invalid`);
     expect(log.bodyText).not.toContain('Hello');
     expect(await prisma.emailNotification.count({ where: { recipient: address } })).toBe(0);
+    expect(await prisma.govAccess.count({ where: { userId: me.user.id } })).toBe(0);
+    expect(await prisma.visitDelegate.count({ where: { visitId: visit.id, userId: me.user.id } })).toBe(0);
   });
 });

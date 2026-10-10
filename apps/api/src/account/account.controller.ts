@@ -23,7 +23,6 @@ export class AccountController {
       pageMemberships: { select: { role: true, status: true, title: true, requestedAt: true, page: { select: { name: true, slug: true } } } },
       attendance: { select: { status: true, listed: true, checkedInAt: true, createdAt: true, event: { select: { title: true, startsAt: true } } } },
       bookmarks: { select: { targetUserId: true, eventId: true, createdAt: true } },
-      ideas: { include: { documents: { select: { filename: true, version: true, uploadedAt: true, replacedAt: true } } } },
       contactRequests: { select: { id: true, ideaId: true, status: true, note: true, createdAt: true, respondedAt: true } },
       sentConnections: { select: { addresseeId: true, status: true, note: true, origin: true, createdAt: true } },
       receivedConnections: { select: { requesterId: true, status: true, note: true, origin: true, createdAt: true } },
@@ -34,8 +33,11 @@ export class AccountController {
       feedbackRequests: { select: { kind: true, eventId: true, meetingId: true, createdAt: true, respondedAt: true, rating: true, comment: true, shareWithOrganizer: true, usefulContacts: true, outcome: true } },
       conversations: { select: { conversationId: true, lastReadAt: true } },
       calendarFeed: { select: { createdAt: true, version: true } },
+      govAccess: { select: { level: true, createdAt: true, org: { select: { name: true } } } },
+      locale: true, verifiedInvestorAt: true,
+      ideas: { include: { documents: { select: { filename: true, version: true, uploadedAt: true, replacedAt: true } }, sections: { select: { kind: true, body: true, url: true, documentName: true, locked: true, updatedAt: true } } } },
     } });
-    const [reports, sessions, audit, blocks, userReports, ideaInvites, eventInvites, emails] = await Promise.all([
+    const [reports, sessions, audit, blocks, userReports, ideaInvites, eventInvites, emails, visits] = await Promise.all([
       this.prisma.eventReport.findMany({ where: { reporterUserId: u.id }, select: { eventId: true, reason: true, message: true, createdAt: true } }),
       this.prisma.session.count({ where: { userId: u.id } }),
       this.prisma.auditEvent.findMany({ where: { actor: `user:${u.id}` }, select: { action: true, recordType: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 500 }),
@@ -45,11 +47,13 @@ export class AccountController {
       this.prisma.eventInvite.findMany({ where: { OR: [{ email: u.email }, { userId: u.id }, { invitedById: u.id }] }, select: { eventId: true, email: true, status: true, createdAt: true, invitedById: true } }),
       // Emails we sent you: what and when, not the text (sign-in codes are already erased).
       this.prisma.emailNotification.findMany({ where: { recipient: u.email }, select: { type: true, subject: true, status: true, createdAt: true, sentAt: true }, orderBy: { createdAt: 'desc' }, take: 500 }),
+      // Go Vilnius visits where this person is listed as a visitor.
+      this.prisma.visitDelegate.findMany({ where: { OR: [{ userId: u.id }, { email: u.email }] }, select: { name: true, title: true, organization: true, email: true, visit: { select: { refNo: true, company: true, startDate: true, endDate: true, status: true } } } }),
     ]);
     await this.audit.record(`user:${u.id}`, 'account.export', 'User', u.id);
     res.setHeader('content-type', 'application/json; charset=utf-8');
     res.setHeader('content-disposition', `attachment; filename="baltic-nexus-my-data-${new Date().toISOString().slice(0, 10)}.json"`);
-    res.send(JSON.stringify({ exportedAt: new Date(), user, eventReports: reports, userReports, blocks, ideaInvites, eventInvites, emails, activeSessions: sessions, recentActions: audit }, null, 2));
+    res.send(JSON.stringify({ exportedAt: new Date(), user, eventReports: reports, userReports, blocks, ideaInvites, eventInvites, emails, visitsAsVisitor: visits, activeSessions: sessions, recentActions: audit }, null, 2));
   }
 
   /**
@@ -89,6 +93,10 @@ export class AccountController {
       this.prisma.meeting.updateMany({ where: { organizerId: u.id }, data: { note: null } }),
       // The email log keeps what was sent and when, for delivery records, but not the address or the text.
       this.prisma.emailNotification.updateMany({ where: { recipient: u.email }, data: { recipient: `${anonymous}@invalid`, bodyText: '[removed: account deleted]' } }),
+      // Go Vilnius: staff access ends; visit records keep the visitor's entry without the account link.
+      this.prisma.govAccess.deleteMany({ where: { userId: u.id } }),
+      this.prisma.visitDelegate.updateMany({ where: { userId: u.id }, data: { userId: null } }),
+      this.prisma.ideaSection.updateMany({ where: { idea: { authorUserId: u.id } }, data: { body: null, url: null, documentKey: null, documentName: null } }),
       // Feedback: open requests go; answered ones keep only the rating, without the comment.
       this.prisma.feedbackRequest.deleteMany({ where: { userId: u.id, respondedAt: null } }),
       this.prisma.feedbackRequest.updateMany({ where: { userId: u.id }, data: { comment: null } }),

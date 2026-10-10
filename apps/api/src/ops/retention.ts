@@ -18,6 +18,7 @@ export const RETENTION = {
   notificationsDays: 365,
   requestCountersDays: 7,
   auditDays: 730,
+  unansweredSurveysDaysAfterExpiry: 30,
 } as const;
 
 /** Runs once a day and deletes or blanks what is past its retention period. Every step is idempotent. */
@@ -31,7 +32,7 @@ export class RetentionService implements OnModuleInit {
   async run(now = new Date()) {
     const days = (n: number) => addDays(now, -n);
     const r = RETENTION;
-    const [codes, sessions, ai, emailText, emailLog, feedbackOpen, feedbackComments, readNotes, oldNotes, counters, audit] = await this.prisma.$transaction([
+    const [codes, sessions, ai, emailText, emailLog, feedbackOpen, feedbackComments, readNotes, oldNotes, counters, audit, surveys] = await this.prisma.$transaction([
       this.prisma.otpCode.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - r.signInCodesHours * 3600_000) } } }),
       this.prisma.session.deleteMany({ where: { expiresAt: { lt: now } } }),
       this.prisma.aiOpinion.deleteMany({ where: { createdAt: { lt: days(r.aiOpinionsDays) } } }),
@@ -44,9 +45,10 @@ export class RetentionService implements OnModuleInit {
       this.prisma.notification.deleteMany({ where: { createdAt: { lt: days(r.notificationsDays) } } }),
       this.prisma.contactRequestDay.deleteMany({ where: { localDate: { lt: vilniusDate(days(r.requestCountersDays)) } } }),
       this.prisma.auditEvent.deleteMany({ where: { createdAt: { lt: days(r.auditDays) } } }),
+      this.prisma.visitSurvey.deleteMany({ where: { respondedAt: null, expiresAt: { lt: days(r.unansweredSurveysDaysAfterExpiry) } } }),
     ]);
     const counts = { codes: codes.count, sessions: sessions.count, ai: ai.count, emailText: emailText.count, emailLog: emailLog.count, feedbackOpen: feedbackOpen.count,
-      feedbackComments: feedbackComments.count, readNotes: readNotes.count, oldNotes: oldNotes.count, counters: counters.count, audit: audit.count };
+      feedbackComments: feedbackComments.count, readNotes: readNotes.count, oldNotes: oldNotes.count, counters: counters.count, audit: audit.count, surveys: surveys.count };
     this.log.log(`Retention: ${Object.entries(counts).filter(([, n]) => n).map(([k, n]) => `${k} ${n}`).join(', ') || 'nothing due'}`);
     return counts;
   }

@@ -64,6 +64,13 @@ export class ProfileController {
     return this.get({ ...u, displayName });
   }
 
+  /** Interface and email language. */
+  @Post('locale')
+  async locale(@CurrentUser() u: AuthUser, @Body(new ZodPipe(z.object({ locale: z.enum(['en', 'lt']) }))) b: { locale: 'en' | 'lt' }) {
+    await this.prisma.user.update({ where: { id: u.id }, data: { locale: b.locale } });
+    return { locale: b.locale };
+  }
+
   /** Finishes onboarding: a name, at least one interest and goal, and a password. */
   @Post('onboarding/complete')
   async complete(@CurrentUser() u: AuthUser) {

@@ -1,6 +1,7 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api, apiUrl } from '@/lib/api';
+import { LocaleProvider, type Locale } from '@/lib/i18n';
 
 export type AccountType = 'GENERAL' | 'INVESTOR' | 'BUSINESS' | 'STARTUP' | 'ENTREPRENEUR';
 export interface Me {
@@ -12,6 +13,8 @@ export interface Me {
   pages?: { id: string; slug: string; name: string; kind: string; role: 'ADMIN' | 'MEMBER' }[];
   unread?: { messages: number; notifications: number };
   workspaces?: { admin: boolean };
+  locale?: Locale;
+  gov?: { level: 'LEAD' | 'MEMBER' | 'PARTNER' | 'REGIONAL' | 'IT_ADMIN'; orgId: string | null; capabilities: string[] } | null;
 }
 
 const SessionCtx = createContext<{ me: Me | undefined; refresh: () => Promise<void> }>({ me: undefined, refresh: async () => {} });
@@ -39,10 +42,12 @@ export function Providers({ children }: { children: ReactNode }) {
   }, []);
   return (
     <SessionCtx.Provider value={{ me, refresh }}>
-      <ToastCtx.Provider value={show}>
-        {children}
-        {toast && <div className={`toast ${toast.kind === 'error' ? 'error' : ''}`} role="status">{toast.msg}</div>}
-      </ToastCtx.Provider>
+      <LocaleProvider accountLocale={me?.locale} onChange={(l) => { if (me?.user) void api('/me/locale', { method: 'POST', json: { locale: l } }).catch(() => {}); }}>
+        <ToastCtx.Provider value={show}>
+          {children}
+          {toast && <div className={`toast ${toast.kind === 'error' ? 'error' : ''}`} role="status">{toast.msg}</div>}
+        </ToastCtx.Provider>
+      </LocaleProvider>
     </SessionCtx.Provider>
   );
 }
@@ -61,3 +66,10 @@ export function useLive(types: string[], fn: (e: { type: string; conversationId?
 /** True when the signed-in user's role includes the action (see the API's permission map). */
 export const useCan = () => { const { me } = useContext(SessionCtx); return (action: string) => !!me?.capabilities?.includes(action); };
 export const useToast = () => useContext(ToastCtx);
+
+/** What the signed-in person may do in the Go Vilnius visit manager. */
+export function useGovCan() {
+  const { me } = useSession();
+  const caps = me?.gov?.capabilities;
+  return useCallback((action: string) => !!caps?.includes(action), [caps]);
+}

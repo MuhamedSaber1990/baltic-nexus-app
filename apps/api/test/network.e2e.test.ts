@@ -41,7 +41,7 @@ describe('Who may connect with whom', () => {
     expect((await general.agent.post('/api/connections').send({ toUserId: stranger.user.id, eventId: e.id })).status).toBe(201);
 
     expect((await startup.agent.post('/api/connections').send({ toUserId: pageAdmin.user.id })).status).toBe(403);
-    const page = (await pageAdmin.agent.post('/api/pages').send({ kind: 'COMPANY', name: `Contact Co ${RUN}` }).expect(201)).body;
+    const page = (await pageAdmin.agent.post('/api/pages').send({ kind: 'BUSINESS', name: `Contact Co ${RUN}` }).expect(201)).body;
     const viaPage = (await startup.agent.post('/api/connections').send({ pageId: page.id, note: 'We would like to pilot with you.' }).expect(201)).body;
     expect(viaPage.addresseeId).toBe(pageAdmin.user.id);
 

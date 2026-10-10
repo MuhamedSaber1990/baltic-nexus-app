@@ -1,6 +1,6 @@
 import { applyDecorators, CanActivate, ExecutionContext, ForbiddenException, Injectable, SetMetadata, UnauthorizedException, UseGuards } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { AuthedRequest, AuthUser } from './auth.js';
+import type { AuthedRequest, AuthUser, GovLevel } from './auth.js';
 
 export type Role = 'VISITOR' | 'GENERAL' | 'INVESTOR' | 'BUSINESS' | 'STARTUP' | 'ENTREPRENEUR' | 'ADMIN';
 
@@ -71,3 +71,73 @@ export class CanGuard implements CanActivate {
 
 /** Requires a signed-in user whose role includes every listed action. */
 export const Can = (...actions: Action[]) => applyDecorators(SetMetadata(CAN_KEY, actions), UseGuards(CanGuard));
+
+// ---------------------------------------------------------------- Go Vilnius visit manager
+
+export const GOV_ACTIONS = [
+  'visits.view',            // see visits (partners and regional agencies: only visits their institution is part of)
+  'visits.viewAll',         // see every visit, not only those of the own institution
+  'visits.create',          // create visits, from templates or blank
+  'visits.edit',            // edit visit details, delegates, tasks and costs
+  'agenda.edit',            // add, change and remove agenda items; change dates and place
+  'agenda.propose',         // propose an agenda item for the Lead to approve
+  'agenda.approve',         // approve or reject proposals, mark the agenda final, share it with the visitor
+  'timeplace.confirm',      // confirm the visit dates and place for the own institution
+  'institutions.add',       // invite an institution to a visit
+  'institutions.remove',    // remove an institution from a visit
+  'bookings.manage',        // restaurant and other booking requests
+  'emails.send',            // send visit emails
+  'documents.upload',       // upload visit documents
+  'documents.delete',
+  'templates.manage',       // agenda templates
+  'data.manage',            // RFI archive, Data Hub sections and gaps, issues
+  'feedback.view',          // visit and institution feedback, issues
+  'users.manage',           // grant and change Go Vilnius levels
+] as const;
+export type GovAction = (typeof GOV_ACTIONS)[number];
+
+const LEAD_ONLY: GovAction[] = ['agenda.approve'];
+const STAFF: GovAction[] = ['visits.view', 'visits.viewAll', 'visits.create', 'visits.edit', 'agenda.edit', 'agenda.propose', 'timeplace.confirm', 'institutions.add',
+  'bookings.manage', 'emails.send', 'documents.upload', 'documents.delete', 'templates.manage', 'data.manage', 'feedback.view'];
+
+/** Levels from the Go Vilnius prototype's role matrix. */
+export const GOV_CAN: Record<GovLevel, ReadonlySet<GovAction>> = {
+  LEAD: new Set([...STAFF, ...LEAD_ONLY, 'institutions.remove', 'users.manage']),
+  MEMBER: new Set(STAFF),
+  IT_ADMIN: new Set([...STAFF, 'institutions.remove', 'users.manage']),
+  PARTNER: new Set(['visits.view', 'agenda.edit', 'agenda.propose', 'timeplace.confirm', 'documents.upload', 'feedback.view']),
+  REGIONAL: new Set(['visits.view', 'timeplace.confirm']),
+};
+
+/** Platform admins act as IT admins of the visit manager until real people are assigned. */
+export function govLevel(u: AuthUser | undefined): GovLevel | null {
+  if (!u || u.status === 'SUSPENDED') return null;
+  return u.gov?.level ?? (u.platformRole === 'ADMIN' ? 'IT_ADMIN' : null);
+}
+
+export function govCan(u: AuthUser | undefined, action: GovAction): boolean {
+  const level = govLevel(u);
+  return !!level && GOV_CAN[level].has(action);
+}
+
+export function govCapabilities(u: AuthUser | undefined): GovAction[] {
+  return GOV_ACTIONS.filter((a) => govCan(u, a));
+}
+
+const GOV_KEY = 'govCan';
+
+@Injectable()
+export class GovGuard implements CanActivate {
+  constructor(private readonly reflector: Reflector) {}
+  canActivate(ctx: ExecutionContext): boolean {
+    const needed = this.reflector.getAllAndOverride<GovAction[]>(GOV_KEY, [ctx.getHandler(), ctx.getClass()]) ?? [];
+    const u = ctx.switchToHttp().getRequest<AuthedRequest>().user;
+    if (!u) throw new UnauthorizedException('Sign in required');
+    if (!govLevel(u)) throw new ForbiddenException('This area is for Go Vilnius and partner institution staff.');
+    if (!needed.every((a) => govCan(u, a))) throw new ForbiddenException('Your level in the visit manager does not include this.');
+    return true;
+  }
+}
+
+/** Requires a Go Vilnius level that includes every listed action. Visit-level scoping (own institution) is checked in the service. */
+export const GovCan = (...actions: GovAction[]) => applyDecorators(SetMetadata(GOV_KEY, actions), UseGuards(GovGuard));

@@ -154,7 +154,7 @@ export class IdeasController {
   @Can('ideas.create')
   async create(@CurrentUser() u: AuthUser, @Body(new ZodPipe(ideaFields)) b: z.infer<typeof ideaFields>) {
     checkAmounts(b);
-    if (b.pageId && !(await this.prisma.businessMembership.findFirst({ where: { pageId: b.pageId, userId: u.id, status: 'ACTIVE' } }))) throw new BadRequestException('You can only link a page you belong to.');
+    if (b.pageId && !(await this.prisma.organizationMember.findFirst({ where: { pageId: b.pageId, userId: u.id, status: 'ACTIVE' } }))) throw new BadRequestException('You can only link a page you belong to.');
     const i = await this.prisma.idea.create({ data: { ...b, authorUserId: u.id } });
     await this.audit.record(`user:${u.id}`, 'idea.create', 'Idea', i.id, { kind: b.kind });
     return this.manageView(u, i.id);

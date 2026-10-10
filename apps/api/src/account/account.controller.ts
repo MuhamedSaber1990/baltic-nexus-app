@@ -71,7 +71,7 @@ export class AccountController {
       this.prisma.eventAttendance.deleteMany({ where: { userId: u.id } }),
       this.prisma.personBookmark.deleteMany({ where: { OR: [{ ownerId: u.id }, { targetUserId: u.id }] } }),
       this.prisma.notification.deleteMany({ where: { userId: u.id } }),
-      this.prisma.businessMembership.updateMany({ where: { userId: u.id, status: { in: ['REQUESTED', 'ACTIVE'] } }, data: { status: 'REMOVED', decidedAt: new Date() } }),
+      this.prisma.organizationMember.updateMany({ where: { userId: u.id, status: { in: ['REQUESTED', 'ACTIVE'] } }, data: { status: 'REMOVED', decidedAt: new Date() } }),
       this.prisma.eventInterestProfile.deleteMany({ where: { userId: u.id } }),
       this.prisma.eventSave.deleteMany({ where: { userId: u.id } }),
       this.prisma.contactRequest.updateMany({ where: { idea: { authorUserId: u.id }, status: 'PENDING' }, data: { status: 'CLOSED_BY_AUTHOR', respondedAt: new Date() } }),

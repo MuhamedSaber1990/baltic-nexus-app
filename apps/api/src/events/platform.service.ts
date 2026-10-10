@@ -23,7 +23,7 @@ export class EventPlatformService {
     if (e.origin !== 'NATIVE') return false;
     if (e.createdByUserId === u.id) return true;
     if (!e.organizerPageId) return false;
-    return !!(await this.prisma.businessMembership.findFirst({ where: { pageId: e.organizerPageId, userId: u.id, status: 'ACTIVE', role: 'ADMIN' }, select: { id: true } }));
+    return !!(await this.prisma.organizationMember.findFirst({ where: { pageId: e.organizerPageId, userId: u.id, status: 'ACTIVE', role: 'ADMIN' }, select: { id: true } }));
   }
 
   async attendanceOf(eventId: string, userId: string | undefined) {

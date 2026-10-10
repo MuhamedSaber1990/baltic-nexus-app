@@ -11,7 +11,13 @@ export interface AuthUser {
   accountType: 'GENERAL' | 'INVESTOR' | 'BUSINESS' | 'STARTUP' | 'ENTREPRENEUR';
   onboarded: boolean;
   hasPassword: boolean;
+  locale: 'en' | 'lt';
+  /** Level in the Go Vilnius visit manager, with the institution the person works for. */
+  gov: { level: GovLevel; orgId: string } | null;
+  verifiedInvestor: boolean;
 }
+
+export type GovLevel = 'LEAD' | 'MEMBER' | 'PARTNER' | 'REGIONAL' | 'IT_ADMIN';
 
 /** The current session, for actions that depend on how the user signed in. */
 export interface SessionInfo { id: string; stepUpUntil: Date | null }

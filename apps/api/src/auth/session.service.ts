@@ -42,11 +42,12 @@ export class SessionMiddleware implements NestMiddleware {
   async use(req: AuthedRequest, _res: Response, next: NextFunction) {
     const token = req.cookies?.[SESSION_COOKIE] as string | undefined;
     if (token) {
-      const s = await this.prisma.session.findUnique({ where: { tokenHash: hashToken(token) }, include: { user: true } });
+      const s = await this.prisma.session.findUnique({ where: { tokenHash: hashToken(token) }, include: { user: { include: { govAccess: { select: { level: true, orgId: true } } } } } });
       if (s && s.expiresAt > new Date()) {
         const u = s.user;
         req.user = { id: u.id, email: u.email, displayName: u.displayName, platformRole: u.platformRole, status: u.status, emailVerified: !!u.emailVerifiedAt,
-          accountType: u.accountType, onboarded: !!u.onboardedAt, hasPassword: !!u.passwordHash };
+          accountType: u.accountType, onboarded: !!u.onboardedAt, hasPassword: !!u.passwordHash,
+          locale: u.locale === 'lt' ? 'lt' : 'en', gov: u.govAccess ?? null, verifiedInvestor: !!u.verifiedInvestorAt };
         req.session = { id: s.id, stepUpUntil: s.stepUpUntil };
       }
     }

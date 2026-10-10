@@ -17,7 +17,7 @@ describe('Business Pages', () => {
     const { agent: investor } = await persona(app, prisma, 'pg-investor', { accountType: 'INVESTOR' });
     const { agent: startup } = await persona(app, prisma, 'pg-startup', { accountType: 'STARTUP' });
 
-    expect((await general.post('/api/pages').send({ kind: 'COMPANY', name: 'Nope' })).status).toBe(403);
+    expect((await general.post('/api/pages').send({ kind: 'BUSINESS', name: 'Nope' })).status).toBe(403);
     expect((await general.get('/api/pages')).status).toBe(403);
     expect((await general.get('/api/people')).status).toBe(403);
     expect((await startup.get('/api/people')).status).toBe(403);
@@ -37,7 +37,7 @@ describe('Business Pages', () => {
     const { agent: owner, user: ownerUser } = await persona(app, prisma, 'pg-owner', { accountType: 'BUSINESS' });
     const { agent: joiner, user: joinerUser } = await persona(app, prisma, 'pg-joiner');
     const { agent: outsider } = await persona(app, prisma, 'pg-outsider');
-    const page = (await owner.post('/api/pages').send({ kind: 'COMPANY', name: `Linen Works ${RUN}` }).expect(201)).body;
+    const page = (await owner.post('/api/pages').send({ kind: 'BUSINESS', name: `Linen Works ${RUN}` }).expect(201)).body;
 
     const req = (await joiner.post(`/api/pages/${page.id}/join`).send({ title: 'Head of sales', message: 'I run sales here.' }).expect(201)).body;
     expect((await joiner.post(`/api/pages/${page.id}/join`).send({})).status).toBe(409);

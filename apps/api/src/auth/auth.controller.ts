@@ -6,7 +6,7 @@ import { SESSION_COOKIE, SessionService } from './session.service.js';
 import { CodeService, normalizeEmail } from './code.service.js';
 import { CurrentUser, RequireUser, type AuthUser, type AuthedRequest } from '../common/auth.js';
 import { burnPasswordCheck, hashPassword, passwordProblem, verifyPassword } from '../common/password.js';
-import { capabilities, roleOf } from '../common/permissions.js';
+import { capabilities, govCapabilities, govLevel, roleOf } from '../common/permissions.js';
 import { AuditService } from '../common/audit.service.js';
 import { UnreadService } from '../network/realtime.js';
 import { ZodPipe } from '../common/zod.pipe.js';
@@ -130,13 +130,15 @@ export class AuthController {
     if (!u) return { user: null, role: 'VISITOR', capabilities: [] };
     const [application, pages, unread] = await Promise.all([
       this.prisma.roleApplication.findFirst({ where: { userId: u.id }, orderBy: { createdAt: 'desc' }, select: { requestedType: true, status: true, createdAt: true, decisionNote: true } }),
-      this.prisma.businessMembership.findMany({ where: { userId: u.id, status: 'ACTIVE' }, select: { role: true, page: { select: { id: true, slug: true, name: true, kind: true } } } }),
+      this.prisma.organizationMember.findMany({ where: { userId: u.id, status: 'ACTIVE' }, select: { role: true, page: { select: { id: true, slug: true, name: true, kind: true } } } }),
       this.unread.counts(u.id),
     ]);
     return {
       user: u,
       role: roleOf(u),
       capabilities: capabilities(u),
+      gov: govLevel(u) ? { level: govLevel(u), orgId: u.gov?.orgId ?? null, capabilities: govCapabilities(u) } : null,
+      locale: u.locale,
       application,
       pages: pages.map((m) => ({ ...m.page, role: m.role })),
       unread,

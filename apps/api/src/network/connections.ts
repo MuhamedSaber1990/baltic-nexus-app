@@ -50,7 +50,7 @@ export class ConnectionPolicy {
     if (can(u, 'connect.anyone')) return null;
     if (via.eventId && can(u, 'connect.coAttendee') && (await this.coAttendees(via.eventId, u.id, target))) return null;
     if (via.pageId && can(u, 'connect.viaPage')) {
-      const admin = await this.prisma.businessMembership.findFirst({ where: { pageId: via.pageId, userId: target, status: 'ACTIVE', role: 'ADMIN', page: { status: 'ACTIVE' } }, select: { id: true } });
+      const admin = await this.prisma.organizationMember.findFirst({ where: { pageId: via.pageId, userId: target, status: 'ACTIVE', role: 'ADMIN', page: { status: 'ACTIVE' } }, select: { id: true } });
       if (admin) return null;
     }
     return via.eventId ? 'You can connect with people on the guest list of an event you both attend.'
@@ -89,7 +89,7 @@ export class ConnectionsController {
     let target = b.toUserId;
     if (!target && b.pageId) {
       // A request to a page goes to the page's longest-standing admin.
-      const admin = await this.prisma.businessMembership.findFirst({ where: { pageId: b.pageId, status: 'ACTIVE', role: 'ADMIN', page: { status: 'ACTIVE' }, userId: { not: u.id } }, orderBy: { requestedAt: 'asc' } });
+      const admin = await this.prisma.organizationMember.findFirst({ where: { pageId: b.pageId, status: 'ACTIVE', role: 'ADMIN', page: { status: 'ACTIVE' }, userId: { not: u.id } }, orderBy: { requestedAt: 'asc' } });
       if (!admin) throw new NotFoundException('This page has no one to contact yet.');
       target = admin.userId;
     }

@@ -69,7 +69,7 @@ export class EventPlatformController {
     if (b.startsAt < new Date()) throw new BadRequestException('The event must start in the future.');
     let organizerName = u.displayName;
     if (b.organizerPageId) {
-      const m = await this.prisma.businessMembership.findFirst({ where: { pageId: b.organizerPageId, userId: u.id, status: 'ACTIVE' }, include: { page: true } });
+      const m = await this.prisma.organizationMember.findFirst({ where: { pageId: b.organizerPageId, userId: u.id, status: 'ACTIVE' }, include: { page: true } });
       if (!m || m.page.status !== 'ACTIVE') throw new ForbiddenException('You can only organize for a page you belong to.');
       organizerName = m.page.name;
     }
@@ -111,7 +111,7 @@ export class EventPlatformController {
   @Get('me/organizing')
   @UseGuards(RequireUser)
   async organizing(@CurrentUser() u: AuthUser) {
-    const pages = (await this.prisma.businessMembership.findMany({ where: { userId: u.id, status: 'ACTIVE', role: 'ADMIN' }, select: { pageId: true } })).map((m) => m.pageId);
+    const pages = (await this.prisma.organizationMember.findMany({ where: { userId: u.id, status: 'ACTIVE', role: 'ADMIN' }, select: { pageId: true } })).map((m) => m.pageId);
     const events = await this.prisma.event.findMany({ where: { origin: 'NATIVE', OR: [{ createdByUserId: u.id }, { organizerPageId: { in: pages } }] }, orderBy: { startsAt: 'desc' }, take: 100,
       include: { _count: { select: { attendance: { where: { status: { in: ['REGISTERED', 'CHECKED_IN'] } } } } } } });
     return events.map(({ _count, ...e }) => ({ ...e, registered: _count.attendance }));

@@ -27,23 +27,28 @@ enum AccountStatus {
 
 /// One account per email address. Emails are stored lower-case (enforced in SQL).
 model User {
-  id              String        @id @default(uuid())
-  email           String        @unique
-  emailVerifiedAt DateTime?
-  displayName     String
-  platformRole    PlatformRole  @default(USER)
+  id                 String        @id @default(uuid())
+  email              String        @unique
+  emailVerifiedAt    DateTime?
+  displayName        String
+  platformRole       PlatformRole  @default(USER)
   /// The approved role. Changes only when an admin approves a RoleApplication.
-  accountType     AccountType   @default(GENERAL)
-  status          AccountStatus @default(ACTIVE)
+  accountType        AccountType   @default(GENERAL)
+  status             AccountStatus @default(ACTIVE)
   /// scrypt hash; null until the user sets a password after their first sign-in code.
-  passwordHash    String?
-  passwordSetAt   DateTime?
-  failedLogins    Int           @default(0)
-  lockedUntil     DateTime?
-  onboardedAt     DateTime?
-  isDemo          Boolean       @default(false)
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  passwordHash       String?
+  passwordSetAt      DateTime?
+  failedLogins       Int           @default(0)
+  lockedUntil        DateTime?
+  onboardedAt        DateTime?
+  isDemo             Boolean       @default(false)
+  /// Interface and email language: en or lt.
+  locale             String        @default("en")
+  /// Verified-investor badge, granted by an admin.
+  verifiedInvestorAt DateTime?
+  verifiedInvestorBy String?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
 
   sessions            Session[]
   ideas               Idea[]                @relation("IdeaAuthor")
@@ -53,7 +58,7 @@ model User {
   submittedEvents     Event[]               @relation("EventCreator")
   profile             Profile?
   applications        RoleApplication[]     @relation("Applicant")
-  pageMemberships     BusinessMembership[]
+  pageMemberships     OrganizationMember[]
   attendance          EventAttendance[]
   bookmarks           PersonBookmark[]      @relation("BookmarkOwner")
   bookmarkedBy        PersonBookmark[]      @relation("BookmarkTarget")
@@ -66,6 +71,7 @@ model User {
   organizedMeetings   Meeting[]             @relation("MeetingOrganizer")
   invitedMeetings     Meeting[]             @relation("MeetingInvitee")
   calendarFeed        CalendarFeed?
+  govAccess           GovAccess?
 }
 
 enum MeetingStatus {
@@ -301,10 +307,15 @@ model RoleApplication {
   @@index([userId])
 }
 
-enum PageKind {
-  COMPANY
+/// What an organization is. Government agencies are the institutions in Go Vilnius visits.
+enum OrgCategory {
+  BUSINESS
   STARTUP
   INVESTOR_FIRM
+  GOVERNMENT_AGENCY
+  STARTUP_HUB
+
+  @@map("PageKind")
 }
 
 enum PageStatus {
@@ -325,36 +336,67 @@ enum PageMemberStatus {
 }
 
 /// A company's page (a business, startup or investment firm). People link their profiles to it.
-model BusinessPage {
-  id            String               @id @default(uuid())
-  slug          String               @unique
-  kind          PageKind
-  name          String
-  website       String?
-  description   String?
-  industry      String?
+model Organization {
+  id              String               @id @default(uuid())
+  slug            String               @unique
+  kind            OrgCategory
+  name            String
+  website         String?
+  description     String?
+  industry        String?
   /// Employees: 1-10, 11-50, 51-200, 201-1000, 1000+
-  sizeBucket    String?
+  sizeBucket      String?
   /// Yearly revenue: <1M, 1-10M, 10-50M, 50M+, undisclosed
-  revenueBucket String?
-  city          String?
-  country       String?
-  status        PageStatus           @default(ACTIVE)
-  createdById   String
-  createdAt     DateTime             @default(now())
-  updatedAt     DateTime             @updatedAt
-  members       BusinessMembership[]
-  events        Event[]
-  ideas         Idea[]
+  revenueBucket   String?
+  city            String?
+  country         String?
+  status          PageStatus           @default(ACTIVE)
+  createdById     String
+  /// Registry facts (the current value per field, resolved from OrgFact by the trust service).
+  legalName       String?
+  companyCode     String?              @unique
+  vatCode         String?
+  address         String?
+  foundedAt       DateTime?
+  legalForm       String?
+  employees       Int?
+  naceCode        String?
+  /// Written by the organization: its market, competitors and traction.
+  marketResearch  String?
+  competitors     String?
+  traction        String?
+  /// Roles allowed to see which events this organization's people attend. Empty means nobody but members.
+  eventsVisibleTo AccountType[]        @default([INVESTOR, BUSINESS, STARTUP, ENTREPRENEUR, GENERAL])
+  trustScore      Int?
+  trustTier       TrustTier            @default(UNRATED)
+  trustComputedAt DateTime?
+  /// Verified by a partner startup hub or an admin.
+  verifiedAt      DateTime?
+  verifiedBy      String?
+  isSample        Boolean              @default(false)
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  members         OrganizationMember[]
+  events          Event[]
+  ideas           Idea[]
+  facts           OrgFact[]
+  financials      OrgFinancial[]
+  assessments     TrustAssessment[]
+  documents       OrgDocument[]
+  hubStartups     HubMembership[]      @relation("Hub")
+  hubs            HubMembership[]      @relation("HubStartup")
+  visits          VisitInstitution[]
+  govStaff        GovAccess[]
 
   @@index([status, kind])
+  @@map("BusinessPage")
 }
 
 /// A person's link to a Business Page. Requests are approved by the page's admins; a page always keeps an admin.
-model BusinessMembership {
+model OrganizationMember {
   id          String           @id @default(uuid())
   pageId      String
-  page        BusinessPage     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  page        Organization     @relation(fields: [pageId], references: [id], onDelete: Cascade)
   userId      String
   user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   role        PageRole         @default(MEMBER)
@@ -368,6 +410,7 @@ model BusinessMembership {
 
   @@index([pageId, status])
   @@index([userId, status])
+  @@map("BusinessMembership")
 }
 
 enum OtpPurpose {
@@ -497,7 +540,7 @@ model Idea {
   authorUserId      String
   author            User             @relation("IdeaAuthor", fields: [authorUserId], references: [id], onDelete: Cascade)
   pageId            String?
-  page              BusinessPage?    @relation(fields: [pageId], references: [id], onDelete: SetNull)
+  page              Organization?    @relation(fields: [pageId], references: [id], onDelete: SetNull)
   kind              IdeaKind
   visibility        IdeaVisibility   @default(PUBLIC)
   status            IdeaStatus       @default(DRAFT)
@@ -530,6 +573,7 @@ model Idea {
   invites           IdeaInvite[]
   requests          ContactRequest[]
   documents         IdeaDocument[]
+  sections          IdeaSection[]
 
   @@index([status, visibility, publishedAt])
 }
@@ -556,6 +600,9 @@ model ContactRequest {
   respondedAt    DateTime?
   createdAt      DateTime         @default(now())
   disclosure     IdeaDisclosure?
+  /// Sent with "Request details": accepting also connects the two people.
+  withConnection Boolean          @default(false)
+  sectionAccess  SectionAccess[]
   documentAccess DocumentAccess[]
 
   @@index([ideaId, status])
@@ -739,7 +786,7 @@ model Event {
   /// NATIVE events are run on Baltic Nexus (registration, guest list, check-in); EXTERNAL ones link out.
   origin               EventOrigin         @default(EXTERNAL)
   organizerPageId      String?
-  organizerPage        BusinessPage?       @relation(fields: [organizerPageId], references: [id], onDelete: SetNull)
+  organizerPage        Organization?       @relation(fields: [organizerPageId], references: [id], onDelete: SetNull)
   visibility           EventVisibility     @default(PUBLIC)
   /// Native events only: null means unlimited.
   capacity             Int?
@@ -1052,4 +1099,499 @@ model FeedbackRequest {
   @@unique([meetingId, userId])
   @@index([userId, respondedAt])
   @@index([kind, createdAt])
+}
+
+// ---------------------------------------------------------------- Trust: facts per source, financials, score
+
+enum TrustTier {
+  DIAMOND
+  GOLD
+  SILVER
+  BRONZE
+  UNRATED
+}
+
+enum FactSource {
+  REGISTRY
+  REKVIZITAI
+  ADMIN
+  ORG
+}
+
+/// One observed value of one registry field from one source. The newest observation per field wins.
+model OrgFact {
+  id         String       @id @default(uuid())
+  orgId      String
+  org        Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  field      String
+  value      String
+  source     FactSource
+  sourceUrl  String?
+  observedAt DateTime
+  createdAt  DateTime     @default(now())
+
+  @@index([orgId, field, observedAt])
+}
+
+model OrgFinancial {
+  id         String       @id @default(uuid())
+  orgId      String
+  org        Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  year       Int
+  revenueEur Int?
+  profitEur  Int?
+  employees  Int?
+  source     FactSource
+  sourceUrl  String?
+  observedAt DateTime
+  createdAt  DateTime     @default(now())
+
+  @@index([orgId, year, observedAt])
+}
+
+/// A computed trust score with every point explained and sourced.
+model TrustAssessment {
+  id         String       @id @default(uuid())
+  orgId      String
+  org        Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  score      Int
+  tier       TrustTier
+  breakdown  Json
+  computedAt DateTime     @default(now())
+
+  @@index([orgId, computedAt])
+}
+
+/// A startup hub vouches for a startup organization; confirmed membership verifies the startup.
+model HubMembership {
+  hubOrgId      String
+  hub           Organization @relation("Hub", fields: [hubOrgId], references: [id], onDelete: Cascade)
+  startupOrgId  String
+  startup       Organization @relation("HubStartup", fields: [startupOrgId], references: [id], onDelete: Cascade)
+  requestedById String?
+  confirmedById String?
+  confirmedAt   DateTime?
+  createdAt     DateTime     @default(now())
+
+  @@id([hubOrgId, startupOrgId])
+}
+
+model OrgDocument {
+  id           String       @id @default(uuid())
+  orgId        String
+  org          Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  title        String
+  storageKey   String
+  filename     String
+  mimeType     String
+  sizeBytes    Int
+  isPublic     Boolean      @default(false)
+  uploadedById String
+  createdAt    DateTime     @default(now())
+}
+
+// ---------------------------------------------------------------- Idea sections
+
+enum IdeaSectionKind {
+  PROBLEM
+  SOLUTION
+  MONETIZATION
+  MARKET_RESEARCH
+  DESIGN_DOC
+  FINANCIALS
+  PORTFOLIO
+  PITCH_VIDEO
+}
+
+/// Rich idea content. Locked sections are shown only to requesters the author unlocks them for.
+model IdeaSection {
+  id           String          @id @default(uuid())
+  ideaId       String
+  idea         Idea            @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  kind         IdeaSectionKind
+  body         String?
+  url          String?
+  documentKey  String?
+  documentName String?
+  locked       Boolean         @default(true)
+  updatedAt    DateTime        @updatedAt
+
+  @@unique([ideaId, kind])
+}
+
+model SectionAccess {
+  requestId String
+  request   ContactRequest  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  kind      IdeaSectionKind
+  grantedAt DateTime        @default(now())
+
+  @@id([requestId, kind])
+}
+
+// ---------------------------------------------------------------- Go Vilnius visit manager
+
+enum GovLevel {
+  LEAD
+  MEMBER
+  PARTNER
+  REGIONAL
+  IT_ADMIN
+}
+
+/// A person's level in the Go Vilnius visit manager, and the institution they work for.
+model GovAccess {
+  userId    String       @id
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  level     GovLevel
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  grantedBy String
+  createdAt DateTime     @default(now())
+}
+
+enum VisitSector {
+  FINTECH
+  LIFESCI
+  GBS
+  VC
+  OTHER
+}
+
+enum VisitorType {
+  COMPANY
+  CONSULTANT
+  INVESTOR
+}
+
+enum VisitStatus {
+  RFI_RECEIVED
+  PLANNED
+  IN_PROGRESS
+  AWAITING_FEEDBACK
+  COMPLETED
+  CANCELLED
+}
+
+model Visit {
+  id                  String                @id @default(uuid())
+  refNo               String                @unique
+  company             String
+  sector              VisitSector
+  visitorType         VisitorType           @default(COMPANY)
+  goals               String?
+  consultant          String?
+  consultantFirm      String?
+  location            String?
+  startDate           DateTime              @db.Date
+  endDate             DateTime              @db.Date
+  status              VisitStatus           @default(PLANNED)
+  rfiId               String?
+  rfi                 Rfi?                  @relation(fields: [rfiId], references: [id], onDelete: SetNull)
+  leadUserId          String?
+  /// Set when the Lead marks the agenda final; the VIP link then shows it.
+  agendaFinalAt       DateTime?
+  shareTokenHash      String?               @unique
+  npsScore            Int?
+  isSample            Boolean               @default(false)
+  createdById         String
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  institutions        VisitInstitution[]
+  delegates           VisitDelegate[]
+  items               AgendaItem[]
+  proposals           AgendaProposal[]
+  emails              VisitEmail[]
+  tasks               VisitTask[]
+  documents           VisitDocument[]
+  costs               VisitCost[]
+  hours               VisitHours[]
+  statusEvents        VisitStatusEvent[]
+  surveys             VisitSurvey[]
+  institutionFeedback InstitutionFeedback[]
+
+  @@index([status, startDate])
+}
+
+model VisitInstitution {
+  visitId              String
+  visit                Visit        @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  orgId                String
+  org                  Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  /// Confirmation of the current dates and place; cleared whenever they change.
+  timePlaceConfirmedAt DateTime?
+  timePlaceConfirmedBy String?
+  addedAt              DateTime     @default(now())
+
+  @@id([visitId, orgId])
+  @@index([orgId])
+}
+
+model VisitDelegate {
+  id           String        @id @default(uuid())
+  visitId      String
+  visit        Visit         @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  name         String
+  email        String?
+  title        String?
+  organization String?
+  userId       String?
+  isPrimary    Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+  surveys      VisitSurvey[]
+
+  @@index([visitId])
+  @@index([userId])
+}
+
+enum AgendaKind {
+  MEETING
+  ACTIVITY
+  FLIGHT
+  HOTEL
+  TRANSPORT
+  MEAL
+}
+
+enum BookingStatus {
+  NOT_REQUESTED
+  REQUESTED
+  CONFIRMED
+}
+
+model AgendaItem {
+  id            String        @id @default(uuid())
+  visitId       String
+  visit         Visit         @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  date          DateTime      @db.Date
+  /// Local Vilnius time, HH:MM.
+  startTime     String?
+  endTime       String?
+  kind          AgendaKind    @default(MEETING)
+  title         String
+  location      String?
+  ownerOrgId    String?
+  /// Flight: airline, flightNo, from, to, departs, arrives. Hotel: name, address, checkIn, checkOut, reference. Transport/meal: provider, reference.
+  details       Json?
+  linkedOrgId   String?
+  linkedUserId  String?
+  linkedEventId String?
+  bookingStatus BookingStatus @default(NOT_REQUESTED)
+  publicNote    String?
+  /// Never shown on the VIP link or PDF.
+  internalNote  String?
+  vipVisible    Boolean       @default(true)
+  sortOrder     Int           @default(0)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([visitId, date, startTime])
+}
+
+enum ProposalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model AgendaProposal {
+  id           String         @id @default(uuid())
+  visitId      String
+  visit        Visit          @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  orgId        String
+  proposedById String
+  date         DateTime       @db.Date
+  startTime    String?
+  title        String
+  location     String?
+  note         String?
+  status       ProposalStatus @default(PENDING)
+  decidedById  String?
+  decidedAt    DateTime?
+  agendaItemId String?
+  createdAt    DateTime       @default(now())
+
+  @@index([visitId, status])
+}
+
+model VisitEmail {
+  id         String   @id @default(uuid())
+  visitId    String
+  visit      Visit    @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  template   String
+  subject    String
+  recipients String[]
+  sentById   String?
+  sentAt     DateTime @default(now())
+}
+
+model VisitTask {
+  id            String    @id @default(uuid())
+  visitId       String
+  visit         Visit     @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  title         String
+  assigneeId    String?
+  assigneeLabel String?
+  dueDate       DateTime? @db.Date
+  doneAt        DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([visitId])
+}
+
+model VisitDocument {
+  id           String   @id @default(uuid())
+  visitId      String
+  visit        Visit    @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  storageKey   String
+  filename     String
+  mimeType     String
+  sizeBytes    Int
+  uploadedById String
+  createdAt    DateTime @default(now())
+}
+
+enum CostCategory {
+  HOTEL
+  MEALS
+  TRANSPORT
+  VENUE
+  GIFTS
+  OTHER
+}
+
+model VisitCost {
+  id          String       @id @default(uuid())
+  visitId     String
+  visit       Visit        @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  category    CostCategory
+  description String
+  amountEur   Int
+  paidBy      String?
+  createdById String
+  createdAt   DateTime     @default(now())
+}
+
+model VisitHours {
+  id        String   @id @default(uuid())
+  visitId   String
+  visit     Visit    @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  userId    String
+  hours     Float
+  note      String?
+  createdAt DateTime @default(now())
+}
+
+model VisitStatusEvent {
+  id        String      @id @default(uuid())
+  visitId   String
+  visit     Visit       @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  status    VisitStatus
+  byId      String?
+  note      String?
+  createdAt DateTime    @default(now())
+
+  @@index([visitId, createdAt])
+}
+
+model AgendaTemplate {
+  id          String      @id @default(uuid())
+  name        String
+  sector      VisitSector
+  /// [{ day: 1, items: [{ startTime, title, kind, owner }] }]
+  days        Json
+  isSample    Boolean     @default(false)
+  createdById String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+enum RfiStatus {
+  NEW
+  ANSWERED
+  CLOSED
+}
+
+/// A request for information from a company or consultant, often the start of a visit.
+model Rfi {
+  id         String      @id @default(uuid())
+  refNo      String      @unique
+  company    String
+  contact    String?
+  sector     VisitSector
+  receivedAt DateTime    @db.Date
+  questions  String?
+  answer     String?
+  status     RfiStatus   @default(NEW)
+  isSample   Boolean     @default(false)
+  createdAt  DateTime    @default(now())
+  visits     Visit[]
+}
+
+model DataHubSection {
+  id           String   @id @default(uuid())
+  title        String
+  description  String?
+  scope        String?
+  completeness Int      @default(0)
+  isSample     Boolean  @default(false)
+  updatedAt    DateTime @updatedAt
+}
+
+enum GapCoverage {
+  YES
+  PARTIAL
+  NO
+}
+
+model DataGap {
+  id        String      @id @default(uuid())
+  need      String
+  coverage  GapCoverage
+  priority  String
+  isSample  Boolean     @default(false)
+  createdAt DateTime    @default(now())
+}
+
+/// Post-visit NPS survey for one delegate, answered from an emailed link.
+model VisitSurvey {
+  id          String         @id @default(uuid())
+  visitId     String
+  visit       Visit          @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  delegateId  String?
+  delegate    VisitDelegate? @relation(fields: [delegateId], references: [id], onDelete: SetNull)
+  tokenHash   String         @unique
+  nps         Int?
+  comment     String?
+  respondedAt DateTime?
+  expiresAt   DateTime
+  createdAt   DateTime       @default(now())
+}
+
+model InstitutionFeedback {
+  id        String   @id @default(uuid())
+  visitId   String?
+  visit     Visit?   @relation(fields: [visitId], references: [id], onDelete: SetNull)
+  orgId     String
+  authorId  String
+  note      String
+  isSample  Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+enum IssueStatus {
+  NEW
+  IN_PROGRESS
+  RESOLVED
+}
+
+model DataIssue {
+  id           String      @id @default(uuid())
+  title        String
+  area         String
+  reportedById String?
+  reportedBy   String?
+  status       IssueStatus @default(NEW)
+  isSample     Boolean     @default(false)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
 }

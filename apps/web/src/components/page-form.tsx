@@ -4,7 +4,7 @@ import { PAGE_KINDS, REVENUE_BUCKETS, SIZE_BUCKETS, type Page } from '@/lib/dire
 import { ErrorBox, Field } from './ui';
 
 export type PageInput = Pick<Page, 'kind' | 'name' | 'website' | 'description' | 'industry' | 'sizeBucket' | 'revenueBucket' | 'city' | 'country'>;
-const EMPTY: PageInput = { kind: 'COMPANY', name: '', website: null, description: null, industry: null, sizeBucket: null, revenueBucket: null, city: 'Vilnius', country: 'Lithuania' };
+const EMPTY: PageInput = { kind: 'BUSINESS', name: '', website: null, description: null, industry: null, sizeBucket: null, revenueBucket: null, city: 'Vilnius', country: 'Lithuania' };
 
 /** Create or edit a Business Page. */
 export function PageForm({ initial, submitLabel, onSubmit }: { initial?: PageInput; submitLabel: string; onSubmit: (p: PageInput) => Promise<void> }) {

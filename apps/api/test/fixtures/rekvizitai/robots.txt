@@ -1,0 +1,38 @@
+User-agent: *
+Disallow: /gmap.php
+Disallow: /de/unternehmen-vorschlagen/
+Disallow: /ru/predlozhenija-kompanii/
+Disallow: /es/propuestas-de-la-empresa/
+Disallow: /pl/propozycje-firm/
+Disallow: /security.php
+Disallow: /redirect/
+Disallow: /en/redirect/
+Disallow: /de/redirect/
+Disallow: /ru/redirect/
+Disallow: /es/redirect/
+Disallow: /pl/redirect/
+Disallow: /security.php
+Disallow: /nemokama-pdf-ataskaita/
+Disallow: /api/
+Disallow: /cdn-cgi/
+
+User-agent: Googlebot-Image
+Disallow: /timages/*.gif$
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: CCBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+User-agent: Google-Extended
+Allow: /

@@ -1,0 +1,255 @@
+{
+ "_data": [
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "5ef6b364-a5ff-47fb-8600-ff859214ef85",
+   "_revision": "2d45ae80-3784-45e0-962b-f0972a5f57f0",
+   "kodas": 0,
+   "pavadinimas": "Teisinis statusas neįregistruotas",
+   "name": "No legal proceedings"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "28797208-2fa6-47d3-80e4-e4e8842b44c5",
+   "_revision": "cb33dd32-3051-4025-b500-25daac82a9e4",
+   "kodas": 1,
+   "pavadinimas": "Reorganizuojamas",
+   "name": "Under Reorganization"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "0f40689e-10a1-4ded-9919-2d725924e27b",
+   "_revision": "c34b441c-e002-4c8a-807a-f8df9be81830",
+   "kodas": 2,
+   "pavadinimas": "Dalyvaujantis reorganizavime",
+   "name": "Participating in Reorganization"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "a85a856b-1721-411f-9eba-0c56daab7256",
+   "_revision": "873e0130-1ea2-435c-9283-74bf6f3e04e8",
+   "kodas": 3,
+   "pavadinimas": "Pertvarkomas",
+   "name": "Under Reformation"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "04aca49f-d1f9-47f8-af8a-5800eae51e6b",
+   "_revision": "fc52c0bc-5bee-4abc-986f-efb7c4eaf4c8",
+   "kodas": 4,
+   "pavadinimas": "Restruktūrizuojamas",
+   "name": "Under Restructuring"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "20a01d01-4e39-4d14-82f3-a9af198de63b",
+   "_revision": "432c800e-8e0e-40af-9cf8-8e10af71a165",
+   "kodas": 5,
+   "pavadinimas": "Bankrutuojantis",
+   "name": "Going Bankrupt"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "57e62cce-e84c-4b3d-a1af-8d84b1b8e3f2",
+   "_revision": "50e5d006-650a-4b7f-8ec6-01915c3a1422",
+   "kodas": 6,
+   "pavadinimas": "Bankrutavęs",
+   "name": "Bankrupt"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "adb14ebc-d6c5-4534-8dd9-b3d14e92b19f",
+   "_revision": "81d846eb-dbeb-4aab-922d-7ea081d55993",
+   "kodas": 7,
+   "pavadinimas": "Likviduojamas",
+   "name": "Under Liquidation"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "1cf22325-901f-4367-b5c9-08d800caa016",
+   "_revision": "b26191b1-dc01-48c6-adba-0b391eab10a4",
+   "kodas": 8,
+   "pavadinimas": "Dalyvaujantis atskyrime",
+   "name": "Participating in division"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "ff75611d-3e1b-491b-8c85-f2ba085815fe",
+   "_revision": "b3df59c0-031c-4c6e-98d0-52d5c100e295",
+   "kodas": 9,
+   "pavadinimas": "Inicijuojamas likvidavimas",
+   "name": "Liquidation being initiated"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "5bcfd61f-7810-4946-9bd3-6de946b56f18",
+   "_revision": "bc843ae3-9047-4218-914c-f1e5814e4739",
+   "kodas": 10,
+   "pavadinimas": "Išregistruotas",
+   "name": "Removed"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "4da4894c-62f8-4cf3-b97c-3746b20a1b60",
+   "_revision": "fc678c53-8a63-4c62-8821-9aadf4731e13",
+   "kodas": 11,
+   "pavadinimas": "Likviduotas",
+   "name": "Liquidated"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "eede2b09-4023-4298-a4a6-f6eb42308447",
+   "_revision": "301a7352-59f1-4b3b-902b-c880c21a0cb7",
+   "kodas": 12,
+   "pavadinimas": "Nepersiregistravęs",
+   "name": "Not Reregistered"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "dcc44db5-92ba-4523-bdce-0d9d42f1cfe3",
+   "_revision": "e3f4305a-b554-40ce-98b0-1f74df3cf580",
+   "kodas": 13,
+   "pavadinimas": "Bankrutuojantis",
+   "name": "Going bankrupt"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "7ddd12c6-624c-44fd-b16c-5f35318121b8",
+   "_revision": "593f2db7-9738-4f83-9023-97a423e9ab2a",
+   "kodas": 16,
+   "pavadinimas": "Inicijuojantis Europos bendrovės steigimą jungimosi būdu",
+   "name": "Initiating the Establishment of European Company by Joining"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "c534e36a-f53c-4407-bc60-ad70e25066a3",
+   "_revision": "3d462cd7-4339-420c-8de5-0017e35c5b07",
+   "kodas": 17,
+   "pavadinimas": "Inicijuojantis Europos bendrovės steigimą valdymo (holdingo) būdu",
+   "name": "Initiating the Establishment of European Company by Management (Holding)"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "335420e8-17e5-42e9-8609-149a9aa6e04d",
+   "_revision": "b4a85693-e8ad-41c8-a087-9518e5f279ba",
+   "kodas": 18,
+   "pavadinimas": "Europos bendrovė, kurios buveinė yra perkeliama",
+   "name": "European Company, which Registered Office  is Transfering"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "9881b8a7-8922-4816-b414-e507dc92b695",
+   "_revision": "78b76053-92cf-46dd-9345-5b2b56b0860f",
+   "kodas": 19,
+   "pavadinimas": "Inicijuojantis Europos kooperatinės bendrovės steigimą jungimosi būdu",
+   "name": "Initiating the Establishment of European Cooperative Society by Joining"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "cdaa9a4f-4ee1-401a-9de0-644d47af971f",
+   "_revision": "d9da218b-9d3f-485c-b5f4-6e0cfe4753e0",
+   "kodas": 20,
+   "pavadinimas": "Europos kooperatinė bendrovė, kurios buveinė perkeliama",
+   "name": "European Cooperative Society, which Registered Office is Transfering"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "e79febc5-f528-4a69-9142-272d88347eb6",
+   "_revision": "db25fb25-dae2-4353-8b0a-de7843662240",
+   "kodas": 21,
+   "pavadinimas": "Jungiama, peržengiant vienos valstybės ribas, akcinė bendrovė ar uždaroji akcinė bendrovė",
+   "name": "Cross-border merging of a public limited liability company or a private limited liability company"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "77ef42a0-6993-4e9c-832d-f335594f6ab4",
+   "_revision": "6e8a076c-7840-4d09-bedc-9cf7493b29d0",
+   "kodas": 22,
+   "pavadinimas": "Dalyvaujanti vienos valstybės ribas peržengiančiame jungimesi AB ar UAB",
+   "name": "Public or a private limited liability company participating in cross-border merging"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "74381b18-7ae6-4c1d-a34b-5d8603851476",
+   "_revision": "8432f251-07e8-4952-9093-4d36632e206f",
+   "kodas": 23,
+   "pavadinimas": "Jungiamas peržengiant vienos valstybės ribas juridinis asmuo",
+   "name": "Cross-border merging of a legal entity"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "9b5c14c0-0138-44f3-8346-ca466b450374",
+   "_revision": "18d72b5d-875a-40d8-936f-4b5353d1f3ba",
+   "kodas": 24,
+   "pavadinimas": "Dalyvaujantis jungimesi peržengiant vienos valstybės ribas juridinis asmuo",
+   "name": "Legal entity participating in cross-border merging"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "1768840c-d439-4b33-98aa-64f8d2c7acc5",
+   "_revision": "f081cb8e-f2fd-4b45-866d-8bbb932aa5f0",
+   "kodas": 25,
+   "pavadinimas": "Perkeliantis buveinę",
+   "name": "Transferring the registered office"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "d9230d9e-b6a3-440b-aa1b-5b48f1656340",
+   "_revision": "6cb3336b-2944-448a-ac93-4f2e420bed60",
+   "kodas": 26,
+   "pavadinimas": "Likviduojamas dėl bankroto",
+   "name": "Liquidation due to bankruptcy"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "06c9b6a9-8841-44a1-a04f-82766bb8d61a",
+   "_revision": "483ce1a0-b6d9-4159-8e57-f73c713aa3c3",
+   "kodas": 27,
+   "pavadinimas": "Jungiama peržengiant vienos valstybės ribas bendrovė",
+   "name": "Merged company in cross-border merging"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "e7b2ecf4-54ec-46ff-96ae-933ed1f13415",
+   "_revision": "7b5fe058-d080-43f0-8e5b-379f7642cae8",
+   "kodas": 28,
+   "pavadinimas": "Dalyvaujanti vienos valstybės ribas peržengiančiame jungimesi bendrovė",
+   "name": "Company participating in cross-border merging"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "6a85efc5-406f-4b8f-9ee8-6ecd7f63afb9",
+   "_revision": "c0404430-baad-4c0e-ac72-6d02f4c74793",
+   "kodas": 29,
+   "pavadinimas": "Pertvarkoma peržengiant vienos valstybės ribas bendrovė",
+   "name": "Cross-border conversion of a company"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "93783c7f-d7f7-4154-bd90-43015af9e6ac",
+   "_revision": "a45c11a3-8167-4e87-ba05-36ef3ec2f408",
+   "kodas": 30,
+   "pavadinimas": "Skaidoma peržengiant vienos valstybės ribas bendrovė",
+   "name": "Cross-border division of a company"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "0561e9cc-9df8-44ae-8bef-3d49f0fa1a71",
+   "_revision": "4d52943b-7df3-4cd9-8ad6-e05be61f0b98",
+   "kodas": 31,
+   "pavadinimas": "Inicijuojantis kontroliuojančiosios Europos bendrovės steigimą",
+   "name": "Initiating the establishment of a controlling European company"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Statusas",
+   "_id": "b0a9bfb0-e1a3-4964-9a83-4641e27b08a8",
+   "_revision": "01826d1e-c816-4e10-84a3-42071af833fa",
+   "kodas": 32,
+   "pavadinimas": "Perkeliantis buveinę į kitą valstybę",
+   "name": "Relocating the registered office to another country"
+  }
+ ],
+ "_page": {
+  "next": "WzMyLCAiYjBhOWJmYjAtZTFhMy00OTY0LTlhODMtNDY0MWUyN2IwOGE4Il0="
+ }
+}

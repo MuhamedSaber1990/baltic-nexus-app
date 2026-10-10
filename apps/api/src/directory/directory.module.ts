@@ -1,7 +1,8 @@
 import { Module } from '@nestjs/common';
-import { PagesController } from './pages.controller.js';
+import { TrustModule } from '../trust/trust.module.js';
+import { OrganizationsController } from './organizations.controller.js';
 import { PeopleController } from './people.controller.js';
 
-/** Business Pages and people search. */
-@Module({ controllers: [PagesController, PeopleController] })
+/** Organizations (open CVs, formerly Business Pages) and people search. */
+@Module({ imports: [TrustModule], controllers: [OrganizationsController, PeopleController] })
 export class DirectoryModule {}

@@ -8,7 +8,7 @@ const TYPES = ['GENERAL', 'INVESTOR', 'BUSINESS', 'STARTUP', 'ENTREPRENEUR'] as 
 
 /** Fields other users may see about a person. The email address is never included. */
 export const publicPerson = {
-  id: true, displayName: true, accountType: true,
+  id: true, displayName: true, accountType: true, verifiedInvestorAt: true,
   profile: { select: { headline: true, bio: true, city: true, country: true, linkedinUrl: true, industry: true, interests: true, goals: true } },
   pageMemberships: { where: { status: 'ACTIVE' as const, page: { status: 'ACTIVE' as const } }, select: { title: true, role: true, page: { select: { slug: true, name: true, kind: true } } } },
 };
@@ -39,7 +39,7 @@ export class PeopleController {
       },
       orderBy: { displayName: 'asc' }, take: 100, select: publicPerson,
     });
-    return people;
+    return people.map((p) => ({ ...p, verifiedInvestor: !!p.verifiedInvestorAt }));
   }
 
   /**
@@ -52,7 +52,7 @@ export class PeopleController {
     const p = await this.prisma.user.findFirst({ where: { id, status: 'ACTIVE' }, select: { ...publicPerson, profile: { select: { ...publicPerson.profile.select, discoverable: true } } } });
     if (!p || !(await this.canView(u, id, p.profile?.discoverable ?? false))) throw new NotFoundException('This profile is not available.');
     const { profile, ...rest } = p;
-    return { ...rest, profile: profile ? { ...profile, discoverable: undefined } : null };
+    return { ...rest, verifiedInvestor: !!rest.verifiedInvestorAt, profile: profile ? { ...profile, discoverable: undefined } : null };
   }
 
   private async canView(u: AuthUser, id: string, discoverable: boolean) {

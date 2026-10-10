@@ -68,7 +68,7 @@ export default function EventPage() {
           <div className="row" style={{ alignItems: 'center', gap: 16, borderBottom: '1px solid var(--line)', paddingBottom: 18, marginBottom: 18 }}>
             <DateBox date={e.startsAt} />
             <div style={{ minWidth: 0 }}>
-              <div className="eyebrow">{e.city}{e.organizerPage ? <> · <Link href={`/pages/${e.organizerPage.slug}`}>{e.organizerPage.name}</Link></> : e.organizerName ? ` · ${e.organizerName}` : ''}</div>
+              <div className="eyebrow">{e.city}{e.organizerPage ? <> · <Link href={`/organizations/${e.organizerPage.slug}`}>{e.organizerPage.name}</Link></> : e.organizerName ? ` · ${e.organizerName}` : ''}</div>
               <h1 style={{ fontSize: 22, margin: '4px 0 8px' }}>{e.title}</h1>
               <div className="tags">{e.visibility === 'PRIVATE' && <span className="tag">Private</span>}{native && <span className="tag">On Baltic Nexus</span>}
                 {[...e.audienceTags, ...e.topicTags].map((t) => <span key={t} className="tag">{t}</span>)}<span className="tag">{e.language.toUpperCase()}</span></div>

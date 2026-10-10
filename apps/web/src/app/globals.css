@@ -222,3 +222,21 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13px; min-width
 .govbar-fill { display: block; height: 100%; border-radius: 99px; background: var(--green); }
 @media (max-width: 760px) { .govitemrow { grid-template-columns: 1fr 1fr; } .govcards { grid-template-columns: 1fr; } }
 /* ---- end Go Vilnius data screens ---- */
+/* ---- Organizations and trust (tier badges, verified mark, revenue chart, score bars) ---- */
+.badge.tier-diamond { background: #e3eef6; color: #2b5a7a; }
+.badge.tier-gold { background: #f5ecd0; color: #7d5d10; }
+.badge.tier-silver { background: #eceff1; color: #4e5a62; }
+.badge.tier-bronze { background: #f3e3d6; color: #8a4f27; }
+.verified-mark { display: inline-flex; align-items: center; gap: 3px; font: 600 11px var(--font-body, inherit); color: var(--green); background: var(--ok-bg); border-radius: 99px; padding: 2px 8px; white-space: nowrap; vertical-align: middle; }
+.orgchart { width: 100%; max-width: 420px; height: auto; display: block; margin: 4px 0 12px; }
+.orgchart .bar { fill: var(--green); opacity: .85; }
+.orgchart .dot { fill: var(--orange, #d9792b); stroke: #fff; stroke-width: 1.5; }
+.orgchart .dot.neg { fill: var(--bad-fg); }
+.orgchart .axis { stroke: var(--line); }
+.orgchart .lbl { fill: var(--muted); font-size: 10px; }
+.trustbar { height: 5px; border-radius: 99px; background: var(--mute-bg); overflow: hidden; margin: 6px 0 4px; }
+.trustbar span { display: block; height: 100%; background: var(--green); border-radius: 99px; }
+.trustpts { font: 600 12px var(--font-mono, monospace); color: var(--ink); }
+.trustpts.full { color: var(--ok-fg); } .trustpts.none { color: var(--muted); }
+.factsrc { font-size: 11px; color: var(--muted); }
+.cvtext { white-space: pre-line; margin: 0; }

@@ -11,11 +11,23 @@ import { config } from '../config.js';
 import { Limit } from '../common/rate-limit.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
+/** One value or several (repeated parameters: ?topic=A&topic=B). */
+const many = <T extends z.ZodType<string>>(item: T) => z.union([item, z.array(item).max(30)]).optional().transform((v) => (v == null ? [] : Array.isArray(v) ? v : [v]));
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional();
 const listQuery = z.object({
-  city: z.string().optional(), country: z.string().optional(), audience: z.string().optional(), topic: z.string().optional(),
-  format: z.enum(['IN_PERSON', 'ONLINE', 'HYBRID']).optional(), price: z.enum(['FREE', 'PAID', 'UNKNOWN']).optional(),
-  lang: z.string().optional(), q: z.string().max(100).optional(), days: z.coerce.number().int().min(1).max(365).optional(),
+  city: z.string().optional(), country: z.string().optional(), audience: many(z.string().max(80)), topic: many(z.string().max(80)),
+  format: many(z.enum(['IN_PERSON', 'ONLINE', 'HYBRID'])), price: many(z.enum(['FREE', 'PAID', 'UNKNOWN'])),
+  lang: many(z.string().max(5)), q: z.string().max(100).optional(), days: z.coerce.number().int().min(1).max(365).optional(),
+  /** Date range in Vilnius days, inclusive. */
+  from: day, to: day,
 });
+
+/** The UTC moment a Vilnius calendar day starts. */
+function vilniusDayStart(d: string) {
+  const guess = new Date(`${d}T00:00:00Z`);
+  const local = new Date(new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Vilnius', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(guess).replace(' ', 'T') + 'Z');
+  return new Date(guess.getTime() - (local.getTime() - guess.getTime()));
+}
 
 const submission = z.object({
   title: z.string().min(3).max(200), organizerName: z.string().min(2).max(120), city: z.literal('Vilnius'),
@@ -52,10 +64,14 @@ export class EventsController {
   async list(@Query(new ZodPipe(listQuery)) q: z.infer<typeof listQuery>, @CurrentUser() u?: AuthUser) {
     const where: Prisma.EventWhereInput = {
       status: 'PUBLISHED', visibility: 'PUBLIC', mergedIntoId: null, OR: [{ endsAt: { gte: new Date() } }, { endsAt: null, startsAt: { gte: new Date(Date.now() - 6 * 3600_000) } }],
-      ...(q.city ? { city: q.city } : {}), ...(q.country ? { country: q.country } : {}), ...(q.format ? { format: q.format } : {}),
-      ...(q.price ? { priceType: q.price } : {}), ...(q.lang ? { language: q.lang } : {}),
-      ...(q.audience ? { audienceTags: { has: q.audience } } : {}), ...(q.topic ? { topicTags: { has: q.topic } } : {}),
-      ...(q.days ? { startsAt: { lte: new Date(Date.now() + q.days * 86_400_000) } } : {}),
+      ...(q.city ? { city: q.city } : {}), ...(q.country ? { country: q.country } : {}), ...(q.format.length ? { format: { in: q.format } } : {}),
+      ...(q.price.length ? { priceType: { in: q.price } } : {}), ...(q.lang.length ? { language: { in: q.lang } } : {}),
+      // Within a group any checked value matches; groups combine.
+      ...(q.audience.length ? { audienceTags: { hasSome: q.audience } } : {}), ...(q.topic.length ? { topicTags: { hasSome: q.topic } } : {}),
+      ...(q.days || q.from || q.to ? { startsAt: {
+        ...(q.from ? { gte: vilniusDayStart(q.from) } : {}),
+        ...(q.days || q.to ? { lte: new Date(Math.min(q.days ? Date.now() + q.days * 86_400_000 : Infinity, q.to ? vilniusDayStart(q.to).getTime() + 86_400_000 - 1 : Infinity)) } : {}),
+      } } : {}),
       ...(q.q ? { AND: [{ OR: [{ title: { contains: q.q, mode: 'insensitive' } }, { organizerName: { contains: q.q, mode: 'insensitive' } }, { venueName: { contains: q.q, mode: 'insensitive' } }] }] } : {}),
     };
     const events = await this.prisma.event.findMany({ where, orderBy: { startsAt: 'asc' }, take: 200, include: { links: { select: { id: true } } } });

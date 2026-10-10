@@ -3,6 +3,7 @@ import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { PrismaService } from '../prisma.service.js';
 import { MailService } from '../mail/mail.service.js';
 import { config } from '../config.js';
+import { tr } from '../common/i18n.js';
 
 export type CodePurpose = 'SIGN_IN' | 'RESET';
 
@@ -34,15 +35,19 @@ export class CodeService {
       this.prisma.otpCode.count({ where: { email, createdAt: { gt: new Date(now - 3_600_000) } } }),
     ]);
     if (lastMinute >= PER_MINUTE || lastHour >= PER_HOUR) return;
-    if (purpose === 'RESET' && !(await this.prisma.user.findUnique({ where: { email }, select: { id: true } }))) return;
+    const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, locale: true } });
+    if (purpose === 'RESET' && !user) return;
 
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
     const row = await this.prisma.otpCode.create({ data: { email, purpose, codeHash: this.hash(email, purpose, code), expiresAt: new Date(now + CODE_MINUTES * 60_000) } });
-    const why = purpose === 'RESET' ? 'reset your Baltic Nexus password' : 'sign in to Baltic Nexus';
+    const reset = purpose === 'RESET';
+    const en = `Your code to ${reset ? 'reset your Baltic Nexus password' : 'sign in to Baltic Nexus'} is:\n\n${code}\n\nIt works once and expires in ${CODE_MINUTES} minutes. If you didn't ask for it, ignore this email; nobody can sign in without the code.\n`;
+    const lt = `Jūsų kodas ${reset ? 'Baltic Nexus slaptažodžiui atkurti' : 'prisijungti prie Baltic Nexus'}:\n\n${code}\n\nKodas tinka vieną kartą ir galioja ${CODE_MINUTES} min. Jei jo neprašėte, nekreipkite dėmesio į šį laišką; be kodo niekas negali prisijungti.\n`;
+    // Existing accounts get their own language; a new address gets both, English first.
     await this.mail.send({
       key: `code:${row.id}`, type: 'auth.code', to: email, priority: 'high',
-      subject: `${code} is your Baltic Nexus code`,
-      text: `Your code to ${why} is:\n\n${code}\n\nIt works once and expires in ${CODE_MINUTES} minutes. If you didn't ask for it, ignore this email; nobody can sign in without the code.\n`,
+      subject: user ? tr(user.locale, { en: `${code} is your Baltic Nexus code`, lt: `${code} – jūsų Baltic Nexus kodas` }) : `${code} is your Baltic Nexus code / jūsų Baltic Nexus kodas`,
+      text: user ? tr(user.locale, { en, lt }) : `${en}\n---\n\n${lt}`,
     });
   }
 

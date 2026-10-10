@@ -12,6 +12,7 @@ import { NotificationService } from '../network/notifications.js';
 import { EventsModule } from '../events/events.module.js';
 import { EventPlatformService } from '../events/platform.service.js';
 import { config } from '../config.js';
+import { tr } from '../common/i18n.js';
 import type { FeedbackRequest, Prisma } from '../generated/prisma/client.js';
 
 const ANSWER_DAYS = 30;
@@ -81,24 +82,33 @@ export class FeedbackService implements OnModuleInit {
       const claimed = await this.prisma.meeting.updateMany({ where: { id: m.id, feedbackRequestedAt: null }, data: { feedbackRequestedAt: now } });
       if (!claimed.count) continue;
       for (const [me, other] of [[m.organizer, m.invitee], [m.invitee, m.organizer]] as const) {
-        if (me.status === 'ACTIVE') sent += await this.create('MEETING', [me.id], { meetingId: m.id }, `your meeting with ${other.displayName}`, now);
+        if (me.status === 'ACTIVE') sent += await this.create('MEETING', [me.id], { meetingId: m.id }, other.displayName, now);
       }
     }
     return sent;
   }
 
+  /** `what` is the event title, or for a meeting the other person's name. */
   private async create(kind: 'EVENT' | 'MEETING', userIds: string[], subject: { eventId?: string; meetingId?: string }, what: string, now: Date) {
     if (!userIds.length) return 0;
     const tokens = new Map(userIds.map((id) => [id, newToken()]));
     const rows = await this.prisma.feedbackRequest.createManyAndReturn({ skipDuplicates: true, select: { id: true, userId: true },
       data: userIds.map((userId) => ({ kind, userId, ...subject, tokenHash: hashToken(tokens.get(userId)!), expiresAt: addDays(now, ANSWER_DAYS) })) });
-    const users = new Map((await this.prisma.user.findMany({ where: { id: { in: rows.map((r) => r.userId) } }, select: { id: true, email: true, displayName: true } })).map((u) => [u.id, u]));
+    const users = new Map((await this.prisma.user.findMany({ where: { id: { in: rows.map((r) => r.userId) } }, select: { id: true, email: true, displayName: true, locale: true } })).map((u) => [u.id, u]));
     for (const r of rows) {
       const u = users.get(r.userId)!;
-      await this.notify.notify(u.id, 'feedback.request', kind === 'EVENT' ? `How was ${what}?` : `How did ${what} go?`, { link: '/feedback' });
-      await this.mail.send({ key: `feedback:${r.id}`, type: 'feedback.request', to: u.email, subject: kind === 'EVENT' ? `How was ${what}?` : `How did ${what} go?`,
-        text: `Hello ${u.displayName},\n\n${kind === 'EVENT' ? `Thanks for coming to ${what}.` : `We hope ${what} was useful.`} Two quick questions, under a minute: ${config().WEB_ORIGIN}/feedback/t/${tokens.get(u.id)}\n\n`
-          + `${kind === 'EVENT' ? 'Organizers see only totals and unsigned comments, never your name.' : 'The other person never sees your answer.'} The link works for ${ANSWER_DAYS} days.\n` });
+      const ev = kind === 'EVENT';
+      const title = tr(u.locale, ev
+        ? { en: `How was ${what}?`, lt: `Kaip jums patiko renginys „${what}“?` }
+        : { en: `How did your meeting with ${what} go?`, lt: `Kaip pavyko susitikimas su ${what}?` });
+      const link = `${config().WEB_ORIGIN}/feedback/t/${tokens.get(u.id)}`;
+      await this.notify.notify(u.id, 'feedback.request', title, { link: '/feedback' });
+      await this.mail.send({ key: `feedback:${r.id}`, type: 'feedback.request', to: u.email, subject: title,
+        text: tr(u.locale, {
+          en: `Hello ${u.displayName},\n\n${ev ? `Thanks for coming to ${what}.` : `We hope your meeting with ${what} was useful.`} Two quick questions, under a minute: ${link}\n\n`
+            + `${ev ? 'Organizers see only totals and unsigned comments, never your name.' : 'The other person never sees your answer.'} The link works for ${ANSWER_DAYS} days.\n`,
+          lt: `Sveiki, ${u.displayName},\n\n${ev ? `Dėkojame, kad dalyvavote renginyje „${what}“.` : `Tikimės, kad susitikimas su ${what} buvo naudingas.`} Du trumpi klausimai, užtruksite mažiau nei minutę: ${link}\n\n`
+            + `${ev ? 'Organizatoriai mato tik bendrus rezultatus ir nepasirašytus komentarus, bet niekada – jūsų vardo.' : 'Kitas asmuo niekada nemato jūsų atsakymo.'} Nuoroda galioja ${ANSWER_DAYS} d.\n` }) });
     }
     return rows.length;
   }

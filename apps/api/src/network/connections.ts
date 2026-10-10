@@ -9,6 +9,7 @@ import { MailService } from '../mail/mail.service.js';
 import { NotificationService } from './notifications.js';
 import { RealtimeService } from './realtime.js';
 import { config } from '../config.js';
+import { tr } from '../common/i18n.js';
 
 const ATTENDING = ['GOING', 'REGISTERED', 'CHECKED_IN'] as const;
 const REQUESTS_PER_DAY = 20;
@@ -100,10 +101,14 @@ export class ConnectionsController {
     try {
       const c = await this.prisma.connection.create({ data: { requesterId: u.id, addresseeId: target!, ...pair(u.id, target!), note: b.note,
         origin: b.eventId ? 'EVENT' : b.pageId ? 'PAGE' : 'SEARCH', originEventId: b.eventId, originPageId: b.pageId } });
-      await this.notify.notify(target!, 'connection.request', `${u.displayName} wants to connect`, { body: b.note, link: '/network' });
-      const to = await this.prisma.user.findUniqueOrThrow({ where: { id: target! }, select: { email: true, displayName: true } });
-      await this.mail.send({ key: `connection:${c.id}`, type: 'connection.request', to: to.email, subject: `${u.displayName} wants to connect on Baltic Nexus`,
-        text: `Hello ${to.displayName},\n\n${u.displayName} would like to connect.${b.note ? `\n\n“${b.note}”` : ''}\n\nAccept or decline: ${config().WEB_ORIGIN}/network\n` });
+      const to = await this.prisma.user.findUniqueOrThrow({ where: { id: target! }, select: { email: true, displayName: true, locale: true } });
+      await this.notify.notify(target!, 'connection.request', tr(to.locale, { en: `${u.displayName} wants to connect`, lt: `${u.displayName} nori tapti jūsų kontaktu` }), { body: b.note, link: '/network' });
+      const quote = b.note ? `\n\n“${b.note}”` : '';
+      await this.mail.send({ key: `connection:${c.id}`, type: 'connection.request', to: to.email,
+        subject: tr(to.locale, { en: `${u.displayName} wants to connect on Baltic Nexus`, lt: `${u.displayName} nori tapti jūsų kontaktu Baltic Nexus platformoje` }),
+        text: tr(to.locale, {
+          en: `Hello ${to.displayName},\n\n${u.displayName} would like to connect.${quote}\n\nAccept or decline: ${config().WEB_ORIGIN}/network\n`,
+          lt: `Sveiki, ${to.displayName},\n\n${u.displayName} norėtų tapti jūsų kontaktu.${quote}\n\nPriimkite arba atmeskite: ${config().WEB_ORIGIN}/network\n` }) });
       return c;
     } catch (e) {
       if ((e as { code?: string }).code === 'P2002') throw new ConflictException('You are already connected, or a request is waiting.');
@@ -136,7 +141,8 @@ export class ConnectionsController {
       if (c.note) await tx.message.create({ data: { conversationId: conversation.id, senderId: c.requesterId, body: c.note, createdAt: c.createdAt } });
       return conversation;
     });
-    await this.notify.notify(c.requesterId, 'connection.accepted', `${u.displayName} accepted your request`, { link: `/messages/${conv.id}` });
+    const requester = await this.prisma.user.findUnique({ where: { id: c.requesterId }, select: { locale: true } });
+    await this.notify.notify(c.requesterId, 'connection.accepted', tr(requester?.locale, { en: `${u.displayName} accepted your request`, lt: `${u.displayName} priėmė jūsų kontakto užklausą` }), { link: `/messages/${conv.id}` });
     return { ok: true, conversationId: conv.id };
   }
 

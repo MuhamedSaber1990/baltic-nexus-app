@@ -11,7 +11,11 @@ const COLLECT: [string, string][] = [
   ['Someone invites you to an event', 'Your email address, who invited you, and whether you accepted. If you never create an account, the invitation is deleted 30 days after it expires. Access codes are stored only as hashes and record who used them.'],
   ['You connect and send messages', 'Connection requests and their notes, who you are connected with, your messages and files you send, when they were read, notifications, people you blocked, and reports you make. Only the two people in a conversation can read it; admins see a message only when one of them reports it. If a message stays unread for 10 minutes we email the recipient that it arrived, without its text.'],
   ['You arrange meetings and use the calendar', 'Meetings you propose or accept: who, when, where or the call link, your note and the answer. Your private calendar link shows your events and meetings to any app or person that has it; you can replace it on the calendar page at any time.'],
-  ['You create or join a Business Page', 'The page details you enter (name, website, industry, size and revenue bands, city). When you ask to join a page: your job title and message, which the page’s admins see, and their decision.'],
+  ["You create or join an organization", "The organization details you enter (name, website, industry, registry facts, revenue history, market research and documents) and, when you ask to join, your job title and message. Organization pages show their members and, to the roles the organization allows, the events its people attend."],
+  ["We assess an organization’s trust", "Company facts from the Lithuanian Registry Centre’s open data, from the public company directory rekvizitai.vz.lt (fetched only when an admin asks), and from what the organization or an admin enters with proof. Each value is shown with its source and date, and the score with its reasons is shown on the organization page."],
+  ["You visit Vilnius through Go Vilnius", "Your name, title, organization and, if given, email address; your visit dates, agenda and meetings; travel details Go Vilnius enters, such as flights, hotels and transport; and your survey answer. The agenda is shared with the institutions taking part in the visit (for example Investuok Lietuvoje or a regional agency) and with you through a private link. Internal notes, costs and tasks are visible only to Go Vilnius staff."],
+  ["You work for Go Vilnius or a partner institution", "Your access level, your institution and the changes you make in the visit manager, which are recorded in an audit log."],
+  ["You choose a language or are verified as an investor", "Your language (English or Lithuanian) and, if an admin verifies you as an investor, the date of that verification."],
   ['You apply for a role', 'The role you ask for (Investor, Business, Startup or Entrepreneur), your organization, website and LinkedIn links, your note, and the admin’s decision and any note sent to you.'],
   ['You browse or use the service', 'Your IP address and the pages and actions you request, in short-lived server logs used for security and abuse protection.'],
   ['You save interests or events', 'The cities, topics and events you choose, and whether you want the weekly digest.'],
@@ -30,6 +34,8 @@ const BASES: [string, string][] = [
   ['To ask for and use feedback', ', and to report how investors take part in Vilnius events: our legitimate interest in improving events and the platform, Article 6(1)(f). Answering is optional, and you can object to the investor report by writing to us.'],
   ['To suggest people worth meeting', 'at events you attend, from the interests, goals, role and industry on your profile: our legitimate interest in helping attendees meet, Article 6(1)(f). Suggestions are computed by a transparent formula; the second opinion from Groq never decides who is shown. Hide yourself from an event’s guest list or turn off discovery to opt out.'],
   ['To keep the service secure', '(logs, rate limits, sign-in attempt records, audit history): our legitimate interest in preventing abuse, Article 6(1)(f).'],
+  ["To organize a Go Vilnius visit you take part in", ": to carry out the arrangements made with Go Vilnius and our legitimate interest in coordinating the partner institutions, Article 6(1)(b) and (f). Travel details are used only to run the visit."],
+  ["To show organization trust scores", ": our legitimate interest in helping members judge whom they deal with, Article 6(1)(f), using public registry data and data organizations provide. Organizations can correct their data or object."],
 ];
 
 const PROVIDERS: [string, string, string][] = [
@@ -49,6 +55,8 @@ const KEEP = [
   'Feedback: unanswered requests are deleted 30 days after the link expires; comments are erased after 24 months, keeping only the rating.',
   'Second opinions from Groq: kept 90 days so the same question isn’t asked twice.',
   'Security and audit records: 24 months. Server logs: rotated automatically and kept only for a short time.',
+  "Go Vilnius visits: kept while Go Vilnius needs them for follow-up and reporting. Visitor links stop working when Go Vilnius shares a new version, survey links expire after 30 days, and unanswered surveys are deleted 30 days later. Deleting an account unlinks it from visits.",
+  "Organization facts and trust history: kept while the organization page exists.",
   'Backups: 14 days, then deleted.',
 ];
 

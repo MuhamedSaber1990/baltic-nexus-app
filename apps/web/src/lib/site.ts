@@ -7,5 +7,5 @@ export const site = {
   controller: process.env.NEXT_PUBLIC_CONTROLLER_NAME || 'the Baltic Nexus team',
   contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'hello@example.com',
   country: 'Lithuania',
-  updated: '9 October 2026',
+  updated: '10 October 2026',
 };

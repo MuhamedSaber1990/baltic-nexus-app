@@ -205,3 +205,87 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13px; min-width
 .langswitch { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
 .langswitch button { border: 0; background: transparent; padding: 3px 9px; font: 600 11px var(--font-body, inherit); cursor: pointer; color: var(--muted); }
 .langswitch button.active { background: var(--green); color: #fff; }
+
+/* ---------- Go Vilnius visits: visit manager panel and the visitor's agenda */
+.visit-filters { margin-bottom: 18px; gap: 10px; }
+.visit-table tbody tr { cursor: pointer; transition: background .12s; }
+.visit-table tbody tr:hover, .visit-table tbody tr.on { background: #f4f7f1; }
+.visit-table tbody tr:focus-visible { outline: 2px solid #9eb8a1; outline-offset: -2px; }
+.visit-table .badge + div, .visit-table td > div > .badge { margin-top: 4px; }
+.visit-dates { font-size: 11px; }
+.visit-rowlink { color: inherit; text-decoration: none; }
+.visit-rowlink:hover b { color: var(--green); }
+.visit-overlay { position: fixed; inset: 0; z-index: 40; display: flex; justify-content: flex-end; }
+.visit-scrim { position: absolute; inset: 0; border: 0; padding: 0; background: rgba(20, 37, 34, .28); cursor: default; animation: visit-fade .15s ease-out; }
+.visit-panel { position: relative; width: min(760px, 100%); height: 100%; background: var(--paper); box-shadow: -18px 0 48px rgba(27, 48, 41, .16); display: flex; flex-direction: column; animation: visit-slide .2s ease-out; }
+.visit-panelhead { padding: 20px 24px 0; background: #fff; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+.visit-panelhead h2 { font: 700 22px var(--font-head); letter-spacing: -.8px; }
+.visit-close { border: 0; background: transparent; font-size: 24px; line-height: 1; color: var(--muted); padding: 2px 6px; border-radius: 6px; }
+.visit-close:hover { background: var(--mute-bg); color: var(--ink); }
+.visit-tabs { display: flex; gap: 2px; overflow-x: auto; margin: 6px -4px 0; }
+.visit-tabs .tab { border-radius: 7px 7px 0 0; white-space: nowrap; border-bottom: 2px solid transparent; }
+.visit-tabs .tab.active { box-shadow: none; border-bottom-color: var(--green); }
+.visit-panelbody { flex: 1; overflow-y: auto; padding: 20px 24px 48px; }
+.visit-section { border: 1px solid var(--line); border-radius: 12px; background: #fff; padding: 16px 18px; }
+.visit-day { display: grid; gap: 0; }
+.visit-day .sectiontitle { text-transform: capitalize; }
+.visit-form { display: grid; gap: 4px; padding: 14px 16px; border: 1px dashed #c9d6c7; border-radius: 10px; background: #fbfcf8; margin-bottom: 10px; }
+.visit-section.visit-form { border-style: solid; border-color: var(--line); background: #fff; }
+.visit-form .check { margin-top: 10px; }
+.visit-form .btnrow { margin-top: 12px; }
+textarea.field.visit-short { min-height: 64px; }
+.visit-actions { margin-top: 8px; }
+.visit-linktags { margin-top: 6px; }
+.visit-internal { margin-top: 6px; padding: 6px 8px; border-radius: 6px; background: var(--warn-bg); color: var(--warn-fg); }
+.visit-share .btn { flex-shrink: 0; }
+.visit-linkbox { margin-top: 10px; }
+.visit-linkbox .field { flex: 1 1 320px; }
+.visit-picker { position: relative; }
+.visit-picker .tags { margin-bottom: 6px; }
+.visit-results { display: grid; gap: 2px; margin-top: 4px; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: #fff; box-shadow: var(--shadow); max-height: 260px; overflow-y: auto; }
+.visit-results button { text-align: left; border: 0; background: transparent; padding: 7px 8px; border-radius: 6px; font-size: 13px; }
+.visit-results button:hover { background: var(--pale); }
+.visit-addrow { margin-top: 12px; }
+.visit-addrow .field { flex: 1; }
+.visit-pre { white-space: pre-wrap; margin: 4px 0 0; }
+.visit-recipients { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.visit-task { align-items: flex-start; flex-wrap: nowrap; }
+.visit-task input { accent-color: var(--green); margin-top: 3px; }
+.visit-done { text-decoration: line-through; color: var(--muted); }
+.visit-delegate { padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid #eef1ea; align-items: end; }
+.visit-timeline { list-style: none; margin: 0; padding: 0 0 0 22px; border-left: 2px solid var(--line); display: grid; gap: 16px; }
+.visit-timeline li { position: relative; }
+.visit-timeline li::before { content: ''; position: absolute; left: -29px; top: 3px; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid #c9d2c7; }
+.visit-timeline li.done::before { background: var(--green); border-color: var(--green); }
+.visit-timeline li.now::before { background: var(--lime); border-color: var(--green); box-shadow: 0 0 0 4px #e9f1e8; }
+.visit-timeline li.bad::before { background: var(--bad-bg); border-color: var(--danger); }
+.visit-mine { display: block; color: inherit; text-decoration: none; }
+.visit-mine:hover { border-color: #9eb8a1; }
+.visit-mine h3 { font: 700 16px var(--font-head); margin: 4px 0; }
+@keyframes visit-slide { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes visit-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 600px) { .visit-panelhead, .visit-panelbody { padding-left: 16px; padding-right: 16px; } }
+
+.agenda-page { max-width: 860px; margin: 0 auto; }
+.agenda-doc { display: grid; gap: 18px; }
+.agenda-company { font: 800 clamp(26px, 4vw, 36px)/1.1 var(--font-head); letter-spacing: -1.2px; margin: 6px 0 4px; }
+.agenda-meta { margin-top: 18px; }
+.agenda-day .sectiontitle { font-size: 15px; text-transform: capitalize; margin-bottom: 12px; color: var(--green); }
+.agenda-title { font: 700 15px var(--font-head); }
+.agenda-facts { margin-top: 4px; }
+.agenda-link { margin-top: 8px; padding: 8px 10px; border-left: 3px solid var(--lime); background: #f8faf5; border-radius: 0 6px 6px 0; font-size: 13px; }
+.agenda-link .label { display: block; margin-bottom: 2px; }
+.agenda-note { margin: 8px 0 0; white-space: pre-wrap; }
+.agenda-foot { text-align: center; }
+.nps-scale { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 4px; }
+.nps-btn { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 10px 0; font-weight: 700; color: var(--ink); }
+.nps-btn.on { background: var(--green); border-color: var(--green); color: #fff; }
+@media print {
+  body:has(.agenda-doc) .topbar, body:has(.agenda-doc) .side, body:has(.agenda-doc) .footer, body:has(.agenda-doc) .setupbar, .noprint, .toast { display: none !important; }
+  body:has(.agenda-doc) { background: #fff; }
+  body:has(.agenda-doc) .layout { display: block; }
+  body:has(.agenda-doc) .content { padding: 0; max-width: none; }
+  .agenda-doc .panel, .agenda-doc .slot { box-shadow: none; break-inside: avoid; }
+  .agenda-day { break-inside: auto; }
+}
+/* ---------- end Go Vilnius visits */

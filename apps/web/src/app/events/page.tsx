@@ -40,7 +40,7 @@ export default function EventsPage() {
       {loading && !data ? <Loading /> : data?.length ? <div className="cards">{data.map((e) => <EventCard key={e.id} e={e} onSave={save} />)}</div>
         : <Empty>{f.q || f.audience || f.topic || f.format || f.lang || f.days
             ? 'No events match these filters. Try another city or a wider date range.'
-            : <>No upcoming events listed{f.city ? ` in ${f.city}` : ''} yet. Organizing one? <Link href="/events/submit">Submit it</Link>.</>}</Empty>}
+            : <>No upcoming events listed{f.city ? ` in ${f.city}` : ''} yet. Organizing one? <Link href="/events/new">Add it</Link>.</>}</Empty>}
     </>
   );
 }

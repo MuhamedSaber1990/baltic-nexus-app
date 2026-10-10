@@ -20,7 +20,9 @@ const nextConfig: NextConfig = {
   },
   // The deal flow became the Idea Panel; keep old links working.
   async redirects() {
-    return [{ source: '/deals', destination: '/ideas', permanent: true }, { source: '/deals/:path*', destination: '/ideas', permanent: true }];
+    return [{ source: '/deals', destination: '/ideas', permanent: true }, { source: '/deals/:path*', destination: '/ideas', permanent: true },
+      // Creating and submitting events became one page.
+      { source: '/events/submit', destination: '/events/new', permanent: true }];
   },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];

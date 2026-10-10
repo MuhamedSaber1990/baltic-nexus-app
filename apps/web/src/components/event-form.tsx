@@ -3,20 +3,22 @@ import { useState, type FormEvent } from 'react';
 import { useApi } from '@/lib/api';
 import { fromLocalInput, toLocalInput } from '@/lib/format';
 import { useSession } from './providers';
+import { useT } from '@/lib/i18n';
 import { Chips, ErrorBox, Field } from './ui';
 
 export interface EventInput {
   title: string; summary: string; startsAt: string; endsAt: string; venueName: string; address: string; format: string; language: string;
   audienceTags: string[]; topicTags: string[]; visibility: 'PUBLIC' | 'PRIVATE'; capacity: number | null; waitlistEnabled: boolean;
-  registrationClosesAt: string | null; guestListVisibility: 'ATTENDEES' | 'ORGANIZER_ONLY'; organizerPageId: string | null;
+  registrationClosesAt: string | null; guestListVisibility: 'ATTENDEES' | 'ORGANIZER_ONLY'; organizerPageId: string | null; canonicalUrl: string | null;
 }
 
 const EMPTY: EventInput = { title: '', summary: '', startsAt: '', endsAt: '', venueName: '', address: '', format: 'IN_PERSON', language: 'en', audienceTags: [], topicTags: [],
-  visibility: 'PUBLIC', capacity: null, waitlistEnabled: true, registrationClosesAt: null, guestListVisibility: 'ATTENDEES', organizerPageId: null };
+  visibility: 'PUBLIC', capacity: null, waitlistEnabled: true, registrationClosesAt: null, guestListVisibility: 'ATTENDEES', organizerPageId: null, canonicalUrl: null };
 
 /** Create or edit a native event. Times are entered in local time and stored as UTC. */
 export function EventForm({ initial, submitLabel, editing, onSubmit }: { initial?: Partial<EventInput>; submitLabel: string; editing?: boolean; onSubmit: (v: Record<string, unknown>) => Promise<void> }) {
   const { me } = useSession();
+  const t = useT();
   const { data: meta } = useApi<{ audiences: string[]; topics: string[] }>('/events/meta');
   const [v, setV] = useState<EventInput>({ ...EMPTY, ...initial,
     startsAt: initial?.startsAt ? toLocalInput(initial.startsAt) : '', endsAt: initial?.endsAt ? toLocalInput(initial.endsAt) : '',
@@ -32,7 +34,7 @@ export function EventForm({ initial, submitLabel, editing, onSubmit }: { initial
         title: v.title, summary: v.summary || undefined, startsAt: fromLocalInput(v.startsAt), endsAt: fromLocalInput(v.endsAt),
         venueName: v.venueName || undefined, address: v.address || undefined, format: v.format, language: v.language, audienceTags: v.audienceTags, topicTags: v.topicTags,
         visibility: v.visibility, capacity: v.capacity, waitlistEnabled: v.waitlistEnabled, guestListVisibility: v.guestListVisibility,
-        registrationClosesAt: v.registrationClosesAt ? fromLocalInput(v.registrationClosesAt) : null,
+        registrationClosesAt: v.registrationClosesAt ? fromLocalInput(v.registrationClosesAt) : null, canonicalUrl: v.canonicalUrl || null,
         ...(editing ? {} : { organizerPageId: v.organizerPageId }),
       });
     } catch (x) { setErr(x as Error); } finally { setBusy(false); }
@@ -51,6 +53,7 @@ export function EventForm({ initial, submitLabel, editing, onSubmit }: { initial
         <Field label="Format"><select id="ev-format" className="field" value={v.format} onChange={set('format')}><option value="IN_PERSON">In person</option><option value="HYBRID">Hybrid</option><option value="ONLINE">Online</option></select></Field>
         <Field label="Language"><select id="ev-lang" className="field" value={v.language} onChange={set('language')}><option value="en">English</option><option value="lt">Lithuanian</option><option value="lv">Latvian</option><option value="et">Estonian</option></select></Field>
       </div>
+      <Field label={t('Event page link (optional)')}><input id="ev-url" className="field" type="url" placeholder="https://" value={v.canonicalUrl ?? ''} onChange={set('canonicalUrl')} /></Field>
       <Field label="Description"><textarea id="ev-summary" className="field" maxLength={2000} value={v.summary} onChange={set('summary')} /></Field>
       <div><span className="formlabel">Audience</span><Chips options={meta?.audiences ?? []} value={v.audienceTags} onChange={(a) => setV({ ...v, audienceTags: a.slice(0, 6) })} /></div>
       <div><span className="formlabel">Topics (up to 4)</span><Chips options={(meta?.topics ?? []).filter((t) => t !== 'Other')} value={v.topicTags} onChange={(t) => setV({ ...v, topicTags: t.slice(0, 4) })} /></div>

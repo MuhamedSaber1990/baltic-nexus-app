@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { EventFeedback } from '@/components/event-feedback';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { api, useApi } from '@/lib/api';
@@ -114,6 +115,7 @@ function Manage() {
               onSubmit={async (v) => { await api(`/events/${id}/manage`, { method: 'PATCH', json: v }); toast('Saved.'); reload(); }} /></div>
         </div>
         <div className="stack">
+          <EventFeedback id={id} />
           {!e.cancelledAt && <Access id={id} />}
           {!e.cancelledAt && <div className="panel"><p className="sectiontitle">Cancel the event</p>
             <p className="small muted">Everyone registered or waitlisted gets an email. This cannot be undone.</p>

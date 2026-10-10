@@ -15,11 +15,11 @@ export function Shell({ children }: { children: ReactNode }) {
   const can = useCan();
   const ws = me?.workspaces;
   // Link views and sign-in show no workspace tabs; public information pages show tabs but no sidebar.
-  const bare = path === '/login' || path.startsWith('/invite/');
+  const bare = path === '/login' || path.startsWith('/invite/') || path.startsWith('/feedback/t/');
   const pageOnly = bare || ['/', '/about', '/privacy', '/terms', '/account', '/onboarding', '/set-password'].includes(path);
-  const needsSetup = !!me?.user && !me.user.onboarded && !['/onboarding', '/set-password', '/login'].includes(path);
+  const needsSetup = !!me?.user && !me.user.onboarded && !['/onboarding', '/set-password', '/login'].includes(path) && !path.startsWith('/feedback/t/');
 
-  const area = path.startsWith('/dashboard') || path.startsWith('/calendar') ? 'home' : path.startsWith('/ideas') ? 'ideas' : path.startsWith('/admin') ? 'admin' : ['/people', '/pages', '/network', '/messages', '/notifications'].some((p) => path.startsWith(p)) ? 'network' : 'events';
+  const area = path.startsWith('/dashboard') || path.startsWith('/calendar') || path.startsWith('/feedback') ? 'home' : path.startsWith('/ideas') ? 'ideas' : path.startsWith('/admin') ? 'admin' : ['/people', '/pages', '/network', '/messages', '/notifications'].some((p) => path.startsWith(p)) ? 'network' : 'events';
   const tabs = [
     { key: 'home', href: '/dashboard', label: 'Dashboard', show: !!me?.user },
     { key: 'events', href: '/events', label: 'Events' },
@@ -32,6 +32,7 @@ export function Shell({ children }: { children: ReactNode }) {
     home: [
       { href: '/dashboard', label: 'Overview', icon: '⌂' },
       { href: '/calendar', label: 'Calendar', icon: '▦' },
+      { href: '/feedback', label: 'Feedback', icon: '★' },
       { href: '/events/mine', label: 'My events', icon: '▣' },
       { href: '/network', label: 'Connections', icon: '⇄' },
     ],
@@ -63,12 +64,13 @@ export function Shell({ children }: { children: ReactNode }) {
       { href: '/admin/events', label: 'Event review', icon: '✓' },
       { href: '/admin/events/duplicates', label: 'Duplicates', icon: '⧉' },
       { href: '/admin/events/sources', label: 'Sources', icon: '⚙' },
-      { href: '/admin/prospects', label: 'Prospects', icon: '☰' },
+      { href: '/admin/feedback', label: 'Feedback', icon: '★' },
+      { href: '/admin/reports/investors', label: 'Investor visits', icon: '⌖' },
       { href: '/admin/mail', label: 'Email outbox', icon: '✉' },
     ],
   };
   const items = nav[area]!.filter((i) => i.show !== false);
-  const active = (href: string) => path === href || (href !== '/events' && href !== '/ideas' && href !== '/admin/events' && path.startsWith(href + '/'));
+  const active = (href: string) => path === href || (href !== '/events' && href !== '/ideas' && href !== '/admin/events' && href !== '/admin/reports' && path.startsWith(href + '/'));
 
   async function logout() { await api('/auth/logout', { method: 'POST' }); await refresh(); router.push('/'); }
 

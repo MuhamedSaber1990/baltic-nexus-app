@@ -28,7 +28,8 @@ export default function Privacy() {
           <tr><td>You submit or report an event</td><td>The event details you give, your email address, and any message you add.</td></tr>
           <tr><td>You post an idea</td><td>An anonymous card (summary, sector, country, stage, amount, traction, team size, patent status) that Investors and Businesses can see, plus private details (title, description, company, website, contact details, patent number, an optional PDF). Private details are shown to one requester at a time, only after you accept their request and choose which fields to share; you can turn them off again.</td></tr>
           <tr><td>You request contact about an idea</td><td>Your name, role, page, headline and note are shown to the idea’s author. We count your requests per day to enforce the limit of three.</td></tr>
-          <tr><td>We invite a company to claim a profile</td><td>Basic business information from a public source (company name, country, website, public description, source link) and the business email we write to. No founder contact details from third parties.</td></tr>
+          <tr><td>You give feedback after an event or meeting</td><td>Your rating, optional comment, how many useful people you met (events) or what came out of it (meetings), and when you answered. Event organizers see only totals and comments without names, and only once at least three people have answered; you can keep your comment from them. The other person in a meeting never sees your answer. Baltic Nexus admins can read every answer.</td></tr>
+          <tr><td>You are an approved Investor</td><td>Admins can see a report of the events you register for or attend and the meetings you hold on Baltic Nexus (when, where, with whom and at which event), with your feedback ratings, to understand how investors use the Vilnius ecosystem. It is built from the data above, only admins can open it, and every view and download is recorded.</td></tr>
         </tbody>
       </table>
       <p>Events published from public calendars contain information organizers made public, such as event titles, venues and organizer names. Each listing links to its source.</p>
@@ -38,7 +39,8 @@ export default function Privacy() {
         <li><b>To provide the service you asked for</b> (your account, profile, ideas, contact requests, saved events): performance of a contract, GDPR Article 6(1)(b).</li>
         <li><b>To check role applications</b> before giving Investor, Business, Startup or Entrepreneur access: our legitimate interest in keeping the community trustworthy, Article 6(1)(f).</li>
         <li><b>To send the weekly digest</b>: your consent, Article 6(1)(a). Turn it off any time in “For you”.</li>
-        <li><b>To list public events and invite companies</b> to claim a profile: our legitimate interest in helping the ecosystem find events and investors, Article 6(1)(f). You can object at any time.</li>
+        <li><b>To list public events</b>: our legitimate interest in helping the ecosystem find events, Article 6(1)(f). You can object at any time.</li>
+        <li><b>To ask for and use feedback</b>, and to report how investors take part in Vilnius events: our legitimate interest in improving events and the platform, Article 6(1)(f). Answering is optional, and you can object to the investor report by writing to us.</li>
         <li><b>To suggest people worth meeting</b> at events you attend, from the interests, goals, role and industry on your profile: our legitimate interest in helping attendees meet, Article 6(1)(f). Suggestions are computed by a transparent formula; the second opinion from Groq never decides who is shown. Hide yourself from an event’s guest list or turn off discovery to opt out.</li>
         <li><b>To keep the service secure</b> (logs, rate limits, sign-in attempt records, audit history): our legitimate interest in preventing abuse, Article 6(1)(f).</li>
       </ul>
@@ -63,7 +65,7 @@ export default function Privacy() {
       <ul>
         <li>Sign-in sessions: 14 days.</li>
         <li>Your account: until you delete it. Deleting it anonymizes your account at once, ends all sessions, removes the text and files of messages you sent, your event attendance, bookmarks and notifications, and closes your connections.</li>
-        <li>Unanswered company invitations: removed 90 days after the invitation. If a company asks not to be contacted, we keep only its name to respect that request.</li>
+        <li>Feedback: links work for 30 days. Deleting your account removes open requests and the comments of answers you gave; the rating stays, without your name.</li>
         <li>Server logs: rotated automatically and kept only for a short time.</li>
         <li>Backups: 14 days, then deleted.</li>
       </ul>

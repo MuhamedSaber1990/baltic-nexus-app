@@ -106,7 +106,7 @@ export class InvestorReportController {
     await this.audit.record(`user:${admin.id}`, 'report.investors.export', 'Report', 'investors', { from: w.from, to: w.to, rows: rows.length - 1 });
     res.setHeader('content-type', 'text/csv; charset=utf-8');
     res.setHeader('cache-control', 'no-store');
-    res.setHeader('content-disposition', `attachment; filename="investor-visits-${formatInTimeZone(w.from, VILNIUS, 'yyyy-MM-dd')}-to-${formatInTimeZone(w.to, VILNIUS, 'yyyy-MM-dd')}.csv"`);
+    res.setHeader('content-disposition', `attachment; filename="investor-visits-${w.from.toISOString().slice(0, 10)}-to-${w.to.toISOString().slice(0, 10)}.csv"`);
     res.send('﻿' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n'));
   }
 

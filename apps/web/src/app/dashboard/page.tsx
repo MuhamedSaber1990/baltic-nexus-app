@@ -10,7 +10,7 @@ import { Loading, PageHead, SignedIn, Status } from '@/components/ui';
 interface Dash {
   attending: { id: string; title: string; startsAt: string; venueName: string | null; city: string; status: string; cancelledAt: string | null }[];
   meetings: { id: string; startsAt: string; status: string; location: string | null; mode: string; with: { id: string; displayName: string }; needsAnswer: boolean }[];
-  pendingConnectionRequests: number; pendingMeetingProposals: number;
+  pendingConnectionRequests: number; pendingMeetingProposals: number; pendingFeedback: number;
   suggestedEvents: { id: string; title: string; startsAt: string; venueName: string | null; matched?: string[] }[];
 }
 
@@ -28,10 +28,11 @@ function Dashboard() {
     <div className="stack">
       {app?.status === 'PENDING' && <div className="notice">Your application to be {ROLE_NAMES[app.requestedType]} is waiting for an admin. Meanwhile you can attend events and meet people there.</div>}
       {app?.status === 'REJECTED' && me?.user?.accountType === 'GENERAL' && <div className="notice warn">Your {ROLE_NAMES[app.requestedType]} application wasn’t approved{app.decisionNote ? `: ${app.decisionNote}` : '.'} You can apply again from <Link href="/account">your account</Link>.</div>}
-      {(data.pendingConnectionRequests > 0 || data.pendingMeetingProposals > 0) && (
+      {(data.pendingConnectionRequests > 0 || data.pendingMeetingProposals > 0 || data.pendingFeedback > 0) && (
         <div className="row" style={{ flexWrap: 'wrap' }}>
           {data.pendingConnectionRequests > 0 && <Link className="btn" href="/network">{data.pendingConnectionRequests} connection request{data.pendingConnectionRequests > 1 ? 's' : ''} waiting</Link>}
           {data.pendingMeetingProposals > 0 && <Link className="btn" href="/calendar">{data.pendingMeetingProposals} meeting proposal{data.pendingMeetingProposals > 1 ? 's' : ''} to answer</Link>}
+          {data.pendingFeedback > 0 && <Link className="btn secondary" href="/feedback">Rate {data.pendingFeedback} recent event{data.pendingFeedback > 1 ? 's or meetings' : ' or meeting'}</Link>}
         </div>)}
       <div className="grid2">
         <div className="panel">

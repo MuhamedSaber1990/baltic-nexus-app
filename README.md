@@ -1,6 +1,6 @@
 # Baltic Nexus
 
-A B2B networking and event platform for the Vilnius startup ecosystem. Investors, businesses, startups, entrepreneurs and anyone curious meet through events, connections and an anonymous Idea Panel.
+A B2B networking, event and foreign-investment visit platform for Vilnius. Investors, businesses, startups, entrepreneurs and anyone curious meet through events, connections, organizations and an anonymous Idea Panel; Go Vilnius and its partner institutions run investor visits in the same system. The whole site, its emails and the visitor agenda are in English and Lithuanian.
 
 - **Events:** Vilnius startup, tech and investor events collected from approved sources and merged when the same event is listed twice, plus native events run on the platform with free registration, capacity and waitlist, private access codes and email invitations, QR check-in and guest lists.
 - **Network:** profiles, Business Pages for companies, startups and investment firms, people search, connection requests, real-time messages with files, notifications, blocking and reporting.
@@ -8,6 +8,8 @@ A B2B networking and event platform for the Vilnius startup ecosystem. Investors
 - **Matching:** suggested people to meet, scored by complementary goals, shared interests, role fit and industry. A free Groq model gives a second opinion and a short explanation; the algorithm always decides.
 - **Idea Panel:** startups and entrepreneurs post pitches, patents and concepts as anonymous cards. Investors and businesses request contact; each author chooses, per person, what to reveal.
 - **Feedback and reporting:** short feedback requests after events and meetings, organizer totals, and an admin-only Investor Visit Report.
+- **Organizations:** companies, startups, investor firms, government agencies and startup hubs with a public profile (registry facts, revenue history, market research, documents, members, events by role) and a trust score from 0 to 100 with tiers (Diamond, Gold, Silver, Bronze), built from the Registry Centre's open data, rekvizitai.vz.lt (on admin request) and entries with proof. Startup hubs verify their startups; admins verify investors.
+- **Go Vilnius visit manager:** visits with day-by-day agendas (meetings, flights, hotels, transport, meals, links to organizations, people and events), partner proposals approved by the Lead, institution confirmations, bookings, emails, tasks, documents, costs and a status timeline; agenda templates, an RFI archive, the Investor Data Hub, visitor NPS surveys, institution feedback and an issue register. Visitors get a private agenda link with a PDF. Levels: Lead, Member, IT admin, Partner, Regional.
 
 Sign-in uses a one-time email code; people then set a password. Every role except General User is approved by an admin.
 
@@ -115,13 +117,15 @@ apps/api/
   src/network/                connections, messages, real-time stream, notifications, blocks and reports
   src/calendar/               meetings, calendar feed, dashboard
   src/matching/ src/ai/       match score, Groq second opinions
-  src/ideas/                  Idea Panel
+  src/ideas/                  Idea Panel, lockable idea sections
+  src/govilnius/              Go Vilnius visit manager, visitor link and PDF, templates, RFIs, Data Hub, staff levels
+  src/trust/                  organization facts per source, registry and Rekvizitai clients, trust scoring
   src/feedback/ src/reports/  feedback after events and meetings, Investor Visit Report
   src/ops/                    retention job
   src/mail/ src/queue/ src/storage/   email outbox and budget, BullMQ, private file storage
   src/account/                data export and account deletion
   src/common/                 permissions, audit log, rate limits, taxonomy
-  src/seed/                   demo data (seed.ts) and the production source register (seed-prod.ts)
+  src/seed/                   demo data (seed.ts), the production source register (seed-prod.ts) and Go Vilnius sample data (seed-govilnius.ts)
 apps/web/src/app/             pages
 scripts/                      local infrastructure, load smoke test
 deploy/                       API image, Compose stack, Caddy, backups, VM setup, Vercel guide

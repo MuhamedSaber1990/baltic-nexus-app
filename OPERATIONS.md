@@ -51,6 +51,7 @@ They run inside the API container (`WORKER_ENABLED=true`):
 | feedback.request | hourly | ask for feedback after events and meetings |
 | ops.retention | daily | delete or blank data past its retention period |
 | mail.sweep | every 5 min | retry undelivered email |
+| trust.daily | daily | recompute organization trust scores |
 
 ## Email
 
@@ -100,7 +101,19 @@ To use an off-server copy, download it from the bucket, copy it to the VM, then 
 1. Change the value in `deploy/.env.production` with `nano` (and at the provider, for API keys and passwords).
 2. `dc up -d --force-recreate api` to restart with the new value.
 
-Changing `SESSION_SECRET` signs everyone out and invalidates sign-in codes and download links in flight, which is harmless. It also changes every private calendar link and every check-in QR code: people must copy their calendar link again, and tickets show a new code. Avoid rotating it shortly before an event.
+Changing `SESSION_SECRET` signs everyone out and invalidates sign-in codes and download links in flight, which is harmless. It also changes every private calendar link, every shared visitor agenda link and every check-in QR code: people must copy their calendar link again, and tickets show a new code. Avoid rotating it shortly before an event.
+
+## Go Vilnius visit manager
+
+- **Access:** platform admins act as IT admins of the visit manager. Give Go Vilnius and partner staff their level under Visits → Users and access (Lead, Member, IT admin for Go Vilnius; Partner or Regional for partner institutions). Only a Lead or a platform admin can hand out the Lead level. The person must have signed in once.
+- **Institutions:** government agencies are organizations; create them under Visits → Users and access. Go Vilnius itself must have the slug `go-vilnius`.
+- **Sample data:** `dc exec api node dist/seed/seed-govilnius.js` loads the illustrative visits, templates, RFIs and Data Hub content (all marked "(sample)" / "(pavyzdys)"); `dc exec api node dist/seed/seed-govilnius.js --remove` deletes only those rows.
+- **Visitor links:** sharing an agenda again replaces the visitor's link. Links are derived from `SESSION_SECRET`, so rotating it also invalidates every shared agenda link.
+
+## Organizations and trust
+
+- **Refresh facts:** Admin → Organizations and trust → Refresh. The Registry Centre source reads the open legal-entity register on data.gov.lt; the Rekvizitai source runs only when an admin asks, checks robots.txt, waits 10 seconds between requests and caches results for a day.
+- **Verify:** admins verify organizations and grant the verified-investor badge on the same page. Startup hubs confirm their own startups.
 
 ## Event sources
 

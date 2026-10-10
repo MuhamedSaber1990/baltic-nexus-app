@@ -22,7 +22,9 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [{ source: '/deals', destination: '/ideas', permanent: true }, { source: '/deals/:path*', destination: '/ideas', permanent: true },
       // Business Pages became Organizations.
-      { source: '/pages', destination: '/organizations', permanent: true }, { source: '/pages/:slug*', destination: '/organizations/:slug*', permanent: true }];
+      { source: '/pages', destination: '/organizations', permanent: true }, { source: '/pages/:slug*', destination: '/organizations/:slug*', permanent: true },
+      // Creating and submitting events became one page.
+      { source: '/events/submit', destination: '/events/new', permanent: true }];
   },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];

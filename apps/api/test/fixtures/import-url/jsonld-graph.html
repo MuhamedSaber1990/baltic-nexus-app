@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>Ignored page title | Site</title>
+<meta property="og:title" content="OG title that JSON-LD overrides">
+<meta property="og:image" content="/img/cover.jpg">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "WebSite", "@id": "https://events.example/#website", "name": "Events Example" },
+    { "@type": "Organization", "name": "Not the organizer" },
+    {
+      "@type": "BusinessEvent",
+      "name": "Vilnius Climate Founders Breakfast &amp; Demo",
+      "description": "<p>Morning <b>meetup</b> for climate founders and investors.</p>",
+      "startDate": "2027-03-04T09:00:00+02:00",
+      "endDate": "2027-03-04T11:30:00+02:00",
+      "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
+      "location": {
+        "@type": "Place",
+        "name": "Tech Zity",
+        "address": { "@type": "PostalAddress", "streetAddress": "Konstitucijos pr. 20A", "addressLocality": "Vilnius", "postalCode": "09321", "addressCountry": "LT" }
+      },
+      "organizer": { "@type": "Organization", "name": "Climate Founders LT", "url": "https://climate.example" },
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+      "image": ["https://events.example/img/breakfast.jpg"],
+      "url": "https://events.example/e/breakfast"
+    }
+  ]
+}
+</script>
+</head><body><h1>Breakfast</h1></body></html>

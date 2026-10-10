@@ -65,6 +65,30 @@ describe('Meetings', () => {
   });
 });
 
+describe('Meeting calendar files and chat timeline', () => {
+  it('serves a meeting .ics only to its two people, and lists meetings inside their conversation', async () => {
+    const a = await persona(app, prisma, 'mics-a', { accountType: 'INVESTOR' });
+    const b = await persona(app, prisma, 'mics-b');
+    const c = await persona(app, prisma, 'mics-c', { accountType: 'INVESTOR' });
+    const conn = (await a.agent.post('/api/connections').send({ toUserId: b.user.id }).expect(201)).body;
+    const { conversationId } = (await b.agent.post(`/api/connections/${conn.id}/accept`).expect(201)).body;
+    const m = (await a.agent.post('/api/meetings').send({ inviteeId: b.user.id, startsAt: at(30), endsAt: at(31), location: 'Workland', note: 'Coffee' }).expect(201)).body;
+    const ics = await b.agent.get(`/api/meetings/${m.id}/ics`).expect(200);
+    expect(ics.headers['content-type']).toContain('text/calendar');
+    expect(ics.text).toContain(`UID:meeting-${m.id}@baltic-nexus`);
+    expect(ics.text).toContain(`SUMMARY:Meeting with ${a.user.displayName}`);
+    expect(ics.text).toContain('STATUS:TENTATIVE');
+    expect((await c.agent.get(`/api/meetings/${m.id}/ics`)).status).toBe(404);
+    expect((await request(app.getHttpServer()).get(`/api/meetings/${m.id}/ics`)).status).toBe(401);
+
+    await b.agent.post(`/api/meetings/${m.id}/decline`).expect(201);
+    const m2 = (await b.agent.post('/api/meetings').send({ inviteeId: a.user.id, startsAt: at(32), endsAt: at(33), location: 'Tech Zity' }).expect(201)).body;
+    const list = (await a.agent.get(`/api/conversations/${conversationId}/meetings`).expect(200)).body;
+    expect(list.map((x: any) => [x.id, x.status, x.mine])).toEqual([[m.id, 'DECLINED', true], [m2.id, 'PROPOSED', false]]);
+    expect((await c.agent.get(`/api/conversations/${conversationId}/meetings`)).status).toBe(404);
+  });
+});
+
 describe('Calendar feed', () => {
   it('lists attended events and meetings, and stops working after the link is replaced', async () => {
     const a = await persona(app, prisma, 'feed-a', { accountType: 'INVESTOR' });
@@ -89,5 +113,24 @@ describe('Calendar feed', () => {
     await a.agent.post('/api/calendar/feed-url/rotate').expect(201);
     expect((await request(app.getHttpServer()).get(path)).status).toBe(404);
     expect((await request(app.getHttpServer()).get(path.replace(/\.[^.]+\.ics$/, '.forged.ics'))).status).toBe(404);
+  });
+});
+
+describe('Dashboard checklist', () => {
+  it('ticks the getting started steps from real data', async () => {
+    const s = await persona(app, prisma, 'dash-startup', { accountType: 'STARTUP' });
+    const g = await persona(app, prisma, 'dash-general');
+    const before = (await s.agent.get('/api/dashboard').expect(200)).body.checklist;
+    expect(before).toEqual({ profile: false, interestsAndGoals: false, role: true, organization: false, eventRegistered: false, connected: false, ideaPosted: false });
+    expect((await g.agent.get('/api/dashboard').expect(200)).body.checklist).toMatchObject({ role: false, ideaPosted: null });
+    await prisma.profile.upsert({ where: { userId: s.user.id }, update: {}, create: { userId: s.user.id, headline: 'Founder', city: 'Vilnius', interests: ['AI_DATA'], goals: ['FUNDRAISING'] } });
+    const e = await prisma.event.create({ data: { title: `Dash ${RUN}`, startsAt: at(24), endsAt: at(26), city: 'Vilnius', country: 'Lithuania', status: 'PUBLISHED' } });
+    await prisma.eventAttendance.create({ data: { eventId: e.id, userId: s.user.id, status: 'GOING', source: 'SELF_DECLARED' } });
+    const c = (await g.agent.post('/api/connections').send({ toUserId: s.user.id, eventId: e.id })).body;
+    if (c.id) await s.agent.post(`/api/connections/${c.id}/accept`).expect(201);
+    else await prisma.connection.create({ data: { requesterId: g.user.id, addresseeId: s.user.id, userLowId: [g.user.id, s.user.id].sort()[0], userHighId: [g.user.id, s.user.id].sort()[1], status: 'ACCEPTED', origin: 'SEARCH' } });
+    const after = (await s.agent.get('/api/dashboard').expect(200)).body;
+    expect(after.checklist).toMatchObject({ profile: true, interestsAndGoals: true, eventRegistered: true, connected: true, ideaPosted: false });
+    expect(after.pendingIdeaRequests).toBe(0);
   });
 });

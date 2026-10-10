@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Delete, Get, Module, NotFoundException, OnApplicationBootstrap, Param, Patch, Post, Query, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Module, NotFoundException, OnApplicationBootstrap, Param, Patch, Post, Put, Query, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { z } from 'zod';
 import { PrismaService } from '../prisma.service.js';
@@ -13,6 +13,8 @@ import { NotificationService } from '../network/notifications.js';
 import { hashToken, newToken } from '../common/tokens.js';
 import { config } from '../config.js';
 import { ideaCard, identifyingProblems, IdeasService, type DisclosureInput } from './ideas.service.js';
+import { authorSections, DOCUMENT_KINDS, isVideoUrl, SECTION_KINDS } from './sections.js';
+import type { IdeaSectionKind } from '../generated/prisma/client.js';
 
 const SECTORS = ['AI_DATA', 'SOFTWARE_SAAS', 'FINTECH', 'HEALTH_LIFE_SCIENCES', 'CLIMATE_ENERGY', 'MANUFACTURING_HARDWARE', 'MOBILITY_LOGISTICS', 'CONSUMER_RETAIL', 'FOOD_AGRICULTURE', 'CYBERSECURITY', 'OTHER'] as const;
 const COUNTRIES = ['EE', 'LV', 'LT', 'FI', 'SE', 'NO', 'DK', 'PL', 'DE', 'GB', 'US', 'OTHER'] as const;
@@ -46,6 +48,13 @@ const disclosure = z.object({
   title: z.boolean(), fullDescription: z.boolean(), companyName: z.boolean(), website: z.boolean(), contactEmail: z.boolean(), contactPhone: z.boolean(),
   linkedinUrl: z.boolean(), patentNumber: z.boolean(), authorProfile: z.boolean(), document: z.boolean(),
   preferredFollowUp: z.enum(['EMAIL', 'PHONE', 'VIRTUAL_MEETING', 'IN_PERSON_MEETING']),
+  sections: z.array(z.enum(SECTION_KINDS)).max(SECTION_KINDS.length).optional(),
+});
+const kindParam = new ZodPipe(z.enum(SECTION_KINDS));
+const sectionBody = z.object({
+  body: z.string().trim().max(10_000).nullable().optional(),
+  url: z.string().trim().max(500).nullable().optional(),
+  locked: z.boolean().optional(),
 });
 const browseQuery = z.object({ q: z.string().max(100).optional(), sector: z.enum(SECTORS).optional(), kind: z.enum(['PITCH', 'PATENT', 'CONCEPT']).optional(),
   stage: z.enum(STAGES).optional(), country: z.enum(COUNTRIES).optional(), raising: z.enum(['true', 'false']).optional() });
@@ -90,11 +99,13 @@ export class IdeasController {
   @Get('inbox')
   async inbox(@CurrentUser() u: AuthUser) {
     const rows = await this.prisma.contactRequest.findMany({ where: { idea: { authorUserId: u.id } }, orderBy: { createdAt: 'desc' }, take: 200,
-      include: { idea: { select: { id: true, title: true, summary: true, companyName: true, website: true, contactPhone: true, linkedinUrl: true, patentNumber: true, documents: { where: { replacedAt: null }, select: { id: true } } } },
-        disclosure: true, documentAccess: { select: { status: true } },
+      include: { idea: { select: { id: true, title: true, summary: true, companyName: true, website: true, contactPhone: true, linkedinUrl: true, patentNumber: true, documents: { where: { replacedAt: null }, select: { id: true } },
+        sections: { where: { locked: true }, select: { kind: true } } } },
+        disclosure: true, documentAccess: { select: { status: true } }, sectionAccess: { select: { kind: true } },
         requester: { select: { id: true, displayName: true, accountType: true, profile: { select: { headline: true } }, pageMemberships: { where: { status: 'ACTIVE' }, select: { page: { select: { name: true, slug: true } } } } } } } });
-    return rows.map((r) => ({ id: r.id, status: r.status, note: r.note, createdAt: r.createdAt, expiresAt: r.expiresAt,
-      idea: { id: r.idea.id, title: r.idea.title, summary: r.idea.summary, has: { companyName: !!r.idea.companyName, website: !!r.idea.website, contactPhone: !!r.idea.contactPhone, linkedinUrl: !!r.idea.linkedinUrl, patentNumber: !!r.idea.patentNumber, document: !!r.idea.documents.length } },
+    return rows.map((r) => ({ id: r.id, status: r.status, note: r.note, withConnection: r.withConnection, createdAt: r.createdAt, expiresAt: r.expiresAt,
+      sections: r.sectionAccess.map((a) => a.kind),
+      idea: { id: r.idea.id, title: r.idea.title, summary: r.idea.summary, lockedSections: r.idea.sections.map((x) => x.kind).sort((a, b) => SECTION_KINDS.indexOf(a) - SECTION_KINDS.indexOf(b)), has: { companyName: !!r.idea.companyName, website: !!r.idea.website, contactPhone: !!r.idea.contactPhone, linkedinUrl: !!r.idea.linkedinUrl, patentNumber: !!r.idea.patentNumber, document: !!r.idea.documents.length } },
       requester: r.requester, disclosure: r.disclosure, documentShared: r.documentAccess.some((g) => g.status === 'ACTIVE'), documentRevoked: r.documentAccess.some((g) => g.status === 'REVOKED') }));
   }
 
@@ -127,7 +138,7 @@ export class IdeasController {
     const i = await this.prisma.idea.findUnique({ where: { unlistedTokenHash: hashToken(token) } });
     if (!i || i.status !== 'ACTIVE' || i.visibility !== 'UNLISTED') throw new NotFoundException('This link is not valid.');
     const mine = await this.prisma.contactRequest.findFirst({ where: { ideaId: i.id, requesterId: u.id }, orderBy: { createdAt: 'desc' }, select: { id: true, status: true } });
-    return { ...ideaCard(i), myRequest: mine, canRequest: can(u, 'ideas.requestContact') && i.authorUserId !== u.id };
+    return { ...ideaCard(i), myRequest: mine, canRequest: can(u, 'ideas.requestContact') && i.authorUserId !== u.id, sections: await this.ideas.sectionsFor(u, i.id) };
   }
 
   @Get(':id')
@@ -135,16 +146,18 @@ export class IdeasController {
     const i = await this.prisma.idea.findUnique({ where: { id } });
     if (!i || !(await this.ideas.canSee(u, i))) throw new NotFoundException('This idea is not available.');
     const mine = await this.prisma.contactRequest.findFirst({ where: { ideaId: id, requesterId: u.id }, orderBy: { createdAt: 'desc' }, select: { id: true, status: true } });
-    return { ...ideaCard(i), isAuthor: i.authorUserId === u.id, myRequest: mine, canRequest: can(u, 'ideas.requestContact') && i.authorUserId !== u.id };
+    const sections = i.authorUserId === u.id ? authorSections(await this.prisma.ideaSection.findMany({ where: { ideaId: id } })) : await this.ideas.sectionsFor(u, id);
+    return { ...ideaCard(i), isAuthor: i.authorUserId === u.id, myRequest: mine, canRequest: can(u, 'ideas.requestContact') && i.authorUserId !== u.id, sections };
   }
 
   @Post(':id/request')
   @Can('ideas.requestContact')
   @Limit.introRequest()
-  request(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(new ZodPipe(z.object({ note: z.string().trim().max(600).optional(), token: z.string().max(100).optional() }))) b: { note?: string; token?: string }) {
+  request(@CurrentUser() u: AuthUser, @Param('id') id: string,
+    @Body(new ZodPipe(z.object({ note: z.string().trim().max(600).optional(), token: z.string().max(100).optional(), withConnection: z.boolean().optional() }))) b: { note?: string; token?: string; withConnection?: boolean }) {
     return (async () => {
       const viaToken = !!b.token && !!(await this.prisma.idea.findFirst({ where: { id, unlistedTokenHash: hashToken(b.token) }, select: { id: true } }));
-      return this.ideas.requestContact(u, id, b.note, viaToken);
+      return this.ideas.requestContact(u, id, b.note, viaToken, b.withConnection ?? false);
     })();
   }
 
@@ -165,14 +178,15 @@ export class IdeasController {
 
   private async manageView(u: AuthUser, id: string) {
     const i = await this.ideas.own(u, id);
-    const [doc, invites, pending] = await Promise.all([
+    const [doc, invites, pending, sections] = await Promise.all([
       this.prisma.ideaDocument.findFirst({ where: { ideaId: id, replacedAt: null }, select: { filename: true, version: true, uploadedAt: true, sizeBytes: true } }),
       this.prisma.ideaInvite.findMany({ where: { ideaId: id }, select: { userId: true } }),
       this.prisma.contactRequest.count({ where: { ideaId: id, status: 'PENDING' } }),
+      this.prisma.ideaSection.findMany({ where: { ideaId: id } }),
     ]);
     const invited = await this.prisma.user.findMany({ where: { id: { in: invites.map((x) => x.userId) } }, select: { id: true, displayName: true, accountType: true } });
     const { unlistedTokenHash, ...rest } = i;
-    return { ...rest, hasUnlistedLink: !!unlistedTokenHash, document: doc, invited, pendingRequests: pending, preview: ideaCard(i), identifyingWarnings: identifyingProblems(i) };
+    return { ...rest, hasUnlistedLink: !!unlistedTokenHash, document: doc, invited, pendingRequests: pending, preview: ideaCard(i), identifyingWarnings: identifyingProblems(i), sections: authorSections(sections) };
   }
 
   @Patch(':id')
@@ -231,6 +245,64 @@ export class IdeasController {
     await this.ideas.own(u, id);
     await this.prisma.ideaInvite.deleteMany({ where: { ideaId: id, userId } });
     return { ok: true };
+  }
+
+  // --------------------------------------------------------------- sections
+
+  /** Creates or changes one section. Unlocked sections are shown with the card, so they must not identify the author either. */
+  @Put(':id/sections/:kind')
+  async putSection(@CurrentUser() u: AuthUser, @Param('id') id: string, @Param('kind', kindParam) kind: IdeaSectionKind, @Body(new ZodPipe(sectionBody)) b: z.infer<typeof sectionBody>) {
+    const i = await this.ideas.own(u, id);
+    const current = await this.prisma.ideaSection.findUnique({ where: { ideaId_kind: { ideaId: id, kind } } });
+    const url = b.url === undefined ? current?.url ?? null : b.url || null;
+    if (kind === 'PITCH_VIDEO') { if (url && !isVideoUrl(url)) throw new BadRequestException('Use a YouTube, Vimeo or Loom link starting with https://.'); }
+    else if (url) throw new BadRequestException('Only the pitch video takes a link.');
+    const body = b.body === undefined ? current?.body ?? null : b.body || null;
+    const locked = b.locked ?? current?.locked ?? true;
+    if (!locked && body) {
+      const problems = identifyingProblems({ ...i, summary: body, tractionSummary: null, useOfFunds: null });
+      if (problems.length) throw new BadRequestException(`An unlocked section is shown with the anonymous card. ${problems.join(' ')}`);
+    }
+    await this.prisma.ideaSection.upsert({ where: { ideaId_kind: { ideaId: id, kind } }, update: { body, url, locked }, create: { ideaId: id, kind, body, url, locked } });
+    await this.audit.record(`user:${u.id}`, 'idea.section_save', 'Idea', id, { kind, locked });
+    return this.manageView(u, id);
+  }
+
+  @Delete(':id/sections/:kind')
+  async deleteSection(@CurrentUser() u: AuthUser, @Param('id') id: string, @Param('kind', kindParam) kind: IdeaSectionKind) {
+    await this.ideas.own(u, id);
+    await this.prisma.ideaSection.deleteMany({ where: { ideaId: id, kind } });
+    await this.audit.record(`user:${u.id}`, 'idea.section_delete', 'Idea', id, { kind });
+    return this.manageView(u, id);
+  }
+
+  /** Attaches a PDF to a section (business design doc, financials, market research, portfolio). */
+  @Post(':id/sections/:kind/document')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 25 * 1024 * 1024 } }))
+  async sectionUpload(@CurrentUser() u: AuthUser, @Param('id') id: string, @Param('kind', kindParam) kind: IdeaSectionKind, @UploadedFile() file?: Express.Multer.File) {
+    await this.ideas.own(u, id);
+    if (!DOCUMENT_KINDS.includes(kind)) throw new BadRequestException('This section does not take a document.');
+    if (!file) throw new BadRequestException('Choose a PDF file.');
+    if (!file.buffer.subarray(0, 5).equals(Buffer.from('%PDF-'))) throw new BadRequestException('Documents must be PDF files.');
+    const documentKey = await this.storage.put(`ideas/${id}/sections`, file.buffer, 'application/pdf');
+    const documentName = file.originalname.replace(/[\r\n"]/g, '').slice(0, 200) || 'document.pdf';
+    await this.prisma.ideaSection.upsert({ where: { ideaId_kind: { ideaId: id, kind } }, update: { documentKey, documentName }, create: { ideaId: id, kind, documentKey, documentName } });
+    await this.audit.record(`user:${u.id}`, 'idea.section_document_upload', 'Idea', id, { kind });
+    return this.manageView(u, id);
+  }
+
+  @Delete(':id/sections/:kind/document')
+  async sectionDocumentDelete(@CurrentUser() u: AuthUser, @Param('id') id: string, @Param('kind', kindParam) kind: IdeaSectionKind) {
+    await this.ideas.own(u, id);
+    await this.prisma.ideaSection.updateMany({ where: { ideaId: id, kind }, data: { documentKey: null, documentName: null } });
+    return this.manageView(u, id);
+  }
+
+  /** A two-minute download link; access is checked again every time. */
+  @Get(':id/sections/:kind/document')
+  async sectionDocument(@CurrentUser() u: AuthUser, @Param('id') id: string, @Param('kind', kindParam) kind: IdeaSectionKind, @Query('token') token?: string) {
+    const viaToken = !!token && !!(await this.prisma.idea.findFirst({ where: { id, unlistedTokenHash: hashToken(token) }, select: { id: true } }));
+    return this.ideas.sectionDocumentUrl(u, id, kind, viaToken);
   }
 
   /** Uploads or replaces the PDF document. Active grants follow the new version; revoked ones stay revoked. */

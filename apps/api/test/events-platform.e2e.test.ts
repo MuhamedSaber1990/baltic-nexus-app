@@ -164,3 +164,26 @@ describe('Guest lists, bookmarks and check-in', () => {
     expect((await p.agent.get('/api/me/attending')).body.some((r: any) => r.event.id === ev.id)).toBe(true);
   });
 });
+
+describe('Event list filters', () => {
+  it('accepts several values per filter and a date range, and keeps single values working', async () => {
+    const tag = `Filter ${RUN}`;
+    const day = (n: number) => new Date(Date.now() + n * 86_400_000);
+    const ymd = (d: Date) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Vilnius' }).format(d);
+    const base = { city: 'Vilnius', country: 'Lithuania', status: 'PUBLISHED', visibility: 'PUBLIC' };
+    const [a, b, c] = await Promise.all([
+      prisma.event.create({ data: { ...base, title: `${tag} A`, startsAt: day(3), topicTags: ['Fintech'], audienceTags: ['Investors'], format: 'IN_PERSON', priceType: 'FREE' } }),
+      prisma.event.create({ data: { ...base, title: `${tag} B`, startsAt: day(10), topicTags: ['AI and data'], audienceTags: ['Students'], format: 'ONLINE', priceType: 'PAID' } }),
+      prisma.event.create({ data: { ...base, title: `${tag} C`, startsAt: day(40), topicTags: ['Cybersecurity'], audienceTags: ['Startups'], format: 'HYBRID', priceType: 'FREE' } }),
+    ]);
+    const ids = async (qs: string) => ((await request(app.getHttpServer()).get(`/api/events?q=${encodeURIComponent(tag)}&${qs}`).expect(200)).body as any[]).map((e) => e.id).sort();
+    expect(await ids('topic=Fintech&topic=AI%20and%20data')).toEqual([a.id, b.id].sort());
+    expect(await ids('topic=Fintech')).toEqual([a.id]);
+    expect(await ids('format=ONLINE&format=HYBRID')).toEqual([b.id, c.id].sort());
+    expect(await ids('price=FREE&audience=Startups&audience=Investors')).toEqual([a.id, c.id].sort());
+    expect(await ids(`from=${ymd(day(5))}&to=${ymd(day(20))}`)).toEqual([b.id]);
+    expect(await ids(`from=${ymd(day(5))}`)).toEqual([b.id, c.id].sort());
+    expect(await ids('days=30')).toEqual([a.id, b.id].sort());
+    expect((await request(app.getHttpServer()).get('/api/events?from=tomorrow')).status).toBe(400);
+  });
+});

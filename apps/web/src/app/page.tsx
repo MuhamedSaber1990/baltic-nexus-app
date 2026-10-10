@@ -18,7 +18,7 @@ export default function Home() {
           <div className="eyebrow">{t('Events Hub')}</div>
           <h3>{t('Every relevant event, listed once')}</h3>
           <p>{t('Events from ecosystem calendars and organizers, merged when the same event appears in several places, with a link back to every source. Save your interests to get a weekly digest.')}</p>
-          <Link className="textbtn" href="/events/submit">{t('Organizing an event? Submit it →')}</Link>
+          <Link className="textbtn" href="/events/new">{t('Organizing an event? Submit it →')}</Link>
         </div>
         <div className="panel pillar" style={{ margin: 0 }}>
           <div className="eyebrow">{t('Idea Panel')}</div>

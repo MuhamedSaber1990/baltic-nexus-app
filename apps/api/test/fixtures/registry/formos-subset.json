@@ -1,0 +1,70 @@
+{
+ "_data": [
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Forma",
+   "_id": "3ea86c95-ee10-4167-a22b-30d7c1ffa670",
+   "_revision": "9d22a451-dfd5-4666-b119-47fda3e7df04",
+   "kodas": 110,
+   "pavadinimas": "Valstybės įmonė",
+   "pav_ilgas": "Valstybės įmonė",
+   "name": "State Enterprise",
+   "tipas": "Viešasis",
+   "type": "Public"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Forma",
+   "_id": "5c444113-5081-4d88-b94d-782c0779bb89",
+   "_revision": "5170f11a-5fb2-457c-b049-a16d25fca077",
+   "kodas": 310,
+   "pavadinimas": "Uždaroji akcinė bendrovė",
+   "pav_ilgas": "Uždaroji akcinė bendrovė",
+   "name": "Private Limited Liability Company",
+   "tipas": "Privatus",
+   "type": "Private"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Forma",
+   "_id": "d272e72b-1ac8-45a5-9742-24470bdf52eb",
+   "_revision": "4fedc460-6ccf-4291-bd44-d2a7ecb39adb",
+   "kodas": 320,
+   "pavadinimas": "Akcinė bendrovė",
+   "pav_ilgas": "Akcinė bendrovė",
+   "name": "Public Limited Liability Company",
+   "tipas": "Privatus",
+   "type": "Private"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Forma",
+   "_id": "cc8c8e1a-e309-42ea-aea5-ab0af7777e1e",
+   "_revision": "26fcbcb5-6fb4-47c4-85ea-45cf1f13269f",
+   "kodas": 330,
+   "pavadinimas": "Kooperacijos UAB",
+   "pav_ilgas": "Kooperacijos uždaroji akcinė bendrovė",
+   "name": "Cooperation Private Limited Liability Company",
+   "tipas": "Privatus",
+   "type": "Private"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Forma",
+   "_id": "2cff0970-76ca-46d2-9bd6-425d1f7745bd",
+   "_revision": "f27d3c45-cad2-4cd1-80d3-0c125befaba9",
+   "kodas": 410,
+   "pavadinimas": "Žemės ūkio bendrovė",
+   "pav_ilgas": "Žemės ūkio bendrovė",
+   "name": "Agricultural Company",
+   "tipas": "Privatus",
+   "type": "Private"
+  },
+  {
+   "_type": "datasets/gov/rc/jar/formos_statusai/Forma",
+   "_id": "cc5df44f-de10-47c4-a2b7-36191f606f26",
+   "_revision": "7445d13e-3c6f-4709-a16e-71c1bdff3efc",
+   "kodas": 960,
+   "pavadinimas": "Mažoji bendrija",
+   "pav_ilgas": "Mažoji bendrija",
+   "name": "Small Partnership",
+   "tipas": "Privatus",
+   "type": "Private"
+  }
+ ]
+}

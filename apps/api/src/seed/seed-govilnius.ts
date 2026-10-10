@@ -23,7 +23,7 @@ type Status = 'RFI_RECEIVED' | 'PLANNED' | 'IN_PROGRESS' | 'AWAITING_FEEDBACK' |
 export const SAMPLE_ACTOR = 'system:sample';
 
 export const SAMPLE_INSTITUTIONS = [
-  { key: 'gv', slug: 'go-vilnius-verslo-skyrius', name: 'Go Vilnius (Verslo skyrius)', city: 'Vilnius' },
+  { key: 'gv', slug: 'go-vilnius', name: 'Go Vilnius (Verslo skyrius)', city: 'Vilnius' },
   { key: 'il', slug: 'investuok-lietuvoje', name: 'Investuok Lietuvoje', city: 'Vilnius' },
   { key: 'kaunas', slug: 'kaunas-in', name: 'Kaunas IN', city: 'Kaunas' },
   { key: 'klaipeda', slug: 'klaipedos-lez', name: 'Klaipėdos LEZ', city: 'Klaipėda' },

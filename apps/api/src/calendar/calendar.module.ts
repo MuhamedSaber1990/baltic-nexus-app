@@ -1,6 +1,7 @@
 import { BadRequestException, Body, Controller, ForbiddenException, Get, Module, NotFoundException, Param, Patch, Post, Query, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { fromZonedTime } from 'date-fns-tz';
 import { z } from 'zod';
 import { PrismaService } from '../prisma.service.js';
 import { ZodPipe } from '../common/zod.pipe.js';
@@ -194,6 +195,16 @@ export class CalendarController {
       uid: `${i.kind}-${i.id}@baltic-nexus`, start: i.startsAt, end: i.endsAt, title: i.title, location: i.location, url: i.link, updated: i.updated, sequence: i.sequence,
       status: i.status === 'CANCELLED' ? 'CANCELLED' : i.status === 'WAITLISTED' || i.status === 'PROPOSED' ? 'TENTATIVE' : 'CONFIRMED',
     }));
+    // Agendas of Go Vilnius visits where the person is a delegate, once shared: only the items the visitor sees, and only those with a time.
+    const visitItems = await this.prisma.agendaItem.findMany({ where: { vipVisible: true, startTime: { not: null }, date: { gte: new Date(Date.now() - 30 * 86_400_000) },
+      visit: { shareTokenHash: { not: null }, status: { not: 'CANCELLED' }, delegates: { some: { userId: feed!.userId } } } }, include: { visit: { select: { id: true, company: true } } } });
+    for (const v of visitItems) {
+      const at = (hhmm: string) => fromZonedTime(`${v.date.toISOString().slice(0, 10)}T${hhmm}:00`, 'Europe/Vilnius');
+      const start = at(v.startTime!);
+      const end = v.endTime && at(v.endTime) > start ? at(v.endTime) : new Date(start.getTime() + 3600_000);
+      ics.push({ uid: `visit-item-${v.id}@baltic-nexus`, start, end, title: `${v.title} (${v.visit.company})`, location: v.location, description: v.publicNote,
+        url: `${config().WEB_ORIGIN}/visits/${v.visit.id}`, updated: v.updatedAt, status: 'CONFIRMED' });
+    }
     res.setHeader('content-type', 'text/calendar; charset=utf-8');
     res.setHeader('cache-control', 'private, max-age=300');
     res.send(buildCalendar('Baltic Nexus', ics));

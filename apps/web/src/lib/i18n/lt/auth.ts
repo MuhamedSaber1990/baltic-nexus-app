@@ -18,10 +18,8 @@ const lt: Record<string, string> = {
   'Send a new code': 'Siųsti naują kodą',
   'Use another email': 'Naudoti kitą el. pašto adresą',
   'No email after a minute? Check your spam folder, then ask for a new code.': 'Laiško negavote per minutę? Patikrinkite šlamšto aplanką ir paprašykite naujo kodo.',
-  'By signing in you agree to the': 'Prisijungdami sutinkate su',
-  'terms of use': 'naudojimo sąlygomis',
+  'By signing in you agree to the': 'Prisijungdami priimate',
   'and confirm you have read the': 'ir patvirtinate, kad perskaitėte',
-  'privacy notice': 'privatumo pranešimą',
   'Demo mode · sign in as': 'Demonstracinis režimas · prisijungti kaip',
   'Use': 'Naudoti',
   // Password

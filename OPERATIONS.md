@@ -10,38 +10,67 @@ alias dc='docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.en
 
 ## First deployment
 
-1. Create the VM and storage bucket, register the domain, and set DNS as described in `deploy/vercel.md`.
+1. Create the VM, register the domain and set DNS as described in `deploy/vercel.md`.
 2. On the VM: `bash deploy/setup-vm.sh <git-repo-url>`. It stops after creating `deploy/.env.production`.
-3. Fill in every `<...>` value in `deploy/.env.production`.
+3. Fill in every `<...>` value in `deploy/.env.production` with `nano`. Never paste secrets into chats or tickets.
 4. Run `bash deploy/update.sh`. It builds, starts everything and waits for the API health check.
-5. Load the source register and the Go Vilnius host, once: `dc exec api node dist/seed/seed-prod.js`.
+5. Load the event source register once: `dc exec api node dist/seed/seed-prod.js`. It creates no demo data and refuses to run if demo users exist.
 6. Sign in on the web app with an address listed in `ADMIN_EMAILS`; you become admin.
-7. Add coordinators under Admin → Host coordinators.
 
 ## Deploy an update
 
 ```bash
-bash deploy/update.sh
+git pull --ff-only && bash deploy/update.sh
 ```
 
-Pulls `main`, rebuilds the API image, applies new database migrations on start, and waits until the API is healthy. Vercel deploys the web app by itself on every push to `main`.
+`update.sh` refuses to run while placeholders remain, takes a database and files backup first, rebuilds the API image, applies new database migrations when the API starts, and waits until it is healthy. Migrations that delete data check first and stop the start-up if there is data they would lose. Vercel deploys the web app by itself on every push.
 
 ## Check health and logs
 
 ```bash
-dc ps                       # all services should be "running" and the API "healthy"
-dc logs -f --tail 100 api   # one line per request, plus job and email messages
+dc ps                       # all services running, the API "healthy"
+dc logs -f --tail 100 api   # requests, jobs, email and retention messages
 dc logs --tail 50 caddy     # certificate and proxy problems
 curl -s https://api.<your-domain>/api/health
 ```
 
-Set up a free UptimeRobot monitor on `https://api.<your-domain>/api/health` every 5 minutes. It alerts you when the API is down.
+Set up a free UptimeRobot monitor on `https://api.<your-domain>/api/health` every 5 minutes.
 
-Admins also get an email when an event source fails to fetch or an email fails after its last retry.
+Admins get an email when an event source fails to fetch, when an email fails after its last retry, and once a day when the email budget is reached.
+
+## Background jobs
+
+They run inside the API container (`WORKER_ENABLED=true`):
+
+| Job | When | What |
+| --- | --- | --- |
+| events.tick | every 15 min | fetch due event sources |
+| events.digest | every 6 h | weekly "for you" digests |
+| events.invite_cleanup | daily | remove expired event invitations |
+| ideas.expire | hourly | expire contact requests after 14 days |
+| feedback.request | hourly | ask for feedback after events and meetings |
+| ops.retention | daily | delete or blank data past its retention period |
+| mail.sweep | every 5 min | retry undelivered email |
+
+## Email
+
+Email goes out through Gmail SMTP with an app password. Gmail allows about 500 emails a day, so the API keeps to `MAIL_DAILY_BUDGET` (default 450) per rolling 24 hours: sign-in codes and alerts may use all of it, everyday email stops at 90%, and digests, feedback requests and chat reminders at 60%. Held email retries hourly; bulk email that waited 48 hours is dropped.
+
+Admin → Email outbox shows the last 100 emails, delivery errors and the budget. Email text is not shown in production.
+
+If the budget is reached often, move to a sending provider with your own domain (Gmail cannot send from a free domain at scale) and raise `MAIL_DAILY_BUDGET`.
+
+## Second opinions (Groq)
+
+Set `GROQ_API_KEY` (free at console.groq.com) and `GROQ_MODEL` (default `openai/gpt-oss-20b`). `GROQ_DAILY_BUDGET` caps calls per day (default 800). Without a key, or when Groq fails, the algorithm decides alone. To check which models a key can use:
+
+```bash
+dc exec -T api node -e 'fetch("https://api.groq.com/openai/v1/models",{headers:{authorization:"Bearer "+process.env.GROQ_API_KEY}}).then(r=>r.json()).then(j=>console.log(j.data.map(m=>m.id).join("\n")))'
+```
 
 ## Backups
 
-The `backup` service dumps the database every night at 02:30 UTC. It keeps 7 days on the VM and 14 days in the storage bucket under `backups/`.
+The `backup` service dumps the database and archives uploaded files every night at 02:30 UTC, and `update.sh` does the same before each deploy. It keeps 7 days on the VM and 14 days in the Backblaze B2 bucket.
 
 ```bash
 dc exec backup backup.sh                 # back up now
@@ -64,31 +93,33 @@ dc run --rm --no-deps -v baltic-nexus_backups:/backups --entrypoint sh api -c 'r
 dc start api
 ```
 
-Off-server copies go to the Backblaze B2 bucket set in `S3_BUCKET` (EU Central), kept for 14 days. To use one, download the file from the bucket, copy it to the VM, then `docker cp <file> $(dc ps -q backup):/backups/` and restore as above.
-
-Test a restore once a month on a scratch database so you know it works.
+To use an off-server copy, download it from the bucket, copy it to the VM, then `docker cp <file> $(dc ps -q backup):/backups/` and restore as above. Test a restore once a month on a scratch database.
 
 ## Rotate a secret
 
-1. Change the value in `deploy/.env.production` (and at the provider, for API keys).
-2. `dc up -d api` to restart with the new value.
+1. Change the value in `deploy/.env.production` with `nano` (and at the provider, for API keys and passwords).
+2. `dc up -d --force-recreate api` to restart with the new value.
 
-Changing `SESSION_SECRET` signs everyone out and invalidates file download links that are in flight. That is harmless.
+Changing `SESSION_SECRET` signs everyone out and invalidates sign-in codes and download links in flight, which is harmless. It also changes every private calendar link and every check-in QR code: people must copy their calendar link again, and tickets show a new code. Avoid rotating it shortly before an event.
 
 ## Event sources
 
-- **Fetch now:** Admin → Sources → Fetch now. Sources are also fetched on their own schedule.
-- **A source fails:** the admin alert email includes the error. Check the source URL in a browser. Feeds change format occasionally; the importer then needs a code fix.
-- **Takedown request from an organizer:** Admin → Sources → Withdraw. Fetching stops, events only that source listed are unpublished, and its links are removed from merged events. Reply to the organizer confirming removal. To remove a single event instead, unpublish it from Admin → Event review.
+- **Fetch now:** Admin → Sources → Fetch now. Sources are also fetched on their own schedule. Only events in Vilnius are imported.
+- **A source fails:** the alert email includes the error. Check the source URL in a browser; feeds change format occasionally and the importer then needs a code fix.
+- **Takedown request from an organizer:** Admin → Sources → Withdraw. Fetching stops, events only that source listed are unpublished, and its links are removed from merged events. To remove a single event, unpublish it from Admin → Event review.
 
 ## People and access
 
-- **Add a coordinator:** Admin → Host coordinators. Unknown emails become invitations that apply at first sign-in.
-- **Suspicious account:** Admin → Prospects and accounts → Hold for review. A held account cannot send introduction requests.
-- **Revoke a partner or guest link:** open the visit → Issued links → Revoke.
-- **Someone asks for their data:** signed-in users can download it from their account page. For anyone else, export with `dc exec postgres psql -U bn baltic_nexus` and reply within one month.
-- **Someone asks to be deleted:** signed-in users can delete their account themselves. Startup owners must transfer or remove their profiles first.
+- **Role applications:** Admin → Role approvals. Approving changes the account type at once and emails the person.
+- **Reported or suspicious accounts:** Admin → Reported users. Holding an account for review stops it from sending requests; suspending it also signs it out everywhere.
+- **Someone asks for their data:** signed-in users download it from their account page. For anyone else, export with `dc exec postgres psql -U bn baltic_nexus` and reply within one month.
+- **Someone asks to be deleted:** signed-in users delete their account themselves; it is anonymized at once. Otherwise an admin can suspend the account and handle the request by hand.
+- **Investor Visit Report:** Admin → Investor visits. Every view and CSV download is recorded in the audit log (`report.investors.*`).
+
+## Retention
+
+`ops.retention` runs daily and logs what it removed. The periods live in `apps/api/src/ops/retention.ts` and are listed in the privacy notice; change both together.
 
 ## Capacity
 
-The Always Free VM has 2 CPUs and 12 GB of memory. At pilot scale the stack uses well under 2 GB. If builds become slow, build the image elsewhere and push it to a registry instead of building on the VM.
+The VM has 2 vCPUs and 4 GB of memory with 2 GB of swap. A load smoke test of 240 requests over a minute from outside answered every request, with a 95th percentile of 125 ms; locally the API served about 1,450 requests a second on the busiest read endpoints (see `scripts/load-smoke.mjs`). The rate limit is 300 requests per minute per IP. If builds on the VM become slow, build the image elsewhere and push it to a registry.

@@ -164,23 +164,23 @@ describe('Organizations and trust (API)', () => {
     expect(view.facts.legalForm).toMatchObject({ value: 'Uždaroji akcinė bendrovė', source: 'REGISTRY' });
     expect(view.vatCode).toBe('LT230335113');
     expect(view.employees).toBe(10912);
-    // Amounts are capped at the 32-bit column limit (Maxima's €2.3 billion does not fit).
-    expect(view.financials.at(-1)).toMatchObject({ year: 2025, revenueEur: 2_147_483_647, profitEur: 152_707_000, source: 'REKVIZITAI' });
+    // Large amounts are kept exactly (Maxima's €2.3 billion revenue).
+    expect(view.financials.at(-1)).toMatchObject({ year: 2025, revenueEur: 2_328_765_000, profitEur: 152_707_000, source: 'REKVIZITAI' });
 
     const t = (await owner.get(`/api/organizations/${org.slug}/trust`).expect(200)).body;
     const by = Object.fromEntries(t.breakdown.map((b: any) => [b.key, b.points]));
     expect(by).toMatchObject({ registered: 20, age: 15, revenueHistory: 15, profitable: 10, employees: 10, verified: 0, noFlags: 5 });
-    expect(by.growth).toBe(7); // both capped years look flat
-    expect(t.score).toBe(82);
+    expect(by.growth).toBe(9); // modest real growth between the last two years
+    expect(t.score).toBe(84);
     expect(t.tier).toBe('GOLD');
     expect(t.sources.map((s: any) => s.source).sort()).toEqual(['ORG', 'REGISTRY', 'REKVIZITAI']);
     expect(t.history.length).toBeGreaterThanOrEqual(2);
 
     // A tax debt flag entered by an admin removes the clean-record points; admin verification adds 10.
     await admin.post(`/api/admin/organizations/${org.id}/facts`).send({ flags: ['tax_debt'] }).expect(201);
-    expect((await admin.post(`/api/admin/organizations/${org.id}/verify`).expect(201)).body.score).toBe(87);
+    expect((await admin.post(`/api/admin/organizations/${org.id}/verify`).expect(201)).body.score).toBe(89);
     const list = (await admin.get(`/api/admin/organizations?q=${CODE}`).expect(200)).body;
-    expect(list[0]).toMatchObject({ id: org.id, trustScore: 87, trustTier: 'GOLD' });
+    expect(list[0]).toMatchObject({ id: org.id, trustScore: 89, trustTier: 'GOLD' });
     expect(list[0].lastRefreshAt).toBeTruthy();
   });
 

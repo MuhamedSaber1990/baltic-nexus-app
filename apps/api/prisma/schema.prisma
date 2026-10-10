@@ -1138,8 +1138,9 @@ model OrgFinancial {
   orgId      String
   org        Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   year       Int
-  revenueEur Int?
-  profitEur  Int?
+  /// Whole euros, stored as double precision so large companies fit (exact up to 9 quadrillion).
+  revenueEur Float?
+  profitEur  Float?
   employees  Int?
   source     FactSource
   sourceUrl  String?

@@ -7,9 +7,8 @@ import { PlaceholderSource, SourceError, type CompanySource, type Observation } 
 import { RegistrySource } from './sources/registry.js';
 import { RekvizitaiSource } from './sources/rekvizitai.js';
 
-/** OrgFinancial amounts are 32-bit integers in the schema; larger values are capped (and logged) until the column is widened. */
-export const MAX_EUR = 2_147_483_647;
-const cap = (n: number | null) => (n == null ? null : Math.max(-MAX_EUR, Math.min(MAX_EUR, n)));
+/** Amounts are whole euros; rounding keeps parsed values clean. */
+const whole = (n: number | null) => (n == null ? null : Math.round(n));
 
 export interface FactEntry { field: string; value: string }
 export interface FinancialEntry { year: number; revenueEur: number | null; profitEur: number | null; employees: number | null }
@@ -33,10 +32,9 @@ export class TrustService implements OnModuleInit {
   /** Writes what a source (or a person) observed, then rescores. */
   async record(orgId: string, obs: { source: SourceName; sourceUrl: string | null; facts: FactEntry[]; financials: FinancialEntry[] }, observedAt = new Date()) {
     const facts = obs.facts.filter((f) => f.value.trim() !== '' || f.field === 'flags');
-    if (obs.financials.some((r) => r.revenueEur !== cap(r.revenueEur) || r.profitEur !== cap(r.profitEur))) this.log.warn(`Amounts over €${MAX_EUR} capped for ${orgId}.`);
     await this.prisma.$transaction([
       this.prisma.orgFact.createMany({ data: facts.map((f) => ({ orgId, field: f.field, value: f.value.trim().slice(0, 1000), source: obs.source, sourceUrl: obs.sourceUrl, observedAt })) }),
-      this.prisma.orgFinancial.createMany({ data: obs.financials.map((r) => ({ orgId, ...r, revenueEur: cap(r.revenueEur), profitEur: cap(r.profitEur), source: obs.source, sourceUrl: obs.sourceUrl, observedAt })) }),
+      this.prisma.orgFinancial.createMany({ data: obs.financials.map((r) => ({ orgId, ...r, revenueEur: whole(r.revenueEur), profitEur: whole(r.profitEur), source: obs.source, sourceUrl: obs.sourceUrl, observedAt })) }),
     ]);
     return this.recompute(orgId);
   }

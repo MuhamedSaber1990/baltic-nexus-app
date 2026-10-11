@@ -64,7 +64,7 @@ export function AgendaView({ agenda, pdfHref, signIn }: { agenda: VisitorAgenda;
             {signIn && <Link className="btn secondary" href="/login">{t('Sign in')}</Link>}
           </div>
         </div>
-        <div className="metrics agenda-meta">
+        <div className="metrics facts agenda-meta">
           <div className="metric"><span>{t('Dates')}</span><strong>{f.date(asDate(agenda.startDate), { day: 'numeric', month: 'short' })} – {f.date(asDate(agenda.endDate), { day: 'numeric', month: 'short', year: 'numeric' })}</strong></div>
           {agenda.location && <div className="metric"><span>{t('Place')}</span><strong>{agenda.location}</strong></div>}
           {agenda.delegates.length > 0 && <div className="metric"><span>{t('Delegation')}</span><strong>{agenda.delegates.map((d) => d.name).join(', ')}</strong></div>}

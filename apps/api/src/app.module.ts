@@ -23,9 +23,10 @@ import { CalendarModule } from './calendar/calendar.module.js';
 import { DirectoryModule } from './directory/directory.module.js';
 import { ProfilesModule } from './profiles/profiles.module.js';
 import { AccountModule } from './account/account.controller.js';
+import { ChatModule } from './chat/chat.module.js';
 
 @Module({
-  imports: [RateLimitModule, PrismaModule, AuditModule, QueueModule, AiModule, MailModule, StorageModule, AuthModule, EventsModule, IdeasModule, ProfilesModule, DirectoryModule, RealtimeModule, NotificationsModule, NetworkModule, CalendarModule, FeedbackModule, ReportsModule, OpsModule, GovilniusModule, TrustModule, AccountModule],
+  imports: [RateLimitModule, PrismaModule, AuditModule, QueueModule, AiModule, MailModule, StorageModule, AuthModule, EventsModule, IdeasModule, ProfilesModule, DirectoryModule, RealtimeModule, NotificationsModule, NetworkModule, CalendarModule, FeedbackModule, ReportsModule, OpsModule, GovilniusModule, TrustModule, AccountModule, ChatModule],
   controllers: [HealthController],
 })
 export class AppModule implements NestModule {

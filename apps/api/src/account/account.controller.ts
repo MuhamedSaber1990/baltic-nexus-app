@@ -35,6 +35,8 @@ export class AccountController {
       calendarFeed: { select: { createdAt: true, version: true } },
       govAccess: { select: { level: true, createdAt: true, org: { select: { name: true } } } },
       locale: true, verifiedInvestorAt: true,
+      chatConversations: { select: { startedAt: true, status: true, messages: { select: { role: true, content: true, rating: true, createdAt: true }, orderBy: { createdAt: 'asc' } } } },
+      supportTickets: { select: { subject: true, body: true, status: true, createdAt: true, resolvedAt: true } },
       ideas: { include: { documents: { select: { filename: true, version: true, uploadedAt: true, replacedAt: true } }, sections: { select: { kind: true, body: true, url: true, documentName: true, locked: true, updatedAt: true } } } },
     } });
     const [reports, sessions, audit, blocks, userReports, ideaInvites, eventInvites, emails, visits] = await Promise.all([
@@ -100,6 +102,9 @@ export class AccountController {
       // Feedback: open requests go; answered ones keep only the rating, without the comment.
       this.prisma.feedbackRequest.deleteMany({ where: { userId: u.id, respondedAt: null } }),
       this.prisma.feedbackRequest.updateMany({ where: { userId: u.id }, data: { comment: null } }),
+      // Support: assistant conversations go; tickets keep only that they existed.
+      this.prisma.chatConversation.deleteMany({ where: { userId: u.id } }),
+      this.prisma.supportTicket.updateMany({ where: { userId: u.id }, data: { email: `${anonymous}@invalid`, subject: '[removed]', body: '[removed: account deleted]', adminNote: null } }),
       this.prisma.user.update({ where: { id: u.id }, data: { email: `${anonymous}@invalid`, displayName: 'Deleted user', emailVerifiedAt: null, passwordHash: null, passwordSetAt: null, accountType: 'GENERAL', platformRole: 'USER', status: 'SUSPENDED' } }),
     ]);
     await this.audit.record(`user:${u.id}`, 'account.delete', 'User', u.id);

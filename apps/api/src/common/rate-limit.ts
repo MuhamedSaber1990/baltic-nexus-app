@@ -17,6 +17,9 @@ export const Limit = {
   introRequest: () => Throttle({ default: { limit: 20, ttl: HOUR } }),
   /** Token links (partner, guest, invitation, claim): generous for real use, slow for guessing. */
   tokenLink: () => Throttle({ default: { limit: 60, ttl: MINUTE } }),
+  /** Support assistant: a conversation per few minutes, and a question every few seconds on average. */
+  chatStart: () => Throttle({ default: { limit: 20, ttl: HOUR } }),
+  chatMessage: () => Throttle({ default: { limit: 12, ttl: MINUTE } }),
 };
 
 /** Can be switched off with RATE_LIMIT_ENABLED=false (for example in load tests). */

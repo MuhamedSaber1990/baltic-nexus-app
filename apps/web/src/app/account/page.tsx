@@ -2,12 +2,35 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { api, apiUrl } from '@/lib/api';
+import { api, apiUrl, useApi } from '@/lib/api';
 import { ErrorBox, Field, PageHead, SignedIn, Status } from '@/components/ui';
 import { PasswordForm } from '@/components/password-form';
 import { label } from '@/lib/format';
 import { useSession, useToast } from '@/components/providers';
-import { useT } from '@/lib/i18n';
+import { useFormat, useT } from '@/lib/i18n';
+
+interface AssistantChat { id: string; status: string; startedAt: string; lastMessageAt: string; messages: { content: string }[] }
+
+/** Conversations with the help assistant; they expire after 90 days and can be deleted earlier. */
+function AssistantChats() {
+  const { data, setData } = useApi<AssistantChat[]>('/chat/conversations');
+  const t = useT();
+  const f = useFormat();
+  async function remove(id: string) {
+    await api(`/chat/conversations/${id}`, { method: 'DELETE' });
+    setData(data?.filter((c) => c.id !== id));
+  }
+  return (
+    <div className="panel">
+      <p className="sectiontitle">{t('Assistant conversations')}</p>
+      <p className="small">{t('Questions you asked the help assistant. They are deleted automatically after 90 days.')}</p>
+      {!data ? null : data.length ? <div className="list">{data.map((c) => (
+        <div key={c.id} className="listrow"><span>{f.date(c.lastMessageAt)}{c.status === 'ESCALATED' ? ` · ${t('sent to the team')}` : ''}</span>
+          <span className="row" style={{ justifyContent: 'flex-end' }}><span className="small muted">{(c.messages[0]?.content ?? '').slice(0, 60)}</span><button className="btn small danger" onClick={() => remove(c.id)}>{t('Delete')}</button></span></div>))}</div>
+        : <p className="small muted">{t('No conversations.')}</p>}
+    </div>
+  );
+}
 
 function Account() {
   const { me, refresh } = useSession();
@@ -45,6 +68,8 @@ function Account() {
         <p className="small">{u.hasPassword ? t('Changing it signs you out on other devices. Forgot it? Sign out and choose “Forgot password?” on the sign-in page.') : t('You sign in with email codes. Set a password to sign in faster.')}</p>
         <PasswordForm onDone={() => undefined} />
       </div>
+
+      <AssistantChats />
 
       <div className="panel">
         <p className="sectiontitle">{t('Download your data')}</p>

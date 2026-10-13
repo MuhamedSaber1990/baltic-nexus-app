@@ -69,6 +69,16 @@ Set `GROQ_API_KEY` (free at console.groq.com) and `GROQ_MODEL` (default `openai/
 dc exec -T api node -e 'fetch("https://api.groq.com/openai/v1/models",{headers:{authorization:"Bearer "+process.env.GROQ_API_KEY}}).then(r=>r.json()).then(j=>console.log(j.data.map(m=>m.id).join("\n")))'
 ```
 
+## Help assistant
+
+The help assistant (the Help button on every page) answers from the articles in `apps/api/knowledge/<en|lt>/*.md` and, for signed-in people, reads their own events, meetings, notifications and role application. It never changes anything; when it cannot help it opens a support form, and the ticket is emailed to `ADMIN_EMAILS`.
+
+- **Settings:** `CHAT_ENABLED`, `CHAT_MODEL` (default `openai/gpt-oss-20b`, on the same `GROQ_API_KEY`), `CHAT_DAILY_BUDGET` (model answers per day, default 1500), `CHAT_EMBEDDINGS` (`local` or `off`) and `CHAT_MODEL_CACHE` (`/app/models`, the `models` volume). Without a key, past the budget or while Groq is rate limited, the assistant quotes the best matching help sections instead.
+- **Memory:** with `CHAT_EMBEDDINGS=local` the API loads a 120 MB multilingual model (about 600 MB of memory) on start. If the VM runs short, set `CHAT_EMBEDDINGS=off`; search then uses words only.
+- **Editing help articles:** change or add Markdown files (front matter `title` and `url`, one `## ` heading per question), keep the English and Lithuanian files section by section in the same order, deploy, and the index rebuilds on start. Admin → Assistant → Rebuild help index does the same without a restart. `node apps/api/scripts/eval-retrieval.mjs` (after `pnpm --filter api build`) measures search quality on `apps/api/test/fixtures/assistant-eval.json`.
+- **Tickets:** Admin → Support tickets. A reply is emailed to the person; resolved tickets are deleted after 12 months, assistant conversations after 90 days.
+- **Quality:** Admin → Assistant shows conversations, the share solved without a person, ratings, answer times, lookups used and answers to improve.
+
 ## Backups
 
 The `backup` service dumps the database and archives uploaded files every night at 02:30 UTC, and `update.sh` does the same before each deploy. It keeps 7 days on the VM and 14 days in the Backblaze B2 bucket.

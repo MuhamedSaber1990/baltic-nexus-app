@@ -19,6 +19,7 @@ const COLLECT: [string, string][] = [
   ["You choose a language or are verified as an investor", "Your language (English or Lithuanian) and, if an admin verifies you as an investor, the date of that verification."],
   ['You apply for a role', 'The role you ask for (Investor, Business, Startup or Entrepreneur), your organization, website and LinkedIn links, your note, and the admin’s decision and any note sent to you.'],
   ['You browse or use the service', 'Your IP address and the pages and actions you request, in short-lived server logs used for security and abuse protection.'],
+  ['You use the help assistant or contact support', 'Your questions and the answers, which lookups were used, your ratings, and, if you send a support request, your email address, subject and message. Admins see a conversation when it is attached to a support request, and see questions whose answer was rated not helpful or came without the model, to improve the help articles.'],
   ['You save interests or events', 'The cities, topics and events you choose, and whether you want the weekly digest.'],
   ['You submit or report an event', 'The event details you give, your email address, and any message you add.'],
   ['You post an idea', 'An anonymous card (summary, sector, country, stage, amount, traction, team size, patent status) that Investors and Businesses can see, plus private details (title, description, company, website, contact details, patent number, an optional PDF). Private details are shown to one requester at a time, only after you accept their request and choose which fields to share; you can turn them off again.'],
@@ -34,6 +35,7 @@ const BASES: [string, string][] = [
   ['To list public events', ': our legitimate interest in helping the ecosystem find events, Article 6(1)(f). You can object at any time.'],
   ['To ask for and use feedback', ', and to report how investors take part in Vilnius events: our legitimate interest in improving events and the platform, Article 6(1)(f). Answering is optional, and you can object to the investor report by writing to us.'],
   ['To suggest people worth meeting', 'at events you attend, from the interests, goals, role and industry on your profile: our legitimate interest in helping attendees meet, Article 6(1)(f). Suggestions are computed by a transparent formula; the second opinion from Groq never decides who is shown. Hide yourself from an event’s guest list or turn off discovery to opt out.'],
+  ['To answer your questions with the help assistant', 'and handle support requests: performance of a contract, Article 6(1)(b), and our legitimate interest in improving our help, Article 6(1)(f).'],
   ['To keep the service secure', '(logs, rate limits, sign-in attempt records, audit history): our legitimate interest in preventing abuse, Article 6(1)(f).'],
   ["To organize a Go Vilnius visit you take part in", ": to carry out the arrangements made with Go Vilnius and our legitimate interest in coordinating the partner institutions, Article 6(1)(b) and (f). Travel details are used only to run the visit."],
   ["To show organization trust scores", ": our legitimate interest in helping members judge whom they deal with, Article 6(1)(f), using public registry data and data organizations provide. Organizations can correct their data or object."],
@@ -45,6 +47,7 @@ const PROVIDERS: [string, string, string][] = [
   ['Vercel', 'Hosting the website pages', 'Global network; USA-based company'],
   ['Google (Gmail)', 'Sending notification emails', 'Global data centres; USA-based company'],
   ['Groq', 'Second opinions on possible duplicate events and match explanations. It receives only public event details or role and keyword lists (interests, goals, industry), never names, email addresses or profile text.', 'USA'],
+  ['Groq (help assistant)', 'Writing the help assistant’s answers. It receives your question, the recent messages of the conversation, matching help articles and, if you are signed in and ask about them, your own events, meetings, notifications or role application. Groq does not use it to train models.', 'USA'],
   ['Cloudflare', 'Domain name system (DNS) only', 'Global'],
 ];
 
@@ -58,6 +61,7 @@ const KEEP = [
   'Security and audit records: 24 months. Server logs: rotated automatically and kept only for a short time.',
   "Go Vilnius visits: kept while Go Vilnius needs them for follow-up and reporting. Visitor links stop working when Go Vilnius shares a new version, survey links expire after 30 days, and unanswered surveys are deleted 30 days later. Deleting an account unlinks it from visits.",
   "Organization facts and trust history: kept while the organization page exists.",
+  'Help assistant conversations: 90 days after the last message, or earlier if you delete them on your account page. Support requests: 12 months after they are resolved.',
   'Backups: 14 days, then deleted.',
 ];
 

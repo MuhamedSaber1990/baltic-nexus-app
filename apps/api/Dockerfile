@@ -17,7 +17,8 @@ ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build --chown=node:node /out .
 # Uploaded files when STORAGE_DRIVER=local; mount a volume here so they survive rebuilds.
-RUN mkdir -p /app/storage/files && chown -R node:node /app/storage
+# The help assistant's embedding model is cached in /app/models (a volume in production).
+RUN mkdir -p /app/storage/files /app/models && chown -R node:node /app/storage /app/models
 USER node
 EXPOSE 4000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \

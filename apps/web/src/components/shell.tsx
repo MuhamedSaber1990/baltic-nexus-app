@@ -7,6 +7,7 @@ import { useLocale } from '@/lib/i18n';
 import { useCan, useSession } from './providers';
 import { Footer } from './footer';
 import { Icon, type IconName } from './icon';
+import { Assistant } from './assistant';
 
 type Item = { href: string; label: string; icon: IconName; show?: boolean };
 
@@ -89,6 +90,8 @@ export function Shell({ children }: { children: ReactNode }) {
       { href: '/admin/feedback', label: t('Feedback'), icon: 'star' },
       { href: '/admin/reports/investors', label: t('Investor visits'), icon: 'map' },
       { href: '/admin/mail', label: t('Email outbox'), icon: 'mail' },
+      { href: '/admin/support', label: t('Support tickets'), icon: 'inbox' },
+      { href: '/admin/assistant', label: t('Assistant'), icon: 'chart' },
     ],
   };
   const areaLabel: Record<string, string> = { home: t('Dashboard'), events: t('Events'), network: t('Network'), orgs: t('Organizations'), ideas: t('Ideas'), govilnius: t('Go Vilnius visits'), admin: t('Admin') };
@@ -133,6 +136,8 @@ export function Shell({ children }: { children: ReactNode }) {
           <main className="content">{children}<Footer /></main>
         </div>
       )}
+      {/* The visitor agenda and check-in scanner are full-screen tools; everywhere else people can ask for help. */}
+      {!path.startsWith('/v/') && !path.endsWith('/checkin') && <Assistant />}
     </>
   );
 }

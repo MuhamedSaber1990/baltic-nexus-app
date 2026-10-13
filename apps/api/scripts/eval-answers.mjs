@@ -1,11 +1,13 @@
 // End-to-end check of the assistant's answers with a real model, using the same prompt, search and tools as the API
 // but canned tool results. Run where GROQ_API_KEY is set, after `pnpm build`, for example in the API container:
-//   docker compose -f deploy/docker-compose.prod.yml exec -T -e APP_DIR=/app api node --input-type=module - --model openai/gpt-oss-20b < apps/api/scripts/eval-answers.mjs
+//   docker compose -f deploy/docker-compose.prod.yml exec -T -e APP_DIR=/app -e FIXTURES_DIR=/tmp/eval api node --input-type=module - --model openai/gpt-oss-20b < apps/api/scripts/eval-answers.mjs
 // Prints a summary and writes every answer as JSON to stdout after the line "--- answers ---" when --dump is given.
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const APP = process.env.APP_DIR ?? path.resolve(import.meta.dirname, '..');
+// The production image has no test folder; copy the two fixture files in and point FIXTURES_DIR at them.
+const FIX = process.env.FIXTURES_DIR ?? path.join(APP, 'test/fixtures');
 const arg = (name, dflt) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : dflt; };
 const MODEL = arg('model', 'openai/gpt-oss-20b');
 const DELAY = Number(arg('delay', '2500'));
@@ -23,8 +25,8 @@ const fe = await t.pipeline('feature-extraction', 'Xenova/multilingual-e5-small'
 const embed = async (texts, kind) => (await fe(texts.map((x) => `${kind}: ${x}`), { pooling: 'mean', normalize: true })).tolist();
 (await embed(chunks.map(chunkText), 'passage')).forEach((v, i) => { chunks[i].embedding = v; });
 const index = new KnowledgeIndex(chunks);
-const kb = JSON.parse(readFileSync(path.join(APP, 'test/fixtures/assistant-eval.json'), 'utf8'));
-const extra = JSON.parse(readFileSync(path.join(APP, 'test/fixtures/assistant-answer-eval.json'), 'utf8'));
+const kb = JSON.parse(readFileSync(path.join(FIX, 'assistant-eval.json'), 'utf8'));
+const extra = JSON.parse(readFileSync(path.join(FIX, 'assistant-answer-eval.json'), 'utf8'));
 const tools = new AssistantTools(null);
 const today = new Date().toLocaleDateString('en-GB', { timeZone: 'Europe/Vilnius', dateStyle: 'full' });
 

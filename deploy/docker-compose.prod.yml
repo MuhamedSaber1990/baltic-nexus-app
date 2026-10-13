@@ -32,6 +32,7 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       REDIS_URL: redis://redis:6379
+      CHAT_MODEL_CACHE: /app/models
     # models: the help assistant's embedding model, downloaded once (not backed up).
     volumes: [uploads:/app/storage, models:/app/models]
     depends_on:

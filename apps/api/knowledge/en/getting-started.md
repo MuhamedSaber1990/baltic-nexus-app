@@ -8,10 +8,10 @@ audience: everyone
 Baltic Nexus is a free pilot platform where Vilnius startups, investors and companies meet. It collects Vilnius startup, tech and investor events in one place, lets people connect, message and book meetings, shows organizations with a trust score, hosts an anonymous Idea Panel, and gives Go Vilnius a manager for foreign investor visits. The whole site works in English and Lithuanian.
 
 ## How do I create an account?
-Open Sign in, enter your email address and press Continue. We email you a 6-digit code; type it in to sign in. Your first sign-in creates a General account and starts a short setup wizard that asks for your name, interests, goals and a password. There is no separate registration form and no Google or LinkedIn sign-in.
+Open Sign in, enter your email address and press Email me a code. We email you a 6-digit code; type it in to sign in. Your first sign-in creates a General account and starts a short setup wizard that asks for your name, interests, goals and a password. There is no separate registration form and no Google or LinkedIn sign-in.
 
 ## How do I sign in after the first time?
-Use your email address and the password you chose during setup. If you forgot the password, choose "Email me a code" on the sign-in page and sign in with a one-time code instead, then set a new password on your account page.
+Enter your email address and press Use my password, then type the password you chose during setup. If you forgot the password, press Email me a code instead and sign in with a one-time code, then set a new password on your account page.
 
 ## The sign-in code did not arrive
 Codes usually arrive within a minute. Check your spam or promotions folder and make sure you typed the address correctly. A code is valid for 10 minutes and you have 5 attempts to type it. To protect against abuse you can request only a few codes per address and per network in a short time; if you hit the limit, wait about 10 minutes and try again.

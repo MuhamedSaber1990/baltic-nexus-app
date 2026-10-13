@@ -9,6 +9,7 @@ A B2B networking, event and foreign-investment visit platform for Vilnius. Inves
 - **Idea Panel:** startups and entrepreneurs post pitches, patents and concepts as anonymous cards. Investors and businesses request contact; each author chooses, per person, what to reveal.
 - **Feedback and reporting:** short feedback requests after events and meetings, organizer totals, and an admin-only Investor Visit Report.
 - **Organizations:** companies, startups, investor firms, government agencies and startup hubs with a public profile (registry facts, revenue history, market research, documents, members, events by role) and a trust score from 0 to 100 with tiers (Diamond, Gold, Silver, Bronze), built from the Registry Centre's open data, rekvizitai.vz.lt (on admin request) and entries with proof. Startup hubs verify their startups; admins verify investors.
+- **Help assistant:** a Help window on every page answers questions in English or Lithuanian from the help articles in `apps/api/knowledge`, with links to its sources. Signed-in people can also ask about their own events, meetings, notifications and role application; the assistant only reads, never changes anything. When it cannot help it opens a support form, and admins answer tickets by email. Admins see how often it solves questions without a person, ratings and answers to improve.
 - **Go Vilnius visit manager:** visits with day-by-day agendas (meetings, flights, hotels, transport, meals, links to organizations, people and events), partner proposals approved by the Lead, institution confirmations, bookings, emails, tasks, documents, costs and a status timeline; agenda templates, an RFI archive, the Investor Data Hub, visitor NPS surveys, institution feedback and an issue register. Visitors get a private agenda link with a PDF. Levels: Lead, Member, IT admin, Partner, Regional.
 
 Sign-in uses a one-time email code; people then set a password. Every role except General User is approved by an admin.
@@ -24,7 +25,8 @@ Sign-in uses a one-time email code; people then set a password. Every role excep
 | Real-time | Server-sent events from the API |
 | Email | SMTP (Gmail in production); Mailpit or the API log in development |
 | Files | Local volume or S3-compatible storage |
-| Second opinions | Groq API (optional, off without a key) |
+| Second opinions and help assistant | Groq API (optional; without a key the assistant quotes help articles) |
+| Help search | MiniSearch (BM25) plus multilingual-e5-small embeddings run locally with Transformers.js |
 
 In development the browser talks only to the web app, which proxies `/api/*` to the API. In production the web app runs on Vercel and the browser calls the API at `api.<domain>` directly (`NEXT_PUBLIC_API_URL`); the session cookie is shared through `COOKIE_DOMAIN`.
 

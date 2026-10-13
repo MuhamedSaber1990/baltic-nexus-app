@@ -47,7 +47,7 @@ const schema = z.object({
   GROQ_DAILY_BUDGET: z.coerce.number().int().min(0).default(800),
   /** Support assistant: answers from the help articles, with read-only lookups for signed-in people. Uses the Groq key above. */
   CHAT_ENABLED: bool.default(true),
-  CHAT_MODEL: z.string().default('openai/gpt-oss-20b'),
+  CHAT_MODEL: z.string().default('openai/gpt-oss-120b'),
   /** Model answers per day; past it the assistant quotes the help articles without the model. */
   CHAT_DAILY_BUDGET: z.coerce.number().int().min(0).default(1500),
   /** "local" ranks articles by meaning as well as by words (a small multilingual model on this server); "off" uses words only. */

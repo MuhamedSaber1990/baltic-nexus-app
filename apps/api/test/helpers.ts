@@ -10,6 +10,8 @@ export async function bootApp() {
   Object.assign(process.env, {
     DATABASE_URL: process.env.TEST_DATABASE_URL ?? 'postgresql://bn:bn@localhost:5432/baltic_nexus_test',
     DEMO_MODE: 'true', JOBS_INLINE: 'true', ADMIN_EMAILS: `ops@test.local,ops-${RUN}@test.local`, SCHEDULER_ENABLED: 'false', SMTP_HOST: '', MAIL_DAILY_BUDGET: '1000000', STORAGE_DRIVER: 'local', NODE_ENV: 'test', WEB_ORIGIN: 'http://localhost:3000',
+    // The support assistant searches help articles by words only in tests, so no model is downloaded.
+    CHAT_EMBEDDINGS: process.env.CHAT_EMBEDDINGS ?? 'off',
   });
   const { resetConfig } = await import('../dist/config.js');
   resetConfig();

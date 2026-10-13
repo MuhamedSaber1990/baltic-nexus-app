@@ -45,6 +45,15 @@ const schema = z.object({
   GROQ_MODEL: z.string().default('openai/gpt-oss-20b'),
   GROQ_BASE_URL: z.string().url().default('https://api.groq.com/openai/v1'),
   GROQ_DAILY_BUDGET: z.coerce.number().int().min(0).default(800),
+  /** Support assistant: answers from the help articles, with read-only lookups for signed-in people. Uses the Groq key above. */
+  CHAT_ENABLED: bool.default(true),
+  CHAT_MODEL: z.string().default('openai/gpt-oss-20b'),
+  /** Model answers per day; past it the assistant quotes the help articles without the model. */
+  CHAT_DAILY_BUDGET: z.coerce.number().int().min(0).default(1500),
+  /** "local" ranks articles by meaning as well as by words (a small multilingual model on this server); "off" uses words only. */
+  CHAT_EMBEDDINGS: z.enum(['local', 'off']).default('local'),
+  /** Where the embedding model is downloaded to and kept. Empty = the library's default cache. */
+  CHAT_MODEL_CACHE: z.string().default(''),
 });
 
 export type AppConfig = z.infer<typeof schema>;

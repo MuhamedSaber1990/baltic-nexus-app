@@ -72,6 +72,8 @@ model User {
   invitedMeetings     Meeting[]             @relation("MeetingInvitee")
   calendarFeed        CalendarFeed?
   govAccess           GovAccess?
+  chatConversations   ChatConversation[]
+  supportTickets      SupportTicket[]
 }
 
 enum MeetingStatus {
@@ -1595,4 +1597,105 @@ model DataIssue {
   isSample     Boolean     @default(false)
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
+}
+
+// ============================================================ Support assistant
+
+enum ChatStatus {
+  OPEN
+  RESOLVED
+  ESCALATED
+}
+
+enum ChatRole {
+  USER
+  ASSISTANT
+}
+
+/// A conversation with the support assistant. Visitors' conversations have no user and are reached by id only.
+model ChatConversation {
+  id            String          @id @default(uuid())
+  userId        String?
+  user          User?           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  locale        String          @default("en")
+  status        ChatStatus      @default(OPEN)
+  startedAt     DateTime        @default(now())
+  lastMessageAt DateTime        @default(now())
+  messages      ChatMessage[]
+  tickets       SupportTicket[]
+
+  @@index([userId, lastMessageAt])
+  @@index([startedAt])
+}
+
+/// One turn. Assistant turns record the tools they used, the articles they cited, timing and the visitor's rating.
+model ChatMessage {
+  id             String           @id @default(uuid())
+  conversationId String
+  conversation   ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           ChatRole
+  content        String
+  toolCalls      Json?
+  citations      Json?
+  /// 1 = helpful, -1 = not helpful
+  rating         Int?
+  latencyMs      Int?
+  model          String?
+  fallback       Boolean          @default(false)
+  createdAt      DateTime         @default(now())
+
+  @@index([conversationId, createdAt])
+  @@index([createdAt])
+}
+
+/// A help article loaded from apps/api/knowledge/<locale>/<slug>.md.
+model KnowledgeDocument {
+  id        String           @id @default(uuid())
+  slug      String
+  locale    String
+  title     String
+  url       String
+  checksum  String
+  updatedAt DateTime         @updatedAt
+  chunks    KnowledgeChunk[]
+
+  @@unique([slug, locale])
+}
+
+/// One section of an article with its embedding (empty when embeddings are off).
+model KnowledgeChunk {
+  id         String            @id @default(uuid())
+  documentId String
+  document   KnowledgeDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  ordinal    Int
+  heading    String
+  text       String
+  embedding  Float[]
+
+  @@unique([documentId, ordinal])
+}
+
+enum TicketStatus {
+  NEW
+  OPEN
+  RESOLVED
+}
+
+/// A question handed to a person, from the assistant or the support form.
+model SupportTicket {
+  id             String            @id @default(uuid())
+  userId         String?
+  user           User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  email          String
+  subject        String
+  body           String
+  conversationId String?
+  conversation   ChatConversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  status         TicketStatus      @default(NEW)
+  adminNote      String?
+  createdAt      DateTime          @default(now())
+  resolvedAt     DateTime?
+
+  @@index([status, createdAt])
+  @@index([userId])
 }

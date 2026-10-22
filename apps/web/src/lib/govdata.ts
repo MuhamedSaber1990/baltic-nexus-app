@@ -1,4 +1,4 @@
-/** Types and labels for the Go Vilnius templates, RFI archive, Data Hub, feedback and staff screens. */
+/** Types and labels for the visit manager's templates, RFI archive, Data Hub, feedback and staff screens. */
 import type { T } from './i18n';
 
 export const VISIT_SECTORS = ['FINTECH', 'LIFESCI', 'GBS', 'VC', 'OTHER'] as const;

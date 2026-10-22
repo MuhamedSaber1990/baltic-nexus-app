@@ -15,7 +15,7 @@ export default function Page() {
   const { data, error } = useApi<VisitorAgenda>(`/vip/${token}`);
   return (
     <div className="agenda-page">
-      {error ? <Empty>{t('This agenda link is not valid any more. Ask Go Vilnius for a new one.')}</Empty> : !data ? <Loading />
+      {error ? <Empty>{t('This agenda link is not valid any more. Ask the visit team for a new one.')}</Empty> : !data ? <Loading />
         : <AgendaView agenda={data} signIn={!me?.user} pdfHref={(lang) => apiUrl(`/vip/${token}/pdf?lang=${lang}`)} />}
     </div>
   );

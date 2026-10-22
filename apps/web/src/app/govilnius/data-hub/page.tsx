@@ -246,7 +246,7 @@ export default function Page() {
   const t = useT();
   return (
     <>
-      <PageHead eyebrow={t('Go Vilnius')} title={t('Investor Data Hub')} sub={t('What we publish for investors, where data is missing, and every request for information.')} />
+      <PageHead eyebrow={t('Visit team')} title={t('Investor Data Hub')} sub={t('What we publish for investors, where data is missing, and every request for information.')} />
       <GovOnly need="visits.view"><DataHub /></GovOnly>
     </>
   );

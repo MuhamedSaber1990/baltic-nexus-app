@@ -67,7 +67,7 @@ export function useLive(types: string[], fn: (e: { type: string; conversationId?
 export const useCan = () => { const { me } = useContext(SessionCtx); return (action: string) => !!me?.capabilities?.includes(action); };
 export const useToast = () => useContext(ToastCtx);
 
-/** What the signed-in person may do in the Go Vilnius visit manager. */
+/** What the signed-in person may do in the visit manager. */
 export function useGovCan() {
   const { me } = useSession();
   const caps = me?.gov?.capabilities;

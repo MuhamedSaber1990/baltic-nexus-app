@@ -38,7 +38,6 @@ const lt: Record<string, string> = {
   'Organizations and trust': 'Organizacijos ir patikimumas',
   'Investor visits': 'Investuotojų vizitai',
   'Email outbox': 'Siunčiami el. laiškai',
-  'Go Vilnius visits': 'Go Vilnius vizitai',
   'Language': 'Kalba',
   'Notifications': 'Pranešimai',
   'Sign out': 'Atsijungti',

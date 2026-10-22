@@ -29,7 +29,7 @@ function Visits() {
   const statusLabels = Object.fromEntries(STATUSES.map((s) => [s, t(STATUS_LABEL[s]!)]));
   return (
     <>
-      <PageHead eyebrow="Go Vilnius" title={t('Visits')} sub={t('Search, filter and open a visit to work on its agenda, people and approvals.')}
+      <PageHead eyebrow={t('Visit team')} title={t('Visits')} sub={t('Search, filter and open a visit to work on its agenda, people and approvals.')}
         actions={govCan('visits.create') ? <Link className="btn" href="/govilnius/visits/new">{t('New visit')}</Link> : undefined} />
       <div className="toolbar"><input className="field search" type="search" placeholder={t('Search company, consultant or reference')} value={q} onChange={(e) => setQ(e.target.value)} /></div>
       <div className="stack visit-filters">

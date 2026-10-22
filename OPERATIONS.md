@@ -113,10 +113,11 @@ To use an off-server copy, download it from the bucket, copy it to the VM, then 
 
 Changing `SESSION_SECRET` signs everyone out and invalidates sign-in codes and download links in flight, which is harmless. It also changes every private calendar link, every shared visitor agenda link and every check-in QR code: people must copy their calendar link again, and tickets show a new code. Avoid rotating it shortly before an event.
 
-## Go Vilnius visit manager
+## Visit manager
 
-- **Access:** platform admins act as IT admins of the visit manager. Give Go Vilnius and partner staff their level under Visits → Users and access (Lead, Member, IT admin for Go Vilnius; Partner or Regional for partner institutions). Only a Lead or a platform admin can hand out the Lead level. The person must have signed in once.
-- **Institutions:** government agencies are organizations; create them under Visits → Users and access. Go Vilnius itself must have the slug `go-vilnius`.
+- **Host:** the organization that runs visits (the visit team) is part of every visit, signs the visit emails and appears on the visitor's agenda and PDF. `HOST_ORG_SLUG` names it (default `go-vilnius`). Its name and city come from its organization record; the city is used in emails ("visit to Kaunas", "vizitas į Kauną"), and without one the emails say Lithuania. Changing the host's name or city shows in emails within a minute.
+- **Access:** platform admins act as IT admins of the visit manager. Give the visit team and partner staff their level under Visits → Users and access (Lead, Member, IT admin for the visit team; Partner or Regional for partner institutions). Only a Lead or a platform admin can hand out the Lead level. The person must have signed in once.
+- **Institutions:** government agencies are organizations; create them under Visits → Users and access. The host must be a government agency whose slug matches `HOST_ORG_SLUG`.
 - **Sample data:** `dc exec api node dist/seed/seed-govilnius.js` loads the illustrative visits, templates, RFIs and Data Hub content (all marked "(sample)" / "(pavyzdys)"); `dc exec api node dist/seed/seed-govilnius.js --remove` deletes only those rows.
 - **Visitor links:** sharing an agenda again replaces the visitor's link. Links are derived from `SESSION_SECRET`, so rotating it also invalidates every shared agenda link.
 

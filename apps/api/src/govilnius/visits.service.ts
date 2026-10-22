@@ -12,6 +12,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { AGENDA_KINDS, day, VisitAccessService, ymd, type VisitAccess } from './visit-access.js';
 import { cleanDetails, loadLinks } from './visits.agenda.js';
 import { templateSubject, templateText, vipLink, vipToken, type EmailTemplate } from './visit-mail.js';
+import { placeOf, signature } from './host.js';
 import type { CreateVisitBody } from './visits.schemas.js';
 
 const SURVEY_DAYS = 30;
@@ -52,8 +53,8 @@ export class VisitsService {
   }
 
   async create(u: AuthUser, b: CreateVisitBody) {
-    const gv = await this.access.goVilnius();
-    const orgIds = [...new Set([...(gv ? [gv.id] : []), ...b.institutionIds])];
+    const host = await this.access.host();
+    const orgIds = [...new Set([...(host.id ? [host.id] : []), ...b.institutionIds])];
     const orgs = await this.prisma.organization.findMany({ where: { id: { in: orgIds }, kind: 'GOVERNMENT_AGENCY' }, select: { id: true, name: true, slug: true } });
     if (orgs.length !== orgIds.length) throw new BadRequestException('Institutions must be government agencies listed in the visit manager.');
     if (b.rfiId && !(await this.prisma.rfi.findUnique({ where: { id: b.rfiId } }))) throw new BadRequestException('That RFI does not exist.');
@@ -94,7 +95,7 @@ export class VisitsService {
           await this.audit.record(`user:${u.id}`, 'gov.visit.create', 'Visit', v.id, { refNo, templateId: template?.id ?? null }, tx);
           return v;
         });
-        await this.notifyOrgStaff(orgIds.filter((o) => o !== gv?.id), `Your institution was added to the ${b.company} visit`, v.id, u.id);
+        await this.notifyOrgStaff(orgIds.filter((o) => o !== host.id), `Your institution was added to the ${b.company} visit`, v.id, u.id);
         return v;
       } catch (e) {
         if (attempt < 5 && (e as { code?: string }).code === 'P2002') continue;
@@ -114,9 +115,9 @@ export class VisitsService {
       statusEvents: { orderBy: { createdAt: 'asc' } },
     } });
     const userIds = new Set<string>([...v.statusEvents.map((s) => s.byId), ...v.proposals.map((p) => p.proposedById), ...v.institutions.map((i) => i.timePlaceConfirmedBy)].filter((x): x is string => !!x));
-    const [links, gv, internalData, documents] = await Promise.all([
+    const [links, host, internalData, documents] = await Promise.all([
       loadLinks(this.prisma, v.items),
-      this.access.goVilnius(),
+      this.access.host(),
       a.internal ? Promise.all([
         this.prisma.visitEmail.findMany({ where: { visitId: v.id }, orderBy: { sentAt: 'desc' } }),
         this.prisma.visitTask.findMany({ where: { visitId: v.id }, orderBy: [{ doneAt: { sort: 'asc', nulls: 'first' } }, { dueDate: { sort: 'asc', nulls: 'last' } }, { createdAt: 'asc' }] }),
@@ -138,7 +139,7 @@ export class VisitsService {
       location: v.location, startDate: ymd(v.startDate), endDate: ymd(v.endDate), status: v.status, rfi: v.rfi, agendaFinalAt: v.agendaFinalAt, shared: !!v.shareTokenHash,
       npsScore: a.internal ? v.npsScore : null, createdAt: v.createdAt,
       viewer: { internal: a.internal, documents: a.documents, orgId: a.orgId },
-      institutions: v.institutions.map((i) => ({ orgId: i.orgId, name: i.org.name, slug: i.org.slug, isGoVilnius: i.orgId === gv?.id, confirmedAt: i.timePlaceConfirmedAt,
+      institutions: v.institutions.map((i) => ({ orgId: i.orgId, name: i.org.name, slug: i.org.slug, isHost: i.orgId === host.id, confirmedAt: i.timePlaceConfirmedAt,
         confirmedBy: i.timePlaceConfirmedBy ? names.get(i.timePlaceConfirmedBy) ?? null : null })),
       delegates: v.delegates.map((d) => ({ id: d.id, name: d.name, title: d.title, organization: d.organization, isPrimary: d.isPrimary, registered: !!d.userId,
         email: a.internal ? d.email : null })),
@@ -191,6 +192,8 @@ export class VisitsService {
       await this.audit.record(`user:${u.id}`, 'gov.visit.status', 'Visit', visitId, { from: v.status, to: status }, tx);
     });
     const range = `${ymd(v.startDate)} – ${ymd(v.endDate)}`;
+    const host = await this.access.host();
+    const p = placeOf(host);
     if (status === 'PLANNED' || status === 'CANCELLED') {
       for (const s of await this.staffOf(v.institutions.map((i) => i.orgId))) {
         const l = loc(s.user.locale);
@@ -198,10 +201,10 @@ export class VisitsService {
           ? tr(l, { en: `Visit planned: ${v.company} (${range})`, lt: `Suplanuotas vizitas: ${v.company} (${range})` })
           : tr(l, { en: `Visit cancelled: ${v.company} (${range})`, lt: `Vizitas atšauktas: ${v.company} (${range})` });
         const text = status === 'PLANNED'
-          ? tr(l, { en: `Hello ${s.user.displayName},\n\nThe ${v.company} visit (${v.refNo}) is planned for ${range}${v.location ? ` in ${v.location}` : ''}. Please confirm the dates and place for your institution and add your agenda proposals:\n${config().WEB_ORIGIN}${visitLink(v.id)}\n\nGo Vilnius`,
-            lt: `Sveiki, ${s.user.displayName},\n\n${v.company} vizitas (${v.refNo}) suplanuotas ${range}${v.location ? `, vieta: ${v.location}` : ''}. Patvirtinkite savo institucijos laiką ir vietą bei pateikite darbotvarkės pasiūlymus:\n${config().WEB_ORIGIN}${visitLink(v.id)}\n\n„Go Vilnius“` })
-          : tr(l, { en: `Hello ${s.user.displayName},\n\nThe ${v.company} visit (${v.refNo}, ${range}) has been cancelled.\n\nGo Vilnius`,
-            lt: `Sveiki, ${s.user.displayName},\n\n${v.company} vizitas (${v.refNo}, ${range}) atšauktas.\n\n„Go Vilnius“` });
+          ? tr(l, { en: `Hello ${s.user.displayName},\n\nThe ${v.company} visit (${v.refNo}) is planned for ${range}${v.location ? ` in ${v.location}` : ''}. Please confirm the dates and place for your institution and add your agenda proposals:\n${config().WEB_ORIGIN}${visitLink(v.id)}\n\n${signature(host, 'en')}`,
+            lt: `Sveiki, ${s.user.displayName},\n\n${v.company} vizitas (${v.refNo}) suplanuotas ${range}${v.location ? `, vieta: ${v.location}` : ''}. Patvirtinkite savo institucijos laiką ir vietą bei pateikite darbotvarkės pasiūlymus:\n${config().WEB_ORIGIN}${visitLink(v.id)}\n\n${signature(host, 'lt')}` })
+          : tr(l, { en: `Hello ${s.user.displayName},\n\nThe ${v.company} visit (${v.refNo}, ${range}) has been cancelled.\n\n${signature(host, 'en')}`,
+            lt: `Sveiki, ${s.user.displayName},\n\n${v.company} vizitas (${v.refNo}, ${range}) atšauktas.\n\n${signature(host, 'lt')}` });
         await this.mail.send({ key: `visit-status:${visitId}:${status}:${Date.now()}:${s.user.id}`, type: 'gov.visit.status', to: s.user.email, subject, text, relatedType: 'Visit', relatedId: visitId });
         if (s.user.id !== u.id) await this.notify.notify(s.user.id, 'gov.visit', subject, { link: visitLink(visitId) });
       }
@@ -214,9 +217,9 @@ export class VisitsService {
         const s = await this.prisma.visitSurvey.create({ data: { visitId, delegateId: d.id, tokenHash: hashToken(token), expiresAt: addDays(new Date(), SURVEY_DAYS) } });
         const l = loc(d.userId ? users.get(d.userId) : 'en');
         await this.mail.send({ key: `visit-survey:${s.id}`, type: 'gov.visit.survey', to: d.email, relatedType: 'Visit', relatedId: visitId,
-          subject: tr(l, { en: 'How was your visit to Vilnius?', lt: 'Kaip sekėsi vizitas Vilniuje?' }),
-          text: tr(l, { en: `Hello ${d.name},\n\nThank you for visiting Vilnius. One question, under a minute: how likely are you to recommend Vilnius to a colleague?\n${config().WEB_ORIGIN}/v/survey/${token}\n\nThe link works for ${SURVEY_DAYS} days.\n\nGo Vilnius`,
-            lt: `Sveiki, ${d.name},\n\nAčiū, kad aplankėte Vilnių. Vienas klausimas, užtruks mažiau nei minutę: kaip tikėtina, kad rekomenduotumėte Vilnių kolegai?\n${config().WEB_ORIGIN}/v/survey/${token}\n\nNuoroda galioja ${SURVEY_DAYS} dienų.\n\n„Go Vilnius“` }) });
+          subject: tr(l, { en: `How was your visit to ${p.en}?`, lt: `Kaip sekėsi vizitas ${p.ltLoc}?` }),
+          text: tr(l, { en: `Hello ${d.name},\n\nThank you for visiting ${p.en}. One question, under a minute: how likely are you to recommend ${p.en} to a colleague?\n${config().WEB_ORIGIN}/v/survey/${token}\n\nThe link works for ${SURVEY_DAYS} days.\n\n${signature(host, 'en')}`,
+            lt: `Sveiki, ${d.name},\n\nAčiū, kad aplankėte ${p.ltAcc}. Vienas klausimas, užtruks mažiau nei minutę: kaip tikėtina, kad rekomenduotumėte ${p.ltAcc} kolegai?\n${config().WEB_ORIGIN}/v/survey/${token}\n\nNuoroda galioja ${SURVEY_DAYS} dienų.\n\n${signature(host, 'lt')}` }) });
       }
     }
     return { ok: true };
@@ -230,15 +233,17 @@ export class VisitsService {
     await this.prisma.visit.update({ where: { id: visitId }, data: { agendaFinalAt: now, shareTokenHash: hashToken(token) } });
     await this.audit.record(`user:${u.id}`, v.shareTokenHash ? 'gov.visit.share_rotate' : 'gov.visit.share', 'Visit', visitId);
     const link = vipLink(token);
+    const host = await this.access.host();
+    const p = placeOf(host);
     const users = new Map((await this.prisma.user.findMany({ where: { id: { in: v.delegates.map((d) => d.userId).filter((x): x is string => !!x) } }, select: { id: true, locale: true } })).map((x) => [x.id, x.locale]));
     const sent: string[] = [];
     for (const d of v.delegates) {
       if (!d.email) continue;
       const l = loc(d.userId ? users.get(d.userId) : 'en');
       await this.mail.send({ key: `visit-share:${visitId}:${now.getTime()}:${d.id}`, type: 'gov.visit.share', to: d.email, relatedType: 'Visit', relatedId: visitId,
-        subject: tr(l, { en: `Your agenda for the visit to Vilnius`, lt: 'Jūsų vizito į Vilnių darbotvarkė' }),
-        text: tr(l, { en: `Hello ${d.name},\n\nYour agenda for the ${v.company} visit to Vilnius is ready. Open it here, no account needed; you can also download it as a PDF:\n${link}\n\nKind regards,\nGo Vilnius`,
-          lt: `Sveiki, ${d.name},\n\n${v.company} vizito į Vilnių darbotvarkė parengta. Ją galite atidaryti be paskyros ir atsisiųsti PDF formatu:\n${link}\n\nPagarbiai\n„Go Vilnius“` })
+        subject: tr(l, { en: `Your agenda for the visit to ${p.en}`, lt: `Jūsų vizito į ${p.ltAcc} darbotvarkė` }),
+        text: tr(l, { en: `Hello ${d.name},\n\nYour agenda for the ${v.company} visit to ${p.en} is ready. Open it here, no account needed; you can also download it as a PDF:\n${link}\n\nKind regards,\n${signature(host, 'en')}`,
+          lt: `Sveiki, ${d.name},\n\n${v.company} vizito į ${p.ltAcc} darbotvarkė parengta. Ją galite atidaryti be paskyros ir atsisiųsti PDF formatu:\n${link}\n\nPagarbiai\n${signature(host, 'lt')}` })
           + (d.userId ? tr(l, { en: `\n\nYou also find it on Baltic Nexus under your visits: ${config().WEB_ORIGIN}/visits/${visitId}`, lt: `\n\nJą taip pat rasite Baltic Nexus, skiltyje „Jūsų vizitai“: ${config().WEB_ORIGIN}/visits/${visitId}` }) : '') });
       sent.push(`${d.name} <${d.email}>`);
       if (d.userId) await this.notify.notify(d.userId, 'gov.visit.shared', `Your agenda for the ${v.company} visit is ready`, { link: `/visits/${visitId}` });
@@ -266,7 +271,7 @@ export class VisitsService {
     }
     if (!to.length) throw new NotFoundException('Choose at least one recipient.');
     const link = b.template === 'agenda_update' || b.template === 'reminder' ? await this.currentLink(visitId) : null;
-    const ctx = { company: v.company, refNo: v.refNo, startDate: ymd(v.startDate), endDate: ymd(v.endDate), location: v.location, link };
+    const ctx = { company: v.company, refNo: v.refNo, startDate: ymd(v.startDate), endDate: ymd(v.endDate), location: v.location, link, host: await this.access.host() };
     const shownSubject = b.subject || templateSubject(b.template, ctx, 'en');
     const log = await this.prisma.visitEmail.create({ data: { visitId, template: b.template, subject: shownSubject, recipients: to.map((r) => `${r.name} <${r.email}>`), sentById: u.id } });
     for (const r of to) {

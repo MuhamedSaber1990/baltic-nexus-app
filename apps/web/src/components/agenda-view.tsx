@@ -54,7 +54,7 @@ export function AgendaView({ agenda, pdfHref, signIn }: { agenda: VisitorAgenda;
       <div className="panel agenda-head">
         <div className="between">
           <div>
-            <div className="eyebrow">Go Vilnius · {agenda.refNo}</div>
+            <div className="eyebrow">{agenda.host.name} · {agenda.refNo}</div>
             <h1 className="agenda-company">{agenda.company}</h1>
             <p className="sub">{t(VISITOR_LABEL[agenda.visitorType] ?? agenda.visitorType)}</p>
           </div>
@@ -84,7 +84,7 @@ export function AgendaView({ agenda, pdfHref, signIn }: { agenda: VisitorAgenda;
           </div>
         </div>
       )}
-      <p className="small muted agenda-foot">{t('Prepared by Go Vilnius on Baltic Nexus. Questions about the programme? Reply to the email with this link.')}</p>
+      <p className="small muted agenda-foot">{t('Prepared by {host} on Baltic Nexus. Questions about the programme? Reply to the email with this link.', { host: agenda.host.name })}</p>
     </div>
   );
 }

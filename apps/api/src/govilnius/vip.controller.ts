@@ -1,4 +1,5 @@
 import { BadRequestException, Body, Controller, Get, NotFoundException, Param, Post, Query, Res, UseGuards } from '@nestjs/common';
+import { loadHost, placeOf } from './host.js';
 import type { Response } from 'express';
 import type { z } from 'zod';
 import { PrismaService } from '../prisma.service.js';
@@ -39,8 +40,9 @@ export class VipController {
   @Limit.tokenLink()
   async getSurvey(@Param('token') token: string) {
     const s = await this.survey(token);
+    const host = await loadHost(this.prisma);
     return { company: s.visit.company, startDate: ymd(s.visit.startDate), endDate: ymd(s.visit.endDate), name: s.delegate?.name ?? null,
-      expired: s.expiresAt < new Date(), answered: !!s.respondedAt, nps: s.nps, comment: s.comment };
+      expired: s.expiresAt < new Date(), answered: !!s.respondedAt, nps: s.nps, comment: s.comment, host: { name: host.name, place: placeOf(host).en, placeLt: placeOf(host).ltAcc } };
   }
 
   /** Saves (or changes) the answer and updates the visit's NPS from all answers. */
@@ -59,7 +61,7 @@ export class VipController {
   private async byToken(token: string) {
     const v = await this.prisma.visit.findUnique({ where: { shareTokenHash: hashToken(token) }, select: { id: true } });
     const a = v ? await visitorAgenda(this.prisma, v.id) : null;
-    if (!a) throw new NotFoundException('This agenda link is not valid any more. Ask Go Vilnius for a new one.');
+    if (!a) throw new NotFoundException('This agenda link is not valid any more. Ask the visit team for a new one.');
     return a;
   }
 

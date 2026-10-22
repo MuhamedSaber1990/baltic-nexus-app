@@ -11,7 +11,7 @@ export function VisitGate({ children }: { children: ReactNode }) {
   const { me } = useSession();
   return (
     <SignedIn what={t('the visit manager')}>
-      {!me ? <Loading /> : !me.gov ? <Empty>{t('This area is for Go Vilnius and partner institution staff.')}</Empty> : children}
+      {!me ? <Loading /> : !me.gov ? <Empty>{t('This area is for the visit team and partner institution staff.')}</Empty> : children}
     </SignedIn>
   );
 }

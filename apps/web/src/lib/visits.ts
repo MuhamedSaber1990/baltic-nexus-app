@@ -1,4 +1,4 @@
-/** Types and labels for the Go Vilnius visit manager and the visitor's agenda. */
+/** Types and labels for the visit manager and the visitor's agenda. */
 
 export const SECTORS = ['FINTECH', 'LIFESCI', 'GBS', 'VC', 'OTHER'] as const;
 export const STATUSES = ['RFI_RECEIVED', 'PLANNED', 'IN_PROGRESS', 'AWAITING_FEEDBACK', 'COMPLETED', 'CANCELLED'] as const;
@@ -42,6 +42,7 @@ export interface VisitorAgenda {
   refNo: string; company: string; visitorType: string; location: string | null; startDate: string; endDate: string; finalAt: string | null;
   delegates: { name: string; title: string | null; organization: string | null }[];
   days: { date: string; items: VisitorItem[] }[];
+  host: { name: string; place: string; placeLt: string };
 }
 
 export interface VisitRow {
@@ -61,7 +62,7 @@ export interface VisitDetail {
   location: string | null; startDate: string; endDate: string; status: string; rfi: { id: string; refNo: string; company: string } | null; agendaFinalAt: string | null; shared: boolean;
   npsScore: number | null; createdAt: string;
   viewer: { internal: boolean; documents: boolean; orgId: string | null };
-  institutions: { orgId: string; name: string; slug: string; isGoVilnius: boolean; confirmedAt: string | null; confirmedBy: string | null }[];
+  institutions: { orgId: string; name: string; slug: string; isHost: boolean; confirmedAt: string | null; confirmedBy: string | null }[];
   delegates: { id: string; name: string; title: string | null; organization: string | null; isPrimary: boolean; registered: boolean; email: string | null }[];
   items: AgendaItem[];
   proposals: { id: string; orgId: string; org: string | null; proposedBy: string | null; date: string; startTime: string | null; title: string; location: string | null; note: string | null; status: string; decidedAt: string | null; createdAt: string }[];
@@ -81,7 +82,7 @@ export interface VisitDetail {
 
 export interface VisitMeta {
   sectors: string[]; statuses: string[]; visitorTypes: string[]; kinds: string[]; costCategories: string[]; emailTemplates: string[];
-  institutions: { id: string; name: string; slug: string }[]; goVilniusOrgId: string | null;
+  institutions: { id: string; name: string; slug: string }[]; host: { id: string | null; name: string; city: string | null };
   templates: { id: string; name: string; sector: string; days: number }[];
   rfis: { id: string; refNo: string; company: string; sector: string }[];
   staff: { id: string; name: string; level: string }[];

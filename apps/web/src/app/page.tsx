@@ -41,7 +41,7 @@ const AUDIENCES: { icon: IconName; title: string; points: string[]; href: string
   { icon: 'briefcase', title: 'Investors', points: ['See who is raising before you meet them', 'Ask for details on anonymous ideas', 'Search people and verified companies'], href: '/login', cta: 'Join as an investor' },
   { icon: 'bulb', title: 'Startups and entrepreneurs', points: ['Post your idea without revealing who you are', 'Decide, per investor, what to unlock', 'Find the events where your investors go'], href: '/login', cta: 'Join as a startup' },
   { icon: 'building', title: 'Companies', points: ['A company page with a verified trust score', 'Run your own events with registration and check-in', 'Meet startups for pilots and partnerships'], href: '/login', cta: 'Add your company' },
-  { icon: 'globe', title: 'Go Vilnius and partners', points: ['Plan investor visits day by day', 'Coordinate agendas with partner institutions', 'Send the visitor one clear agenda and PDF'], href: '/govilnius', cta: 'Open the visit manager' },
+  { icon: 'globe', title: 'Visit teams and partners', points: ['Plan investor visits day by day', 'Coordinate agendas with partner institutions', 'Send the visitor one clear agenda and PDF'], href: '/govilnius', cta: 'Open the visit manager' },
 ];
 
 const STEPS: { title: string; text: string }[] = [

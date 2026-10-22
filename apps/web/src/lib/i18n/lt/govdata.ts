@@ -1,4 +1,4 @@
-/** Lithuanian texts for the Go Vilnius templates, Data Hub, feedback and users screens, keyed by the English text. */
+/** Lithuanian texts for the visit manager's templates, Data Hub, feedback and users screens, keyed by the English text. */
 const lt: Record<string, string> = {
   '+ Day': '+ Diena',
   '+ Item': '+ Punktas',
@@ -56,7 +56,7 @@ const lt: Record<string, string> = {
   'Gap updated.': 'Spraga atnaujinta.',
   'Give someone access': 'Suteikti prieigą',
   'Give the template a name.': 'Įveskite šablono pavadinimą.',
-  'Go Vilnius': 'Go Vilnius',
+  "Visit team": "Vizitų komanda",
   'Grant access': 'Suteikti prieigą',
   'Hotel': 'Viešbutis',
   'How visitors rated their visits, what partner institutions say, and data issues to fix.': 'Kaip lankytojai įvertino vizitus, ką sako partnerių institucijos ir kokias duomenų problemas reikia spręsti.',
@@ -149,7 +149,7 @@ const lt: Record<string, string> = {
   'Template deleted.': 'Šablonas pašalintas.',
   'Template saved.': 'Šablonas išsaugotas.',
   'Thank you, your feedback was saved.': 'Ačiū, jūsų atsiliepimas išsaugotas.',
-  'This area is for Go Vilnius and partner institution staff.': 'Ši sritis skirta Go Vilnius ir partnerių institucijų darbuotojams.',
+  "This area is for the visit team and partner institution staff.": "Ši sritis skirta vizitų komandai ir partnerių institucijų darbuotojams.",
   'Title': 'Pavadinimas',
   'Transport': 'Transportas',
   'Updated {date}': 'Atnaujinta {date}',

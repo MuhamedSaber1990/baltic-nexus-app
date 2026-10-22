@@ -99,10 +99,10 @@ export function VisitPeople({ v, meta, reload }: TabProps) {
         <div className="list">
           {v.institutions.map((i) => (
             <div key={i.orgId} className="listrow">
-              <div><b>{i.name}</b> {i.isGoVilnius && <span className="badge info">{t('Organizer')}</span>}</div>
+              <div><b>{i.name}</b> {i.isHost && <span className="badge info">{t('Organizer')}</span>}</div>
               <div className="row">
                 <span className={`badge ${i.confirmedAt ? 'ok' : 'warn'}`}>{i.confirmedAt ? t('Confirmed') : t('Waiting')}</span>
-                {govCan('institutions.remove') && !i.isGoVilnius && <button type="button" className="textbtn danger" disabled={busy}
+                {govCan('institutions.remove') && !i.isHost && <button type="button" className="textbtn danger" disabled={busy}
                   onClick={() => { if (confirm(t('Remove {name} from this visit?', { name: i.name }))) void run(() => api(`/govilnius/visits/${v.id}/institutions/${i.orgId}`, { method: 'DELETE' }), t('Removed')); }}>{t('Remove')}</button>}
               </div>
             </div>

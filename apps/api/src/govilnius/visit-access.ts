@@ -2,9 +2,8 @@ import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/commo
 import { PrismaService } from '../prisma.service.js';
 import type { AuthUser } from '../common/auth.js';
 import { govCan, govLevel, type GovAction } from '../common/permissions.js';
+import { loadHost } from './host.js';
 
-/** The Go Vilnius agency's own organization. It is part of every visit and can't be removed from one. */
-export const GO_VILNIUS_SLUG = 'go-vilnius';
 
 export const VISIT_STATUSES = ['RFI_RECEIVED', 'PLANNED', 'IN_PROGRESS', 'AWAITING_FEEDBACK', 'COMPLETED', 'CANCELLED'] as const;
 export const VISIT_SECTORS = ['FINTECH', 'LIFESCI', 'GBS', 'VC', 'OTHER'] as const;
@@ -16,7 +15,7 @@ export const COST_CATEGORIES = ['HOTEL', 'MEALS', 'TRANSPORT', 'VENUE', 'GIFTS',
 /** What one person may see and do on one visit. */
 export interface VisitAccess {
   visitId: string;
-  /** Go Vilnius staff (levels that see every visit): costs, hours, emails, tasks and internal notes. */
+  /** Host staff (levels that see every visit): costs, hours, emails, tasks and internal notes. */
   internal: boolean;
   /** Documents: everyone but regional agencies. */
   documents: boolean;
@@ -50,7 +49,6 @@ export class VisitAccessService {
     return { visitId, internal, documents: govLevel(u) !== 'REGIONAL', orgId: u.gov?.orgId ?? null, can: (a) => govCan(u, a) };
   }
 
-  goVilnius() {
-    return this.prisma.organization.findUnique({ where: { slug: GO_VILNIUS_SLUG }, select: { id: true, name: true } });
-  }
+  /** The organization that runs visits. It is part of every visit and can't be removed from one. */
+  host() { return loadHost(this.prisma); }
 }

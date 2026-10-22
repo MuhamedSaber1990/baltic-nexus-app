@@ -42,6 +42,7 @@ describe('Go Vilnius visits', () => {
   it('sets up institutions and staff', async () => {
     const owner = await persona(app, prisma, 'gv-owner');
     gv = await agency('go-vilnius', 'Go Vilnius', owner.user.id);
+    await prisma.organization.update({ where: { id: gv.id }, data: { city: 'Vilnius' } }); // the host's city goes into the visitor emails
     orgA = await agency(`partner-a-${RUN}`, `Partner A ${RUN}`, owner.user.id);
     orgB = await agency(`partner-b-${RUN}`, `Partner B ${RUN}`, owner.user.id);
     orgR = await agency(`regional-${RUN}`, `Regional ${RUN}`, owner.user.id);

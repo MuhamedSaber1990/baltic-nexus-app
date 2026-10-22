@@ -7,14 +7,14 @@ import { Empty, ErrorBox, Loading, PageHead, SignedIn } from '@/components/ui';
 
 interface MyVisit { id: string; refNo: string; company: string; location: string | null; startDate: string; endDate: string; status: string }
 
-/** Visits to Vilnius where the signed-in person is part of the delegation. */
+/** Visits where the signed-in person is part of the delegation. */
 export default function Page() {
   const t = useT();
   const f = useFormat();
   const { data, error } = useApi<MyVisit[]>('/me/visits');
   return (
     <SignedIn what={t('your visits')}>
-      <PageHead eyebrow="Go Vilnius" title={t('Your visits')} sub={t('Agendas Go Vilnius has prepared for you.')} />
+      <PageHead eyebrow={t('Visit manager')} title={t('Your visits')} sub={t('Agendas the visit team has prepared for you.')} />
       <ErrorBox error={error} />
       {!data ? (!error && <Loading />) : data.length === 0 ? <Empty>{t('No visit agendas yet.')}</Empty> : (
         <div className="cards">

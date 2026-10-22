@@ -94,7 +94,7 @@ export function Shell({ children }: { children: ReactNode }) {
       { href: '/admin/assistant', label: t('Assistant'), icon: 'chart' },
     ],
   };
-  const areaLabel: Record<string, string> = { home: t('Dashboard'), events: t('Events'), network: t('Network'), orgs: t('Organizations'), ideas: t('Ideas'), govilnius: t('Go Vilnius visits'), admin: t('Admin') };
+  const areaLabel: Record<string, string> = { home: t('Dashboard'), events: t('Events'), network: t('Network'), orgs: t('Organizations'), ideas: t('Ideas'), govilnius: t('Visit manager'), admin: t('Admin') };
   const items = nav[area]!.filter((i) => i.show !== false);
   const active = (href: string) => path === href || (href !== '/events' && href !== '/ideas' && href !== '/admin/events' && href !== '/admin/reports' && href !== '/govilnius' && href !== '/organizations' && path.startsWith(href + '/'));
 

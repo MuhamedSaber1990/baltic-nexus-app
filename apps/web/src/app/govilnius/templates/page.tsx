@@ -8,7 +8,7 @@ import { Empty, ErrorBox, Field, Loading, PageHead } from '@/components/ui';
 import { GovOnly, GovSample } from '@/components/gov-ui';
 
 interface Draft { id?: string; name: string; sector: VisitSector; days: TemplateDay[] }
-const blankItem = () => ({ startTime: '09:00', title: '', kind: 'MEETING' as const, owner: 'Go Vilnius' });
+const blankItem = () => ({ startTime: '09:00', title: '', kind: 'MEETING' as const, owner: '' });
 const blank = (): Draft => ({ name: '', sector: 'FINTECH', days: [{ day: 1, items: [blankItem()] }] });
 
 function Editor({ initial, onDone }: { initial: Draft; onDone: (saved: boolean) => void }) {
@@ -139,7 +139,7 @@ export default function Page() {
   const t = useT();
   return (
     <>
-      <PageHead eyebrow={t('Go Vilnius')} title={t('Agenda templates')} sub={t('Standard visit programmes by sector. New visits start from one of these.')} />
+      <PageHead eyebrow={t('Visit team')} title={t('Agenda templates')} sub={t('Standard visit programmes by sector. New visits start from one of these.')} />
       <GovOnly need="visits.view"><Templates /></GovOnly>
     </>
   );

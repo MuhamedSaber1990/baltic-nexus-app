@@ -47,17 +47,17 @@ export class VisitsController {
 
   @Get('meta')
   async meta(@CurrentUser() u: AuthUser) {
-    const [institutions, templates, rfis, gv, staff] = await Promise.all([
+    const [institutions, templates, rfis, host, staff] = await Promise.all([
       this.prisma.organization.findMany({ where: { kind: 'GOVERNMENT_AGENCY', status: 'ACTIVE' }, orderBy: { name: 'asc' }, select: { id: true, name: true, slug: true } }),
       this.prisma.agendaTemplate.findMany({ orderBy: { name: 'asc' }, select: { id: true, name: true, sector: true, days: true } }),
       govCan(u, 'visits.create') ? this.prisma.rfi.findMany({ where: { status: { not: 'CLOSED' } }, orderBy: { receivedAt: 'desc' }, take: 200, select: { id: true, refNo: true, company: true, sector: true } }) : [],
-      this.access.goVilnius(),
+      this.access.host(),
       govCan(u, 'visits.viewAll') ? this.prisma.govAccess.findMany({ where: { level: { in: ['LEAD', 'MEMBER', 'IT_ADMIN'] }, user: { status: 'ACTIVE' } },
         select: { level: true, user: { select: { id: true, displayName: true } } } }) : [],
     ]);
     return {
       sectors: VISIT_SECTORS, statuses: VISIT_STATUSES, visitorTypes: VISITOR_TYPES, kinds: AGENDA_KINDS, costCategories: COST_CATEGORIES, detailKeys: DETAIL_KEYS,
-      emailTemplates: EMAIL_TEMPLATES, institutions, goVilniusOrgId: gv?.id ?? null,
+      emailTemplates: EMAIL_TEMPLATES, institutions, host,
       templates: templates.map((t) => ({ id: t.id, name: t.name, sector: t.sector, days: Array.isArray(t.days) ? t.days.length : 0 })),
       rfis, staff: staff.map((s) => ({ id: s.user.id, name: s.user.displayName, level: s.level })),
     };
@@ -263,8 +263,8 @@ export class VisitsController {
   async propose(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(new ZodPipe(proposalBody)) b: z.infer<typeof proposalBody>) {
     const a = await this.access.check(u, id, 'agenda.propose');
     const institutions = (await this.prisma.visitInstitution.findMany({ where: { visitId: id }, select: { orgId: true } })).map((i) => i.orgId);
-    const gv = await this.access.goVilnius();
-    const orgId = a.internal ? b.orgId ?? (a.orgId && institutions.includes(a.orgId) ? a.orgId : gv?.id ?? institutions[0]) : a.orgId;
+    const host = await this.access.host();
+    const orgId = a.internal ? b.orgId ?? (a.orgId && institutions.includes(a.orgId) ? a.orgId : host.id ?? institutions[0]) : a.orgId;
     if (!orgId || !institutions.includes(orgId)) throw new BadRequestException('Proposals come from an institution taking part in the visit.');
     const p = await this.prisma.agendaProposal.create({ data: { visitId: id, orgId, proposedById: u.id, date: day(b.date), startTime: b.startTime ?? null, title: b.title, location: b.location, note: b.note } });
     await this.audit.record(this.actor(u), 'gov.proposal.create', 'AgendaProposal', p.id, { visitId: id });
@@ -329,8 +329,8 @@ export class VisitsController {
   @GovCan('institutions.remove')
   async removeInstitution(@CurrentUser() u: AuthUser, @Param('id') id: string, @Param('orgId') orgId: string) {
     await this.access.check(u, id, 'institutions.remove');
-    const gv = await this.access.goVilnius();
-    if (orgId === gv?.id) throw new BadRequestException('Go Vilnius takes part in every visit and cannot be removed.');
+    const host = await this.access.host();
+    if (orgId === host.id) throw new BadRequestException(`${host.name} takes part in every visit and cannot be removed.`);
     const r = await this.prisma.visitInstitution.deleteMany({ where: { visitId: id, orgId } });
     if (!r.count) throw new NotFoundException('This institution is not part of the visit.');
     await this.audit.record(this.actor(u), 'gov.institution.remove', 'Visit', id, { orgId });
@@ -395,14 +395,14 @@ export class VisitsController {
   async subjects(@CurrentUser() u: AuthUser, @Param('id') id: string) {
     await this.access.check(u, id, 'emails.send');
     const v = await this.prisma.visit.findUniqueOrThrow({ where: { id }, select: { company: true } });
-    return { subjects: TEMPLATE_SUBJECTS(v.company), link: !!(await this.visits.currentLink(id)) };
+    return { subjects: TEMPLATE_SUBJECTS(v.company, await this.access.host()), link: !!(await this.visits.currentLink(id)) };
   }
 
   @Post('visits/:id/emails')
   @GovCan('emails.send')
   async email(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(new ZodPipe(emailBody)) b: z.infer<typeof emailBody>) {
     const a = await this.access.check(u, id, 'emails.send');
-    if (!a.internal) throw new ForbiddenException('Only Go Vilnius staff send visit emails.');
+    if (!a.internal) throw new ForbiddenException('Only the visit team sends visit emails.');
     return this.visits.sendEmail(u, id, b);
   }
 
@@ -410,7 +410,7 @@ export class VisitsController {
 
   private async internalEdit(u: AuthUser, id: string) {
     const a = await this.access.check(u, id, 'visits.edit');
-    if (!a.internal) throw new ForbiddenException('Only Go Vilnius staff manage this.');
+    if (!a.internal) throw new ForbiddenException('Only the visit team manages this.');
     return a;
   }
 

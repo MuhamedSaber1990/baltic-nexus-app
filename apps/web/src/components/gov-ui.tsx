@@ -4,14 +4,14 @@ import { useT } from '@/lib/i18n';
 import { useGovCan, useSession } from './providers';
 import { Empty, SignedIn } from './ui';
 
-/** Shows the children only to people whose Go Vilnius level includes the action. */
+/** Shows the children only to people whose visit manager level includes the action. */
 export function GovOnly({ need, children }: { need: string; children: ReactNode }) {
   const t = useT();
   const { me } = useSession();
   const can = useGovCan();
   return (
     <SignedIn what={t('the visit manager')}>
-      {!me?.gov ? <Empty>{t('This area is for Go Vilnius and partner institution staff.')}</Empty>
+      {!me?.gov ? <Empty>{t('This area is for the visit team and partner institution staff.')}</Empty>
         : can(need) ? children : <Empty>{t('Your level in the visit manager does not include this page.')}</Empty>}
     </SignedIn>
   );

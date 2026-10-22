@@ -133,7 +133,7 @@ function Dashboard() {
     { icon: 'users', label: can('people.search') ? t('Find people') : t('Connections'), href: can('people.search') ? '/people' : '/network', show: true },
     { icon: 'bulb', label: t('Post an idea'), href: '/ideas/new', show: can('ideas.create') },
     { icon: 'briefcase', label: t('Idea Panel'), href: '/ideas', show: can('ideas.browse') },
-    { icon: 'globe', label: t('Go Vilnius visits'), href: '/govilnius', show: !!me?.gov },
+    { icon: 'globe', label: t('Visit manager'), href: '/govilnius', show: !!me?.gov },
   ];
   const nextMeeting = data.meetings.find((m) => m.status === 'ACCEPTED');
 
@@ -167,7 +167,7 @@ function Dashboard() {
           </section>
 
           {gov && <section className="dash-card dash-gov">
-            <div className="dash-card-head"><h2>{t('Go Vilnius visits')}</h2><Link className="textbtn" href="/govilnius/visits">{t('Open')}</Link></div>
+            <div className="dash-card-head"><h2>{t('Visit manager')}</h2><Link className="textbtn" href="/govilnius/visits">{t('Open')}</Link></div>
             <ul className="dash-govstats">
               <li><b>{gov.counts.inProgress}</b>{t('in progress')}</li>
               <li><b>{gov.counts.upcoming}</b>{t('upcoming')}</li>
@@ -230,7 +230,7 @@ function Greeting() {
     <header className="dash-hello">
       <p className="dash-date">{f.date(now, { weekday: 'long', day: 'numeric', month: 'long' })}, {t('Lithuania')}</p>
       <h1>{me?.user ? hello : t('Dashboard')}</h1>
-      {me?.user && <p className="dash-role"><span className="chip-role">{role}</span>{me.gov && <span className="chip-role gov">{t('Go Vilnius')}: {t(GOV_LEVEL[me.gov.level] ?? me.gov.level)}</span>}</p>}
+      {me?.user && <p className="dash-role"><span className="chip-role">{role}</span>{me.gov && <span className="chip-role gov">{t('Visit team')}: {t(GOV_LEVEL[me.gov.level] ?? me.gov.level)}</span>}</p>}
     </header>
   );
 }

@@ -10,10 +10,10 @@ const FONT_BOLD = require.resolve('dejavu-fonts-ttf/ttf/DejaVuSans-Bold.ttf');
 type Lang = 'en' | 'lt';
 const L = {
   en: { title: 'Visit agenda', dates: 'Dates', place: 'Place', delegation: 'Delegation', empty: 'The agenda has no items yet.', meet: 'Meeting with', at: 'Organization',
-    web: 'Website', addr: 'Address', trust: 'Trust tier', event: 'Event', footer: 'Prepared by Go Vilnius on Baltic Nexus', flight: 'Flight', hotel: 'Hotel',
+    web: 'Website', addr: 'Address', trust: 'Trust tier', event: 'Event', footer: (host: string) => `Prepared by ${host} on Baltic Nexus`, flight: 'Flight', hotel: 'Hotel',
     checkIn: 'Check-in', checkOut: 'Check-out', ref: 'Reference', provider: 'Provider', people: 'People', page: 'Page' },
   lt: { title: 'Vizito darbotvarkė', dates: 'Datos', place: 'Vieta', delegation: 'Delegacija', empty: 'Darbotvarkėje dar nėra įrašų.', meet: 'Susitikimas su', at: 'Organizacija',
-    web: 'Svetainė', addr: 'Adresas', trust: 'Patikimumo lygis', event: 'Renginys', footer: 'Parengė „Go Vilnius“ platformoje Baltic Nexus', flight: 'Skrydis', hotel: 'Viešbutis',
+    web: 'Svetainė', addr: 'Adresas', trust: 'Patikimumo lygis', event: 'Renginys', footer: (host: string) => `Parengė „${host}“ platformoje Baltic Nexus`, flight: 'Skrydis', hotel: 'Viešbutis',
     checkIn: 'Įsiregistravimas', checkOut: 'Išsiregistravimas', ref: 'Rezervacijos nr.', provider: 'Paslaugų teikėjas', people: 'Žmonės', page: 'Puslapis' },
 } as const;
 const KIND: Record<Lang, Record<string, string>> = {
@@ -59,7 +59,7 @@ function detailLines(i: VisitorItem, lang: Lang): string[] {
 export function agendaPdf(a: VisitorAgenda, lang: Lang): Promise<Buffer> {
   const t = L[lang];
   const doc = new PDFDocument({ size: 'A4', margins: { top: 56, bottom: 64, left: 56, right: 56 }, bufferPages: true,
-    info: { Title: `${t.title}: ${a.company}`, Author: 'Go Vilnius' } });
+    info: { Title: `${t.title}: ${a.company}`, Author: a.host.name } });
   doc.registerFont('body', FONT);
   doc.registerFont('bold', FONT_BOLD);
   const chunks: Buffer[] = [];
@@ -101,7 +101,7 @@ export function agendaPdf(a: VisitorAgenda, lang: Lang): Promise<Buffer> {
   for (let p = range.start; p < range.start + range.count; p++) {
     doc.switchToPage(p);
     doc.page.margins.bottom = 0;
-    doc.font('body').fontSize(8).fillColor(muted).text(`${t.footer} · ${t.page} ${p + 1}/${range.count}`, 56, doc.page.height - 40, { width, align: 'center', lineBreak: false });
+    doc.font('body').fontSize(8).fillColor(muted).text(`${t.footer(a.host.name)} · ${t.page} ${p + 1}/${range.count}`, 56, doc.page.height - 40, { width, align: 'center', lineBreak: false });
   }
   doc.end();
   return done;

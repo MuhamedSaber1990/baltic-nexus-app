@@ -39,7 +39,7 @@ const lt: Record<string, string> = {
   'Run your own events with registration and check-in': 'Organizuokite savo renginius su registracija ir dalyvių žymėjimu',
   'Meet startups for pilots and partnerships': 'Susitikite su startuoliais dėl bandomųjų projektų ir partnerysčių',
   'Add your company': 'Pridėti savo įmonę',
-  'Go Vilnius and partners': 'Go Vilnius ir partneriai',
+  "Visit teams and partners": "Vizitų komandos ir partneriai",
   'Plan investor visits day by day': 'Planuokite investuotojų vizitus dieną po dienos',
   'Coordinate agendas with partner institutions': 'Derinkite darbotvarkes su partnerių institucijomis',
   'Send the visitor one clear agenda and PDF': 'Atsiųskite svečiui vieną aiškią darbotvarkę ir PDF',

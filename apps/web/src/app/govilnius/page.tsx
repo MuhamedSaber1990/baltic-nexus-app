@@ -12,7 +12,7 @@ interface Overview {
   next: { id: string; refNo: string; company: string; sector: string; status: string; startDate: string; endDate: string; location: string | null; institutions: number; confirmed: number; pendingProposals: number }[];
 }
 
-/** Go Vilnius visit manager: the numbers that need attention and the next visits. */
+/** The visit manager: the numbers that need attention and the next visits. */
 export default function Page() {
   const t = useT();
   const govCan = useGovCan();
@@ -20,7 +20,7 @@ export default function Page() {
   const c = data?.counts;
   return (
     <VisitGate>
-      <PageHead eyebrow="Go Vilnius" title={t('Visit manager')} sub={t('Investor and delegation visits to Vilnius, from request to feedback.')}
+      <PageHead eyebrow={t('Visit team')} title={t('Visit manager')} sub={t('Investor and delegation visits, from request to feedback.')}
         actions={govCan('visits.create') ? <Link className="btn" href="/govilnius/visits/new">{t('New visit')}</Link> : undefined} />
       <ErrorBox error={error} />
       {!data || !c ? (!error && <Loading />) : (

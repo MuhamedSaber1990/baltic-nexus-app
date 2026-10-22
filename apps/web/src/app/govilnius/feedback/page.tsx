@@ -146,7 +146,7 @@ export default function Page() {
   const t = useT();
   return (
     <>
-      <PageHead eyebrow={t('Go Vilnius')} title={t('Feedback')} sub={t('How visitors rated their visits, what partner institutions say, and data issues to fix.')} />
+      <PageHead eyebrow={t('Visit team')} title={t('Feedback')} sub={t('How visitors rated their visits, what partner institutions say, and data issues to fix.')} />
       <GovOnly need="feedback.view"><Feedback /></GovOnly>
     </>
   );

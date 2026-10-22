@@ -165,7 +165,7 @@ function Proposals({ v, reload }: { v: VisitDetail; reload: () => void }) {
             <Field label={t('Starts')}><input className="field" type="time" value={form.startTime} onChange={(e) => setForm({ ...form, startTime: e.target.value })} /></Field>
             {v.viewer.internal ? (
               <Field label={t('From institution')}>
-                <select className="field" value={form.orgId} onChange={(e) => setForm({ ...form, orgId: e.target.value })}><option value="">{t('Go Vilnius')}</option>{v.institutions.filter((i) => !i.isGoVilnius).map((i) => <option key={i.orgId} value={i.orgId}>{i.name}</option>)}</select>
+                <select className="field" value={form.orgId} onChange={(e) => setForm({ ...form, orgId: e.target.value })}><option value="">{t('Visit team')}</option>{v.institutions.filter((i) => !i.isHost).map((i) => <option key={i.orgId} value={i.orgId}>{i.name}</option>)}</select>
               </Field>
             ) : <span />}
           </div>

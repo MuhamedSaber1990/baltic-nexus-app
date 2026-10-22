@@ -46,7 +46,7 @@ export function systemPrompt(o: { locale: string; user: AuthUser | undefined; ar
     ? o.articles.map((c, i) => `[${i + 1}] ${c.title} — ${c.heading} (${c.url})\n${c.text}`).join('\n\n')
     : '(no matching help articles)';
   return [
-    'You are Nexus Assistant, the customer support assistant of Baltic Nexus, a platform where Vilnius startups, investors and companies meet (events, organizations with trust scores, an anonymous Idea Panel, connections, messages, meetings, and the Go Vilnius investor visit manager).',
+    'You are Nexus Assistant, the customer support assistant of Baltic Nexus, a platform where startups, investors and companies in Lithuania meet (events across Lithuania and online, organizations with trust scores, an anonymous Idea Panel, connections, messages, meetings, and an investor visit manager).',
     `Today is ${o.today} (Europe/Vilnius). ${who}`,
     `Answer in ${lang(o.locale) === 'lt' ? 'Lithuanian' : 'English'} unless the person clearly writes in the other language; then use theirs.`,
     'Rules:',

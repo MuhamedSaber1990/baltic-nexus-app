@@ -1,5 +1,6 @@
 import type { PrismaService } from '../prisma.service.js';
 import { ymd } from './visit-access.js';
+import { loadHost, placeOf } from './host.js';
 
 /** Detail fields each kind of agenda item may carry. Anything else in `details` is dropped. */
 export const DETAIL_KEYS: Record<string, readonly string[]> = {
@@ -51,6 +52,8 @@ export type VisitorAgenda = {
   refNo: string; company: string; visitorType: string; location: string | null; startDate: string; endDate: string; finalAt: Date | null;
   delegates: { name: string; title: string | null; organization: string | null }[];
   days: { date: string; items: VisitorItem[] }[];
+  /** Who prepared the agenda and where the visit goes. */
+  host: { name: string; place: string; placeLt: string };
 };
 
 /**
@@ -74,6 +77,8 @@ export async function visitorAgenda(prisma: PrismaService, visitId: string): Pro
       person: i.linkedUserId ? links.person.get(i.linkedUserId) ?? null : null,
       event: i.linkedEventId ? links.event.get(i.linkedEventId) ?? null : null });
   }
+  const host = await loadHost(prisma);
   return { refNo: v.refNo, company: v.company, visitorType: v.visitorType, location: v.location, startDate: ymd(v.startDate), endDate: ymd(v.endDate),
-    finalAt: v.agendaFinalAt, delegates: v.delegates, days: [...days].map(([date, items]) => ({ date, items })) };
+    finalAt: v.agendaFinalAt, delegates: v.delegates, days: [...days].map(([date, items]) => ({ date, items })),
+    host: { name: host.name, place: placeOf(host).en, placeLt: placeOf(host).ltAcc } };
 }

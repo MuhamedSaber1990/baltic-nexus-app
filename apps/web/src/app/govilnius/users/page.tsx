@@ -149,7 +149,7 @@ export default function Page() {
   const t = useT();
   return (
     <>
-      <PageHead eyebrow={t('Go Vilnius')} title={t('Users and access')} sub={t('Who can see and change visits, for which institution, and what they did.')} />
+      <PageHead eyebrow={t('Visit team')} title={t('Users and access')} sub={t('Who can see and change visits, for which institution, and what they did.')} />
       <GovOnly need="users.manage"><Users /></GovOnly>
     </>
   );

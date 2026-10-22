@@ -92,7 +92,7 @@ export const GOV_ACTIONS = [
   'templates.manage',       // agenda templates
   'data.manage',            // RFI archive, Data Hub sections and gaps, issues
   'feedback.view',          // visit and institution feedback, issues
-  'users.manage',           // grant and change Go Vilnius levels
+  'users.manage',           // grant and change visit manager levels
 ] as const;
 export type GovAction = (typeof GOV_ACTIONS)[number];
 
@@ -133,7 +133,7 @@ export class GovGuard implements CanActivate {
     const needed = this.reflector.getAllAndOverride<GovAction[]>(GOV_KEY, [ctx.getHandler(), ctx.getClass()]) ?? [];
     const u = ctx.switchToHttp().getRequest<AuthedRequest>().user;
     if (!u) throw new UnauthorizedException('Sign in required');
-    if (!govLevel(u)) throw new ForbiddenException('This area is for Go Vilnius and partner institution staff.');
+    if (!govLevel(u)) throw new ForbiddenException('This area is for the visit team and partner institution staff.');
     if (!needed.every((a) => govCan(u, a))) throw new ForbiddenException('Your level in the visit manager does not include this.');
     return true;
   }

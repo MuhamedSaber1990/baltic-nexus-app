@@ -12,7 +12,7 @@ const schema = z.object({
   // Cookie domain shared by the web app and the API in production (e.g. balticnexus.dpdns.org). Empty = host-only.
   COOKIE_DOMAIN: z.string().default(''),
   // Slug of the organization that runs visits (see govilnius/host.ts).
-  HOST_ORG_SLUG: z.string().default('go-vilnius'),
+  HOST_ORG_SLUG: z.string().default('visit-host'),
   API_PORT: z.coerce.number().default(4000),
   SESSION_SECRET: z.string().min(8).default('dev-only-secret'),
   DATABASE_URL: z.string(),

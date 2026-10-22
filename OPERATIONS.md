@@ -115,7 +115,7 @@ Changing `SESSION_SECRET` signs everyone out and invalidates sign-in codes and d
 
 ## Visit manager
 
-- **Host:** the organization that runs visits (the visit team) is part of every visit, signs the visit emails and appears on the visitor's agenda and PDF. `HOST_ORG_SLUG` names it (default `go-vilnius`). Its name and city come from its organization record; the city is used in emails ("visit to Kaunas", "vizitas į Kauną"), and without one the emails say Lithuania. Changing the host's name or city shows in emails within a minute.
+- **Host:** the organization that runs visits (the visit team) is part of every visit, signs the visit emails and appears on the visitor's agenda and PDF. `HOST_ORG_SLUG` names it (default `visit-host`). Its name and city come from its organization record; the city is used in emails ("visit to Kaunas", "vizitas į Kauną"), and without one the emails say Lithuania. Changing the host's name or city shows in emails within a minute.
 - **Access:** platform admins act as IT admins of the visit manager. Give the visit team and partner staff their level under Visits → Users and access (Lead, Member, IT admin for the visit team; Partner or Regional for partner institutions). Only a Lead or a platform admin can hand out the Lead level. The person must have signed in once.
 - **Institutions:** government agencies are organizations; create them under Visits → Users and access. The host must be a government agency whose slug matches `HOST_ORG_SLUG`.
 - **Sample data:** `dc exec api node dist/seed/seed-govilnius.js` loads the illustrative visits, templates, RFIs and Data Hub content (all marked "(sample)" / "(pavyzdys)"); `dc exec api node dist/seed/seed-govilnius.js --remove` deletes only those rows.

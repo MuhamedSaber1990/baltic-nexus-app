@@ -182,7 +182,7 @@ const lt: Record<string, string> = {
   "Start with an empty agenda": "Pradėti nuo tuščios darbotvarkės",
   "{n} days": "Dienų: {n}",
   "{host} takes part in every visit.": "„{host}“ dalyvauja kiekviename vizite.",
-  "The host organization is not set up yet; add it as a public agency whose address matches the HOST_ORG_SLUG setting (go-vilnius by default).": "Priimančioji organizacija dar neįvesta; pridėkite ją kaip viešąją įstaigą, kurios adresas sutampa su nustatymu HOST_ORG_SLUG (numatytasis – go-vilnius).",
+  "The host organization is not set up yet; add it as a public agency whose address matches the HOST_ORG_SLUG setting (visit-host by default).": "Priimančioji organizacija dar neįvesta; pridėkite ją kaip viešąją įstaigą, kurios adresas sutampa su nustatymu HOST_ORG_SLUG (numatytasis – visit-host).",
   "No other institutions yet.": "Kitų institucijų dar nėra.",
   "The first delegate is the main contact. Delegates whose email matches a Baltic Nexus account see the agenda when they sign in.": "Pirmasis delegatas yra pagrindinis kontaktas. Delegatai, kurių el. paštas sutampa su Baltic Nexus paskyra, darbotvarkę matys prisijungę.",
   "Create visit": "Sukurti vizitą",

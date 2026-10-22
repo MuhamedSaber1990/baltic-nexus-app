@@ -1,5 +1,5 @@
 /**
- * Sample data for the Go Vilnius visit manager: institutions, agenda templates, RFIs, visits with agendas, feedback,
+ * Sample data for the visit manager: institutions, agenda templates, RFIs, visits with agendas, feedback,
  * Data Hub sections, gaps and issues. Every row is marked isSample and the names say they are illustrative.
  *
  * Safe to run repeatedly: earlier sample rows are replaced (institutions are reused) and dates are set relative to today.
@@ -23,7 +23,7 @@ type Status = 'RFI_RECEIVED' | 'PLANNED' | 'IN_PROGRESS' | 'AWAITING_FEEDBACK' |
 export const SAMPLE_ACTOR = 'system:sample';
 
 export const SAMPLE_INSTITUTIONS = [
-  { key: 'gv', slug: 'go-vilnius', name: 'Go Vilnius (Verslo skyrius)', city: 'Vilnius' },
+  { key: 'gv', slug: 'visit-host', name: 'Vilnius Investment Office (sample)', city: 'Vilnius' },
   { key: 'il', slug: 'investuok-lietuvoje', name: 'Investuok Lietuvoje', city: 'Vilnius' },
   { key: 'kaunas', slug: 'kaunas-in', name: 'Kaunas IN', city: 'Kaunas' },
   { key: 'klaipeda', slug: 'klaipedos-lez', name: 'Klaipėdos LEZ', city: 'Klaipėda' },
@@ -33,43 +33,43 @@ type InstKey = (typeof SAMPLE_INSTITUTIONS)[number]['key'];
 /** Used when the plain slug already belongs to an organization that is not a government agency. */
 const altSlug = (slug: string) => `${slug}-institucija`;
 
-const OWNER: Record<string, InstKey> = { 'Go Vilnius': 'gv', 'Investuok Lietuvoje': 'il' };
+const OWNER: Record<string, InstKey> = { 'visit-host': 'gv', 'Investuok Lietuvoje': 'il' };
 const kindOf = (title: string): Kind => /Vizitas|apžiūra|patalpų/.test(title) ? 'ACTIVITY' : 'MEETING';
 const day = (n: number, items: [string, string, string][]) => ({ day: n, items: items.map(([startTime, title, owner]) => ({ startTime, title, kind: kindOf(title), owner })) });
 
 /** The prototype's four sector templates. */
 export const SAMPLE_TEMPLATES: { sector: Sector; name: string; days: ReturnType<typeof day>[] }[] = [
   { sector: 'FINTECH', name: 'Standartinis 2 dienų vizitas (pavyzdys)', days: [
-    day(1, [['09:00', 'Sutikimas ir įvadinė apžvalga', 'Go Vilnius'], ['10:30', '„Why Vilnius“ – FinTech ekosistemos pristatymas', 'Go Vilnius'],
-      ['13:00', 'Susitikimas dėl reguliavimo aplinkos (Lietuvos bankas)', 'Investuok Lietuvoje'], ['15:30', 'Vizitas į FinTech bendradarbystės erdvę', 'Go Vilnius']]),
-    day(2, [['09:30', 'Susitikimai su vietos FinTech įmonėmis', 'Investuok Lietuvoje'], ['12:00', 'Talentų ir atlyginimų apžvalga (Investor Data Hub)', 'Go Vilnius'],
-      ['14:00', 'Paskatų ir mokesčių aptarimas', 'Investuok Lietuvoje'], ['16:00', 'Apibendrinimas ir grįžtamasis ryšys', 'Go Vilnius']]),
+    day(1, [['09:00', 'Sutikimas ir įvadinė apžvalga', 'visit-host'], ['10:30', '„Why Vilnius“ – FinTech ekosistemos pristatymas', 'visit-host'],
+      ['13:00', 'Susitikimas dėl reguliavimo aplinkos (Lietuvos bankas)', 'Investuok Lietuvoje'], ['15:30', 'Vizitas į FinTech bendradarbystės erdvę', 'visit-host']]),
+    day(2, [['09:30', 'Susitikimai su vietos FinTech įmonėmis', 'Investuok Lietuvoje'], ['12:00', 'Talentų ir atlyginimų apžvalga (Investor Data Hub)', 'visit-host'],
+      ['14:00', 'Paskatų ir mokesčių aptarimas', 'Investuok Lietuvoje'], ['16:00', 'Apibendrinimas ir grįžtamasis ryšys', 'visit-host']]),
   ] },
   { sector: 'LIFESCI', name: 'Standartinis 2 dienų vizitas (pavyzdys)', days: [
-    day(1, [['09:00', 'Sutikimas ir įvadinė apžvalga', 'Go Vilnius'], ['10:00', 'Bio City ekosistemos apžvalga', 'Go Vilnius'],
-      ['13:00', 'Susitikimas su universiteto technologijų perdavimo biuru', 'Investuok Lietuvoje'], ['15:00', 'Laboratorijų / gamybos patalpų apžvalga', 'Go Vilnius']]),
-    day(2, [['09:30', 'Susitikimai su Life Sciences įmonėmis', 'Investuok Lietuvoje'], ['12:00', 'Talentų prieinamumo (STEM) apžvalga', 'Go Vilnius'],
-      ['14:30', 'Nekilnojamojo turto pasiūlymų peržiūra', 'Go Vilnius'], ['16:00', 'Apibendrinimas ir grįžtamasis ryšys', 'Go Vilnius']]),
+    day(1, [['09:00', 'Sutikimas ir įvadinė apžvalga', 'visit-host'], ['10:00', 'Bio City ekosistemos apžvalga', 'visit-host'],
+      ['13:00', 'Susitikimas su universiteto technologijų perdavimo biuru', 'Investuok Lietuvoje'], ['15:00', 'Laboratorijų / gamybos patalpų apžvalga', 'visit-host']]),
+    day(2, [['09:30', 'Susitikimai su Life Sciences įmonėmis', 'Investuok Lietuvoje'], ['12:00', 'Talentų prieinamumo (STEM) apžvalga', 'visit-host'],
+      ['14:30', 'Nekilnojamojo turto pasiūlymų peržiūra', 'visit-host'], ['16:00', 'Apibendrinimas ir grįžtamasis ryšys', 'visit-host']]),
   ] },
   { sector: 'GBS', name: 'Standartinis 2 dienų vizitas (pavyzdys)', days: [
-    day(1, [['09:00', 'Sutikimas ir įvadinė apžvalga', 'Go Vilnius'], ['10:00', 'GBS sektoriaus pristatymas', 'Go Vilnius'],
-      ['13:00', 'Biurų / Class A patalpų apžiūra', 'Go Vilnius'], ['15:00', 'Susitikimas su universitetais dėl talentų srauto', 'Go Vilnius']]),
-    day(2, [['09:30', 'Susitikimai su veikiančiais GBS centrais', 'Investuok Lietuvoje'], ['12:00', 'Kaštų ir paskatų apžvalga', 'Go Vilnius'],
-      ['14:00', 'Susitikimas su Investuok Lietuvoje', 'Investuok Lietuvoje'], ['16:00', 'Apibendrinimas ir grįžtamasis ryšys', 'Go Vilnius']]),
+    day(1, [['09:00', 'Sutikimas ir įvadinė apžvalga', 'visit-host'], ['10:00', 'GBS sektoriaus pristatymas', 'visit-host'],
+      ['13:00', 'Biurų / Class A patalpų apžiūra', 'visit-host'], ['15:00', 'Susitikimas su universitetais dėl talentų srauto', 'visit-host']]),
+    day(2, [['09:30', 'Susitikimai su veikiančiais GBS centrais', 'Investuok Lietuvoje'], ['12:00', 'Kaštų ir paskatų apžvalga', 'visit-host'],
+      ['14:00', 'Susitikimas su Investuok Lietuvoje', 'Investuok Lietuvoje'], ['16:00', 'Apibendrinimas ir grįžtamasis ryšys', 'visit-host']]),
   ] },
   { sector: 'VC', name: 'Standartinis 2 dienų vizitas (pavyzdys)', days: [
-    day(1, [['09:00', 'Sutikimas ir įvadinė apžvalga', 'Go Vilnius'], ['10:00', '„Why Vilnius“ – VC ir startuolių ekosistemos pristatymas', 'Go Vilnius'],
-      ['11:30', 'Vizitas į Vilnius Tech Park', 'Go Vilnius'], ['14:00', 'Pitch sesija su ankstyvos stadijos startuoliais', 'Investuok Lietuvoje'],
+    day(1, [['09:00', 'Sutikimas ir įvadinė apžvalga', 'visit-host'], ['10:00', '„Why Vilnius“ – VC ir startuolių ekosistemos pristatymas', 'visit-host'],
+      ['11:30', 'Vizitas į Vilnius Tech Park', 'visit-host'], ['14:00', 'Pitch sesija su ankstyvos stadijos startuoliais', 'Investuok Lietuvoje'],
       ['16:30', 'Susitikimas su vietos VC fondų atstovais', 'Investuok Lietuvoje']]),
-    day(2, [['09:30', 'Susitikimas su akceleratoriumi / inkubatoriumi', 'Investuok Lietuvoje'], ['11:30', 'Tech talentų prieinamumo apžvalga (Investor Data Hub)', 'Go Vilnius'],
-      ['13:30', 'Susitikimas su universiteto startuolių programa', 'Go Vilnius'], ['15:00', 'Paskatų ir mokestinių lengvatų aptarimas startuoliams', 'Investuok Lietuvoje'],
-      ['16:30', 'Apibendrinimas ir grįžtamasis ryšys', 'Go Vilnius']]),
+    day(2, [['09:30', 'Susitikimas su akceleratoriumi / inkubatoriumi', 'Investuok Lietuvoje'], ['11:30', 'Tech talentų prieinamumo apžvalga (Investor Data Hub)', 'visit-host'],
+      ['13:30', 'Susitikimas su universiteto startuolių programa', 'visit-host'], ['15:00', 'Paskatų ir mokestinių lengvatų aptarimas startuoliams', 'Investuok Lietuvoje'],
+      ['16:30', 'Apibendrinimas ir grįžtamasis ryšys', 'visit-host']]),
   ] },
 ];
 
 const PLI = 'Plant Location International (IBM Consulting)';
 const TOCHI = 'Tochi Advisors LLC';
-const GV_OFFICE = 'Go Vilnius biuras, Konstitucijos pr. 7';
+const GV_OFFICE = 'Vizitų komandos biuras, Vilnius (pavyzdys)';
 /** The prototype's nine visits; start and end are days from today, so some are past, one is under way and several are coming up. */
 const SAMPLE_VISITS: { n: number; company: string; sector: Sector; consultant: string; firm: string; inst: InstKey[]; start: number; end: number; location: string; status: Status; rfi: string; scores?: (number | null)[] }[] = [
   { n: 1, company: 'Baltic FinTech Ventures', sector: 'FINTECH', consultant: 'H. Lindqvist', firm: PLI, inst: ['gv', 'il'], start: -1, end: 2, location: GV_OFFICE, status: 'IN_PROGRESS', rfi: '041' },
@@ -84,7 +84,7 @@ const SAMPLE_VISITS: { n: number; company: string; sector: Sector; consultant: s
 ];
 const QUOTES: Record<number, string> = {
   5: 'Aiškiausiai suorganizuotas vizitas iš visų Baltijos šalių, kurias lankėme šiais metais. Startuolių ir talentų duomenys buvo paruošti iš anksto.',
-  9: 'Puikus koordinavimas tarp Go Vilnius ir Investuok Lietuvoje — nereikėjo dubliuoti informacijos apie ekosistemą.',
+  9: 'Puikus koordinavimas tarp vizitų komandos ir Investuok Lietuvoje — nereikėjo dubliuoti informacijos apie ekosistemą.',
   7: 'Naudinga programa, tačiau atlyginimų duomenys apie Life Sciences specialistus vis dar reikėjo prašyti atskirai.',
 };
 const GOALS: Record<Sector, string> = {
@@ -113,10 +113,10 @@ const GAPS: { need: string; coverage: 'YES' | 'PARTIAL' | 'NO'; priority: string
   { need: 'Konkretaus sklypo/pastato duomenys stambiems projektams', coverage: 'NO', priority: 'Žemas (vėlesnis etapas)' },
 ];
 const ISSUES: { title: string; area: string; reportedBy: string; status: 'NEW' | 'IN_PROGRESS' | 'RESOLVED' }[] = [
-  { title: 'Atlyginimų intervalai pasenę (pavyzdys)', area: 'Talent & Workforce', reportedBy: 'Go Vilnius', status: 'IN_PROGRESS' },
+  { title: 'Atlyginimų intervalai pasenę (pavyzdys)', area: 'Talent & Workforce', reportedBy: 'Vizitų komanda', status: 'IN_PROGRESS' },
   { title: 'Real Estate Class B kainos nepatvirtintos (pavyzdys)', area: 'Real Estate', reportedBy: 'Investuok Lietuvoje', status: 'NEW' },
   { title: 'Kaunas IN kontaktinis asmuo pasikeitė (pavyzdys)', area: 'Institucijų kontaktai', reportedBy: 'Sistema', status: 'RESOLVED' },
-  { title: 'STEM absolventų statistika reikalauja atnaujinimo (pavyzdys)', area: 'Talent & Workforce', reportedBy: 'Go Vilnius', status: 'NEW' },
+  { title: 'STEM absolventų statistika reikalauja atnaujinimo (pavyzdys)', area: 'Talent & Workforce', reportedBy: 'Vizitų komanda', status: 'NEW' },
 ];
 const INSTITUTION_NOTES: { org: InstKey; visit?: number; note: string }[] = [
   { org: 'il', visit: 1, note: 'Bendra darbotvarkės peržiūra sutaupo laiko — anksčiau derindavome per el. paštą kelis kartus. (pavyzdys)' },
@@ -165,10 +165,10 @@ export async function seedGovilnius(db: GovDb, opts: { now?: Date } = {}) {
     let slug: string = i.slug;
     if (found && found.kind !== 'GOVERNMENT_AGENCY') { slug = altSlug(i.slug); found = await db.organization.findUnique({ where: { slug }, select: { id: true, kind: true } }); }
     org[i.key] = found?.id ?? (await db.organization.create({ data: { slug, name: i.name, city: i.city, country: 'Lithuania', kind: 'GOVERNMENT_AGENCY',
-      createdById: SAMPLE_ACTOR, isSample: true, description: 'Institucija Go Vilnius vizitų valdyklėje.' } })).id;
+      createdById: SAMPLE_ACTOR, isSample: true, description: 'Institucija vizitų valdyklėje (pavyzdys).' } })).id;
   }
 
-  // Demo personas (local development only): the admin leads Go Vilnius, the coordinator is a partner at Investuok Lietuvoje.
+  // Demo personas (local development only): the admin leads the visit host, the coordinator is a partner at Investuok Lietuvoje.
   let staffUserId: string | null = null;
   if (await db.user.count({ where: { isDemo: true } })) {
     const admin = await db.user.findUnique({ where: { email: 'admin@demo.baltic-nexus.local' }, select: { id: true } });
@@ -271,9 +271,9 @@ export async function seedGovilnius(db: GovDb, opts: { now?: Date } = {}) {
     const mid = v.status !== 'PLANNED';
     const done = v.status === 'COMPLETED';
     const tasks: [string, string, boolean, number][] = [
-      ['Patvirtinti darbotvarkę su konsultantu', 'Go Vilnius', mid, v.start - 7],
+      ['Patvirtinti darbotvarkę su konsultantu', 'Vizitų komanda', mid, v.start - 7],
       ['Suderinti susitikimus su institucijomis', SAMPLE_INSTITUTIONS.find((i) => i.key === partner)!.name, mid, v.start - 5],
-      ['Paruošti Investor Data Hub suvestinę', 'Go Vilnius', mid, v.start - 2],
+      ['Paruošti Investor Data Hub suvestinę', 'Vizitų komanda', mid, v.start - 2],
       ['Išsiųsti NPS apklausą po vizito', 'Sistema (automatinis laiškas)', done || v.status === 'AWAITING_FEEDBACK', v.end + 1],
     ];
     for (const [title, assigneeLabel, isDone, due] of tasks) {
@@ -286,7 +286,7 @@ export async function seedGovilnius(db: GovDb, opts: { now?: Date } = {}) {
       5: [['MEALS', 'Vakarienė „Nineteen18“', 280], ['TRANSPORT', 'Autobusas Vilnius–Kaunas–Vilnius', 180], ['VENUE', 'Salės nuoma Kaune', 150]],
     };
     for (const [category, description, amountEur] of costs[v.n] ?? []) {
-      await db.visitCost.create({ data: { visitId: visit.id, category: category as 'HOTEL', description, amountEur, paidBy: 'Go Vilnius', createdById: SAMPLE_ACTOR } });
+      await db.visitCost.create({ data: { visitId: visit.id, category: category as 'HOTEL', description, amountEur, paidBy: 'Vizitų komanda', createdById: SAMPLE_ACTOR } });
     }
     if (staffUserId && costs[v.n]) {
       await db.visitHours.createMany({ data: [
@@ -322,7 +322,7 @@ async function main() {
   try {
     const remove = process.argv.includes('--remove');
     const result: object = await prisma.$transaction(async (tx): Promise<object> => remove ? removeGovilniusSample(tx, { institutions: true }) : seedGovilnius(tx), { timeout: 120_000, maxWait: 10_000 });
-    console.log(remove ? 'Go Vilnius sample data removed:' : 'Go Vilnius sample data ready:', result);
+    console.log(remove ? 'Visit manager sample data removed:' : 'Visit manager sample data ready:', result);
   } finally {
     await prisma.$disconnect();
   }

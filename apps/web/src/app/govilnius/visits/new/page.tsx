@@ -72,7 +72,7 @@ function NewVisit() {
       </div>
       <div className="panel">
         <h2 className="sectiontitle">{t('Institutions')}</h2>
-        <p className="small muted">{meta.host.id ? t('{host} takes part in every visit.', { host: meta.host.name }) : t('The host organization is not set up yet; add it as a public agency whose address matches the HOST_ORG_SLUG setting (go-vilnius by default).')}</p>
+        <p className="small muted">{meta.host.id ? t('{host} takes part in every visit.', { host: meta.host.name }) : t('The host organization is not set up yet; add it as a public agency whose address matches the HOST_ORG_SLUG setting (visit-host by default).')}</p>
         {others.length === 0 ? <p className="small muted">{t('No other institutions yet.')}</p> : (
           <div className="sharegrid">
             {others.map((i) => (

@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { api, useApi } from '@/lib/api';
 import { AdminOnly } from '@/components/admin-only';
 import { ErrorBox, Field, PageHead, Status } from '@/components/ui';
@@ -7,7 +7,43 @@ import { useToast } from '@/components/providers';
 import { label } from '@/lib/format';
 import { useFormat, useT } from '@/lib/i18n';
 
-interface Src { id: string; name: string; type: string; adapter: string; url: string | null; termsUrl: string | null; termsCheckedAt: string | null; termsNote: string | null; status: string; lastFetchedAt: string | null; lastFetchStatus: string | null; fetchIntervalMinutes: number }
+interface CrawlConfig { linkPattern?: string; nextPattern?: string; maxPages?: number; delayMs?: number; respectRobots?: boolean }
+interface Src { id: string; name: string; type: string; adapter: string; url: string | null; termsUrl: string | null; termsCheckedAt: string | null; termsNote: string | null; status: string; lastFetchedAt: string | null; lastFetchStatus: string | null; fetchIntervalMinutes: number; crawlConfig: CrawlConfig | null }
+
+const CRAWL_DEFAULTS: Required<CrawlConfig> = { linkPattern: '', nextPattern: '', maxPages: 30, delayMs: 1500, respectRobots: true };
+/** What the crawler reads and how politely: a crawl source's settings, in the add form and when editing a source. */
+function CrawlFields({ value, onChange }: { value: Required<CrawlConfig>; onChange: (v: Required<CrawlConfig>) => void }) {
+  const t = useT();
+  const set = <K extends keyof CrawlConfig>(k: K, v: Required<CrawlConfig>[K]) => onChange({ ...value, [k]: v });
+  return (
+    <>
+      <div className="formgrid">
+        <Field label={t('Link pattern (regular expression)')} hint={t('Default: same site, address contains "event" or "rengin"')}><input className="field" placeholder="event|rengin" value={value.linkPattern} onChange={(e) => set('linkPattern', e.target.value)} /></Field>
+        <Field label={t('Next page link pattern (optional)')}><input className="field" placeholder="page=\d+" value={value.nextPattern} onChange={(e) => set('nextPattern', e.target.value)} /></Field>
+        <Field label={t('Max pages per run')}><input className="field" type="number" min={1} max={100} value={value.maxPages} onChange={(e) => set('maxPages', Number(e.target.value) || 1)} /></Field>
+        <Field label={t('Delay between pages (ms)')}><input className="field" type="number" min={250} max={30000} step={250} value={value.delayMs} onChange={(e) => set('delayMs', Number(e.target.value) || 250)} /></Field>
+      </div>
+      <label className="check"><input type="checkbox" checked={value.respectRobots} onChange={(e) => set('respectRobots', e.target.checked)} /><span>{t('Respect robots.txt (rules and crawl delay)')}</span></label>
+    </>
+  );
+}
+/** The settings to send: only a pattern that was typed, so the server keeps its defaults otherwise. */
+const crawlBody = (c: Required<CrawlConfig>) => ({ ...(c.linkPattern.trim() ? { linkPattern: c.linkPattern.trim() } : {}), ...(c.nextPattern.trim() ? { nextPattern: c.nextPattern.trim() } : {}), maxPages: c.maxPages, delayMs: c.delayMs, respectRobots: c.respectRobots });
+const crawlForm = (c: CrawlConfig | null): Required<CrawlConfig> => ({ ...CRAWL_DEFAULTS, ...Object.fromEntries(Object.entries(c ?? {}).filter(([, v]) => v != null)) });
+
+function CrawlEditor({ s, onDone }: { s: Src; onDone: () => void }) {
+  const t = useT();
+  const toast = useToast();
+  const [c, setC] = useState(() => crawlForm(s.crawlConfig));
+  async function save() {
+    try {
+      const body: Record<string, unknown> = crawlBody(c);
+      // Clearing a pattern cannot be sent as "nothing"; an empty pattern is refused, so a cleared field keeps the old one.
+      await api(`/admin/events/sources/${s.id}/crawl`, { method: 'PATCH', json: body }); toast(t('Crawl settings saved.')); onDone();
+    } catch (e) { toast((e as Error).message, 'error'); }
+  }
+  return <div className="panel stack" style={{ marginTop: 8 }}><CrawlFields value={c} onChange={setC} /><div className="btnrow"><button type="button" className="btn small" onClick={save}>{t('Save crawl settings')}</button></div></div>;
+}
 
 function Sources() {
   const { data, reload } = useApi<Src[]>('/admin/events/sources');
@@ -17,6 +53,8 @@ function Sources() {
   const dt = (d: string) => `${fm.date(d)} · ${fm.time(d)}`;
   const [busy, setBusy] = useState<string>();
   const [f, setF] = useState({ name: '', type: 'ICAL', adapter: 'ical', url: '', termsUrl: '', termsNote: '' });
+  const [crawl, setCrawl] = useState<Required<CrawlConfig>>(CRAWL_DEFAULTS);
+  const [editing, setEditing] = useState<string>();
   const [err, setErr] = useState<Error>();
   async function status(s: Src, to: string) {
     try {
@@ -32,19 +70,29 @@ function Sources() {
   }
   async function fetchNow(s: Src) {
     setBusy(s.id);
-    try { const r = await api<{ counts: Record<string, number> }>(`/admin/events/sources/${s.id}/fetch`, { method: 'POST' }); toast(t('Fetched: {what}', { what: Object.entries(r.counts).filter(([, v]) => v).map(([k, v]) => `${v} ${k}`).join(', ') || t('nothing new') })); reload(); }
+    try {
+      const r = await api<{ counts?: Record<string, number>; queued?: boolean }>(`/admin/events/sources/${s.id}/fetch`, { method: 'POST' });
+      if (r.queued) toast(t('Crawl started. The result appears under Last fetch in a minute or two.'));
+      else toast(t('Fetched: {what}', { what: Object.entries(r.counts ?? {}).filter(([, v]) => v).map(([k, v]) => `${v} ${k}`).join(', ') || t('nothing new') }));
+      reload();
+    }
     catch (e) { toast((e as Error).message, 'error'); } finally { setBusy(undefined); }
   }
   async function add(e: React.FormEvent) {
     e.preventDefault(); setErr(undefined);
-    try { await api('/admin/events/sources', { method: 'POST', json: { name: f.name, type: f.type, adapter: f.adapter, url: f.url || undefined, termsUrl: f.termsUrl || undefined, termsNote: f.termsNote || undefined } }); setF({ ...f, name: '', url: '', termsUrl: '', termsNote: '' }); reload(); }
+    try {
+      await api('/admin/events/sources', { method: 'POST', json: { name: f.name, type: f.type, adapter: f.adapter, url: f.url || undefined, termsUrl: f.termsUrl || undefined, termsNote: f.termsNote || undefined,
+        ...(f.type === 'CRAWL' ? { crawlConfig: crawlBody(crawl) } : {}) } });
+      setF({ ...f, name: '', url: '', termsUrl: '', termsNote: '' }); setCrawl(CRAWL_DEFAULTS); reload();
+    }
     catch (x) { setErr(x as Error); }
   }
   return (
     <div className="stack">
       <div className="tablewrap"><table className="table"><thead><tr><th>{t('Source')}</th><th>{t('Type')}</th><th>{t('Status')}</th><th>{t('Last fetch')}</th><th>{t('Terms')}</th><th></th></tr></thead><tbody>
         {data?.map((s) => (
-          <tr key={s.id}>
+          <React.Fragment key={s.id}>
+          <tr>
             <td><b>{s.name}</b>{s.url && <div className="small muted" style={{ wordBreak: 'break-all' }}>{s.url}</div>}</td>
             <td>{t(label(s.type))}</td>
             <td><Status value={s.status} /></td>
@@ -55,9 +103,12 @@ function Sources() {
               {s.status === 'APPROVED' && <button className="textbtn" onClick={() => status(s, 'PAUSED')}>{t('Pause')}</button>}
               {s.status === 'CANDIDATE' && <button className="textbtn danger" onClick={() => status(s, 'REJECTED')}>{t('Reject')}</button>}
               {s.status === 'APPROVED' && s.url && <button className="textbtn" disabled={busy === s.id} onClick={() => fetchNow(s)}>{busy === s.id ? t('Fetching…') : t('Fetch now')}</button>}
+              {s.type === 'CRAWL' && <button className="textbtn" onClick={() => setEditing(editing === s.id ? undefined : s.id)}>{editing === s.id ? t('Close') : t('Edit crawl settings')}</button>}
               {s.status !== 'REJECTED' && s.type !== 'ORGANIZER_SUBMISSION' && <button className="textbtn danger" onClick={() => withdraw(s)}>{t('Withdraw')}</button>}
             </div></td>
-          </tr>))}
+          </tr>
+          {editing === s.id && <tr key={`${s.id}-crawl`}><td colSpan={6}><CrawlEditor s={s} onDone={() => { setEditing(undefined); reload(); }} /></td></tr>}
+        </React.Fragment>))}
       </tbody></table></div>
       <form className="panel" onSubmit={add}>
         <p className="sectiontitle">{t('Add a candidate source')}</p>
@@ -65,11 +116,15 @@ function Sources() {
         <div className="formgrid">
           <Field label={t('Source name')}><input className="field" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
           <Field label={t('Type and reader')}><select className="field" value={`${f.type}|${f.adapter}`} onChange={(e) => { const [type, adapter] = e.target.value.split('|'); setF({ ...f, type: type!, adapter: adapter! }); }}>
-            <option value="ICAL|ical">{t('iCal feed')}</option><option value="RSS|generic-rss">{t('RSS feed')}</option><option value="RSS|startup-lithuania">{t('Startup Lithuania style RSS')}</option><option value="MANUAL|generic">{t('Manual entry only')}</option></select></Field>
-          <Field label={t('Feed URL')}><input className="field" type="url" value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} /></Field>
+            <option value="ICAL|ical">{t('iCal feed')}</option><option value="RSS|generic-rss">{t('RSS feed')}</option><option value="RSS|startup-lithuania">{t('Startup Lithuania style RSS')}</option><option value="CRAWL|crawl">{t('Website listing (crawl)')}</option><option value="MANUAL|generic">{t('Manual entry only')}</option></select></Field>
+          <Field label={f.type === 'CRAWL' ? t('Listing page URL') : t('Feed URL')}><input className="field" type="url" value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} /></Field>
           <Field label={t('Terms URL')}><input className="field" type="url" value={f.termsUrl} onChange={(e) => setF({ ...f, termsUrl: e.target.value })} /></Field>
         </div>
         <Field label={t('Terms note')}><input className="field" value={f.termsNote} onChange={(e) => setF({ ...f, termsNote: e.target.value })} /></Field>
+        {f.type === 'CRAWL' && <>
+          <p className="small muted">{t('The crawler reads the listing page and the event pages it links to, within the site, with pauses between pages. It keeps only event facts: title, date, place, organizer and link.')}</p>
+          <CrawlFields value={crawl} onChange={setCrawl} />
+        </>}
         <ErrorBox error={err} />
         <div className="btnrow"><button className="btn" type="submit">{t('Add source')}</button></div>
       </form>

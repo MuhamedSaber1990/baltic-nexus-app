@@ -6,13 +6,18 @@ import { CurrentUser, RequireAdmin, type AuthUser } from '../common/auth.js';
 import { AuditService } from '../common/audit.service.js';
 import { IngestionService } from './ingestion.service.js';
 import { EVENT_CITIES, countryOf } from './taxonomy.js';
+import { crawlConfigSchema } from './adapters/crawl.js';
+import { QueueService } from '../queue/queue.service.js';
+import { config } from '../config.js';
 
 const sourceBody = z.object({
-  name: z.string().min(2), type: z.enum(['ICAL', 'RSS', 'API', 'PARTNER_FEED', 'ORGANIZER_SUBMISSION', 'MANUAL']),
-  adapter: z.enum(['startup-lithuania', 'generic-rss', 'ical', 'generic']).default('generic'), url: z.url().optional(),
+  name: z.string().min(2), type: z.enum(['ICAL', 'RSS', 'API', 'PARTNER_FEED', 'ORGANIZER_SUBMISSION', 'MANUAL', 'CRAWL']),
+  adapter: z.enum(['startup-lithuania', 'generic-rss', 'ical', 'crawl', 'generic']).default('generic'), url: z.url().optional(),
   termsUrl: z.url().optional(), termsNote: z.string().max(500).optional(), attributionText: z.string().max(200).optional(),
   fetchIntervalMinutes: z.number().int().min(15).max(10080).default(1440),
-});
+  crawlConfig: crawlConfigSchema.optional(),
+}).refine((b) => b.type !== 'CRAWL' || (b.adapter === 'crawl' && !!b.url), { message: 'A crawl source needs the crawl reader and a listing URL', path: ['url'] });
+const crawlPatch = crawlConfigSchema.partial();
 const statusBody = z.object({ status: z.enum(['APPROVED', 'PAUSED', 'REJECTED', 'CANDIDATE']), termsChecked: z.boolean().optional() });
 const eventPatch = z.object({
   title: z.string().min(3).optional(), summary: z.string().max(800).nullable().optional(), startsAt: z.coerce.date().optional(), endsAt: z.coerce.date().nullable().optional(),
@@ -27,7 +32,7 @@ const heldPublish = z.object({ city: z.enum(EVENT_CITIES), venueName: z.string()
 @Controller('admin/events')
 @UseGuards(RequireAdmin)
 export class EventsAdminController {
-  constructor(private readonly prisma: PrismaService, private readonly ingestion: IngestionService, private readonly audit: AuditService) {}
+  constructor(private readonly prisma: PrismaService, private readonly ingestion: IngestionService, private readonly audit: AuditService, private readonly queue: QueueService) {}
 
   // ---------- Source register
   @Get('sources')
@@ -53,11 +58,36 @@ export class EventsAdminController {
     return updated;
   }
 
+  /** Changes the crawl settings of a source; fields left out keep their value. */
+  @Patch('sources/:id/crawl')
+  async setCrawl(@Param('id') id: string, @Body(new ZodPipe(crawlPatch)) b: z.infer<typeof crawlPatch>, @CurrentUser() u: AuthUser) {
+    const s = await this.prisma.eventSource.findUnique({ where: { id } });
+    if (!s) throw new NotFoundException();
+    if (s.type !== 'CRAWL') throw new BadRequestException('Only crawl sources have crawl settings.');
+    const merged = crawlConfigSchema.parse({ ...((s.crawlConfig as object | null) ?? {}), ...b });
+    const updated = await this.prisma.eventSource.update({ where: { id }, data: { crawlConfig: merged } });
+    await this.audit.record(`user:${u.id}`, 'source.crawl_settings', 'EventSource', id, { fields: Object.keys(b) });
+    return updated;
+  }
+
   @Post('sources/:id/withdraw')
   withdraw(@Param('id') id: string, @CurrentUser() u: AuthUser) { return this.ingestion.withdrawSource(id, `user:${u.id}`); }
 
+  /** Feeds are fetched while you wait. A crawl reads many pages with pauses between them, so it runs as a job. */
   @Post('sources/:id/fetch')
-  async fetchNow(@Param('id') id: string) {
+  async fetchNow(@Param('id') id: string, @CurrentUser() u: AuthUser) {
+    const s = await this.prisma.eventSource.findUnique({ where: { id } });
+    if (!s || s.status !== 'APPROVED' || !s.url) throw new BadRequestException('Only Approved sources with a URL can be fetched.');
+    if (s.type === 'CRAWL') {
+      try {
+        await this.queue.add('events.fetch', { sourceId: id }, { jobId: `fetch-${id}-manual-${Date.now()}`, attempts: 1 });
+      } catch (e) {
+        // With inline jobs the crawl itself ran here; its failure is already on the source and with the admins.
+        if (!config().JOBS_INLINE) throw e;
+      }
+      await this.audit.record(`user:${u.id}`, 'source.fetch_now', 'EventSource', id);
+      return { queued: true as const };
+    }
     const r = await this.ingestion.fetchSource(id);
     if (r.skipped) throw new BadRequestException('Only Approved sources with a URL can be fetched.');
     return r;

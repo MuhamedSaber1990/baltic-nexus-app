@@ -1,0 +1,11 @@
+{
+  "https://example-events.lt/robots.txt": "robots.txt",
+  "https://example-events.lt/events/": "listing-links.html",
+  "https://example-events.lt/events/page/2/": "listing-page2.html",
+  "https://example-events.lt/events/jsonld-night/": "event-jsonld.html",
+  "https://example-events.lt/events/meta-breakfast/": "event-meta.html",
+  "https://example-events.lt/events/prose-hackathon/": "event-prose.html",
+  "https://example-events.lt/events/old-meetup/": "event-past.html",
+  "https://example-events.lt/events/about/": "event-nodate.html",
+  "https://calendar.example.lt/renginiai/": "listing-jsonld.html"
+}

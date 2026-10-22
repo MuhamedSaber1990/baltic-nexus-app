@@ -77,6 +77,43 @@ export function parseProseDate(text: string): ParsedWhen | undefined {
   return { startsAt: at(y, mo, d1, '09:00'), endsAt: d2 ? at(y, mo, d2, '18:00') : undefined, index: idx, allDay: true };
 }
 
+const LT_MONTHS = ['sausio', 'vasario', 'kovo', 'balandžio', 'gegužės', 'birželio', 'liepos', 'rugpjūčio', 'rugsėjo', 'spalio', 'lapkričio', 'gruodžio'];
+const LT_MONTH_RE = `(${LT_MONTHS.join('|')})`;
+
+/**
+ * Lithuanian prose dates: "2026 m. spalio 24 d.", "spalio 24 d." (year from the reference date), "2026-10-24" and
+ * "24.10.2026", each with an optional time or time range after it ("10:00", "10:00–12:00", "10 val.").
+ */
+export function parseLtDate(text: string, ref = new Date()): ParsedWhen | undefined {
+  const t = text.replace(/\s+/g, ' ');
+  const full = new RegExp(`\\b(\\d{4}) m\\. ?${LT_MONTH_RE} (\\d{1,2})(?: ?[–-] ?(\\d{1,2}))? d\\.`, 'i').exec(t);
+  const short = new RegExp(`\\b${LT_MONTH_RE} (\\d{1,2})(?: ?[–-] ?(\\d{1,2}))? d\\.`, 'i').exec(t);
+  const isoDate = /\b(\d{4})-(\d{2})-(\d{2})\b/.exec(t);
+  const dotted = /\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b/.exec(t);
+  const picks = [full, short, isoDate, dotted].filter((m): m is RegExpExecArray => !!m).sort((a, b) => a.index - b.index);
+  const pick = picks[0];
+  if (!pick) return undefined;
+  let y: number, mo: number, d1: number, d2: number | undefined;
+  if (pick === full) { y = Number(full[1]); mo = LT_MONTHS.indexOf(full[2]!.toLowerCase()) + 1; d1 = Number(full[3]); d2 = full[4] ? Number(full[4]) : undefined; }
+  else if (pick === short) {
+    mo = LT_MONTHS.indexOf(short[1]!.toLowerCase()) + 1; d1 = Number(short[2]); d2 = short[3] ? Number(short[3]) : undefined;
+    y = ref.getUTCFullYear();
+    // A month already well past at the reference date means next year's event.
+    if (at(y, mo, d1).getTime() < ref.getTime() - 60 * 86_400_000) y++;
+  } else if (pick === isoDate) { y = Number(isoDate[1]); mo = Number(isoDate[2]); d1 = Number(isoDate[3]); }
+  else { d1 = Number(dotted![1]); mo = Number(dotted![2]); y = Number(dotted![3]); }
+  if (mo < 1 || mo > 12 || d1 < 1 || d1 > 31) return undefined;
+  const end = pick.index + pick[0].length;
+  const tm = /(\d{1,2})(?::(\d{2})| val\.?)(?: ?(?:–|-|iki) ?(\d{1,2})(?::(\d{2})| val\.?)?)?/.exec(t.slice(end, end + 40));
+  if (tm) {
+    const hm = (h: string, m?: string) => `${h.padStart(2, '0')}:${(m ?? '00').padStart(2, '0')}`;
+    const s = at(y, mo, d1, hm(tm[1]!, tm[2]));
+    const e = tm[3] ? at(y, mo, d2 ?? d1, hm(tm[3], tm[4])) : undefined;
+    return { startsAt: s, endsAt: e, index: pick.index, allDay: false };
+  }
+  return { startsAt: at(y, mo, d1, '09:00'), endsAt: d2 ? at(y, mo, d2, '18:00') : undefined, index: pick.index, allDay: true };
+}
+
 export interface ParsedPlace { venueName?: string; city?: string; isOnline: boolean }
 
 /** Location from labelled lines ("Location:", "Where?", "take place at") with a fallback to text near the date. */

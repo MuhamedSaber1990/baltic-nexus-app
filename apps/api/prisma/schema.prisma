@@ -675,6 +675,7 @@ enum SourceType {
   PARTNER_FEED
   ORGANIZER_SUBMISSION
   MANUAL
+  CRAWL
 }
 
 enum SourceStatus {
@@ -688,8 +689,10 @@ model EventSource {
   id                   String       @id @default(uuid())
   name                 String
   type                 SourceType
-  adapter              String       @default("generic") // e.g. "startup-lithuania", "generic-rss", "ical"
+  adapter              String       @default("generic") // e.g. "startup-lithuania", "generic-rss", "ical", "crawl"
   url                  String?
+  /** Settings of a crawl source (adapters/crawl.ts crawlConfigSchema): link pattern, page cap, delay, robots. */
+  crawlConfig          Json?
   termsUrl             String?
   termsCheckedAt       DateTime?
   termsNote            String?

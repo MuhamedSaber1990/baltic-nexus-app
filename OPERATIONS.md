@@ -128,7 +128,9 @@ Changing `SESSION_SECRET` signs everyone out and invalidates sign-in codes and d
 
 ## Event sources
 
-- **Fetch now:** Admin → Sources → Fetch now. Sources are also fetched on their own schedule. Only events in Vilnius are imported.
+- **Fetch now:** Admin → Sources → Fetch now. Feeds are fetched while you wait; a crawl runs as a background job and its result appears under Last fetch. Sources are also fetched on their own schedule. Events anywhere in Lithuania and online events are imported; events elsewhere are held for review.
+- **Crawl sources (type "Website listing"):** the crawler reads the listing page, follows event links on the same site (by default addresses containing "event" or "rengin"; set a link pattern when the site uses other paths) and reads each page with the same reader as "import from a link": schema.org JSON-LD, then Open Graph tags, then dates and places in the text (English and Lithuanian). Listings that embed their events as JSON-LD need no page visits. It obeys robots.txt (Disallow and Crawl-delay), waits between pages (1.5 s by default), reads at most "Max pages" pages and stops after two minutes. Only event facts are stored. The Last fetch line shows pages read, pages skipped by robots, parse failures, past events and pages without a date; every run is also recorded in the audit log as `source.fetch`.
+- **A site changes its layout:** the crawl finds fewer events or many "without date"; check an event page in a browser and adjust the link pattern. A page with no readable date is skipped, never held.
 - **A source fails:** the alert email includes the error. Check the source URL in a browser; feeds change format occasionally and the importer then needs a code fix.
 - **Takedown request from an organizer:** Admin → Sources → Withdraw. Fetching stops, events only that source listed are unpublished, and its links are removed from merged events. To remove a single event, unpublish it from Admin → Event review.
 

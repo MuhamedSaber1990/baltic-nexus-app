@@ -3,8 +3,11 @@ import ical, { type VEvent } from 'node-ical';
 import type { NormalizedEvent } from '../rules.js';
 import { htmlToText, parseHeaderDate, parseOrganizer, parsePlace, parseProseDate, plainLetters } from './text.js';
 import { detectCity } from '../rules.js';
+import { crawlSite, type CrawlStats } from './crawl.js';
 
-export interface SourceLike { id: string; adapter: string; url: string | null }
+export interface SourceLike { id: string; adapter: string; url: string | null; crawlConfig?: unknown }
+/** What an adapter returns: the items, and for crawls the figures of the run. */
+export type AdapterResult = NormalizedEvent[] | { items: NormalizedEvent[]; stats?: CrawlStats };
 export type Fetcher = (url: string) => Promise<string>;
 
 const UA = 'BalticNexusEventsHub/0.1 (+https://baltic-nexus.example; events@baltic-nexus.example)';
@@ -103,8 +106,9 @@ export async function icalFeed(src: SourceLike, get: Fetcher = httpFetch): Promi
   return out;
 }
 
-export const ADAPTERS: Record<string, (s: SourceLike) => Promise<NormalizedEvent[]>> = {
+export const ADAPTERS: Record<string, (s: SourceLike) => Promise<AdapterResult>> = {
   'startup-lithuania': (s) => startupLithuania(s),
   'generic-rss': (s) => genericRss(s),
   ical: (s) => icalFeed(s),
+  crawl: (s) => crawlSite(s),
 };

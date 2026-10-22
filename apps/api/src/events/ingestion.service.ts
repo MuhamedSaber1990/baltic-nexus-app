@@ -6,6 +6,7 @@ import { QueueService } from '../queue/queue.service.js';
 import { AuditService } from '../common/audit.service.js';
 import { MailService } from '../mail/mail.service.js';
 import { ADAPTERS } from './adapters/index.js';
+import type { CrawlStats } from './adapters/crawl.js';
 import { evaluate, placeOf, type NormalizedEvent } from './rules.js';
 import { decide, score, titleSimilarity } from './dedup.js';
 import { suggestTags } from './taxonomy.js';
@@ -26,7 +27,7 @@ export class IngestionService implements OnModuleInit {
 
   /** Enqueue a fetch for every Approved automated source that is due. */
   async tick() {
-    const sources = await this.prisma.eventSource.findMany({ where: { status: 'APPROVED', type: { in: ['ICAL', 'RSS', 'API', 'PARTNER_FEED'] } } });
+    const sources = await this.prisma.eventSource.findMany({ where: { status: 'APPROVED', type: { in: ['ICAL', 'RSS', 'API', 'PARTNER_FEED', 'CRAWL'] } } });
     const now = Date.now();
     for (const s of sources) {
       const due = !s.lastFetchedAt || now - s.lastFetchedAt.getTime() >= s.fetchIntervalMinutes * 60_000;
@@ -41,8 +42,10 @@ export class IngestionService implements OnModuleInit {
     const adapter = adapters[src.adapter];
     if (!adapter) throw new Error(`Unknown adapter ${src.adapter}`);
     let items: NormalizedEvent[];
+    let stats: CrawlStats | undefined;
     try {
-      items = await adapter(src);
+      const res = await adapter(src);
+      if (Array.isArray(res)) items = res; else { items = res.items; stats = res.stats; }
     } catch (e) {
       await this.prisma.eventSource.update({ where: { id: src.id }, data: { lastFetchedAt: new Date(), lastFetchStatus: `ERROR: ${String(e).slice(0, 200)}` } });
       await this.mail.alertAdmins(`source-${src.id}`, `Event source failed: ${src.name}`, `${String(e).slice(0, 500)}\n\nThe source keeps its existing events. Check Admin > Sources.`);
@@ -50,10 +53,13 @@ export class IngestionService implements OnModuleInit {
     }
     const counts: Record<Outcome, number> = { published: 0, review: 0, merged: 0, held: 0, updated: 0, unchanged: 0 };
     for (const item of items) counts[await this.processItem(src, item)]++;
-    const status = `OK ${items.length} items: ${counts.published} published, ${counts.merged} merged, ${counts.review} to review, ${counts.held} held, ${counts.updated} updated`;
+    const crawl = stats ? ` · crawl: ${stats.listings} listings, ${stats.pagesFetched} pages, ${stats.skippedRobots} skipped by robots, ${stats.parseFailures} parse failures, ${stats.fetchErrors} fetch errors, ${stats.past} past, ${stats.noDate} without date${stats.budgetHit ? ', stopped at time budget' : ''}` : '';
+    const status = `OK ${items.length} items: ${counts.published} published, ${counts.merged} merged, ${counts.review} to review, ${counts.held} held, ${counts.updated} updated${crawl}`;
     await this.prisma.eventSource.update({ where: { id: src.id }, data: { lastFetchedAt: new Date(), lastFetchStatus: status } });
+    // One record per run, so the history of every source can be read back later.
+    await this.audit.record(SYSTEM, 'source.fetch', 'EventSource', src.id, { items: items.length, counts, crawl: stats ? { ...stats } : null });
     this.log.log(`${src.name}: ${status}`);
-    return { skipped: false as const, counts };
+    return { skipped: false as const, counts, stats };
   }
 
   async processItem(src: EventSource, item: NormalizedEvent, now = new Date()): Promise<Outcome> {

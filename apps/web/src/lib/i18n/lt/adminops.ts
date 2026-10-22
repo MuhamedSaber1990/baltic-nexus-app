@@ -182,5 +182,20 @@ const lt: Record<string, string> = {
   'at {event}': 'renginyje „{event}“',
   'Their rating': 'Jo (jos) įvertinimas',
   'No events or meetings in this period.': 'Šiuo laikotarpiu renginių ar susitikimų nėra.',
+  // Crawl sources
+  'Crawl': 'Naršymas',
+  'Website listing (crawl)': 'Svetainės sąrašas (naršymas)',
+  'Listing page URL': 'Sąrašo puslapio URL',
+  'Link pattern (regular expression)': 'Nuorodų šablonas (reguliarioji išraiška)',
+  'Default: same site, address contains "event" or "rengin"': 'Numatyta: ta pati svetainė, adrese yra „event“ arba „rengin“',
+  'Next page link pattern (optional)': 'Kito puslapio nuorodos šablonas (neprivaloma)',
+  'Max pages per run': 'Daugiausia puslapių per vieną kartą',
+  'Delay between pages (ms)': 'Pauzė tarp puslapių (ms)',
+  'Respect robots.txt (rules and crawl delay)': 'Laikytis robots.txt (taisyklių ir pauzės)',
+  'Edit crawl settings': 'Keisti naršymo nustatymus',
+  'Save crawl settings': 'Išsaugoti naršymo nustatymus',
+  'Crawl settings saved.': 'Naršymo nustatymai išsaugoti.',
+  'Crawl started. The result appears under Last fetch in a minute or two.': 'Naršymas pradėtas. Rezultatas atsiras prie „Paskutinis gavimas“ po minutės ar dviejų.',
+  'The crawler reads the listing page and the event pages it links to, within the site, with pauses between pages. It keeps only event facts: title, date, place, organizer and link.': 'Naršyklė perskaito sąrašo puslapį ir jame nurodytus renginių puslapius toje pačioje svetainėje, darydama pauzes tarp puslapių. Saugomi tik renginio faktai: pavadinimas, data, vieta, organizatorius ir nuoroda.',
 };
 export default lt;

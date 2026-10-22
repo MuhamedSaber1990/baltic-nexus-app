@@ -1,0 +1,8 @@
+# Example site rules
+User-agent: Amazonbot
+Disallow: /
+
+User-agent: *
+Disallow: /events/private-
+Disallow: /wp-admin/
+Crawl-delay: 2

@@ -67,7 +67,8 @@ describe('Crawl adapter', () => {
     expect(web.requested.some((u) => u.includes('private'))).toBe(false);
     expect(web.requested.some((u) => u.includes('utm_'))).toBe(false);
     expect(web.requested.filter((u) => u.endsWith('prose-hackathon/'))).toHaveLength(1);
-    expect(stats).toMatchObject({ listings: 2, skippedRobots: 1, past: 1, noDate: 1, parseFailures: 0, fetchErrors: 0, budgetHit: false });
+    // The old page names "gegužės 9 d." without a year; published in 2025, that is May 2025, so it is past.
+    expect(stats).toMatchObject({ listings: 2, skippedRobots: 1, past: 2, noDate: 1, parseFailures: 0, fetchErrors: 0, excluded: 0, budgetHit: false });
     expect(stats.pagesFetched).toBe(web.requested.length - 1); // robots.txt is not a page
     // robots.txt asks for 2 s between requests, which beats the source's 500 ms.
     expect(web.waits.length).toBeGreaterThan(3);
@@ -77,10 +78,17 @@ describe('Crawl adapter', () => {
   it('takes events embedded in the listing without following links, and caps pages and time', async () => {
     const web = fakeWeb();
     const embedded = await crawlSite({ id: 's', adapter: 'crawl', url: 'https://calendar.example.lt/renginiai/', crawlConfig: {} }, web.deps);
-    expect(embedded.items.map((i) => i.title.split(' ')[0]).sort()).toEqual(['Forumas', 'Seminaras']);
+    expect(embedded.items.map((i) => i.title.split(' ')[0]).sort()).toEqual(['Dirbtuvės', 'Forumas', 'Seminaras']);
+    // The listing gave no place for the workshop, so its page was read: the venue block, not the sidebar.
+    expect(embedded.items.find((i) => i.title.startsWith('Dirbtuvės'))).toMatchObject({ city: 'Šiauliai', venueName: 'Šiaulių valstybinė kolegija', isOnline: false });
     expect(embedded.items.find((i) => i.title.startsWith('Seminaras'))).toMatchObject({ isOnline: true, city: 'Online' });
     expect(embedded.items.find((i) => i.title.startsWith('Forumas'))).toMatchObject({ city: 'Vilnius', venueName: 'Litexpo', organizerName: 'Calendar LT' });
-    expect(web.requested.filter((u) => !u.endsWith('robots.txt'))).toEqual(['https://calendar.example.lt/renginiai/']);
+    expect(web.requested.filter((u) => !u.endsWith('robots.txt'))).toEqual(['https://calendar.example.lt/renginiai/', 'https://calendar.example.lt/renginys/be-vietos/']);
+
+    const skip = fakeWeb();
+    const ex = await crawlSite({ id: 's', adapter: 'crawl', url: 'https://example-events.lt/events/', crawlConfig: { excludePattern: 'breakfast|hackathon' } }, skip.deps);
+    expect(ex.items.map((i) => i.title.split(' ')[0])).toEqual(['JSON-LD']);
+    expect(skip.requested.some((u) => /breakfast|hackathon/.test(u))).toBe(false);
 
     const capped = fakeWeb();
     const r = await crawlSite({ id: 's', adapter: 'crawl', url: 'https://example-events.lt/events/', crawlConfig: { maxPages: 2, respectRobots: false } }, capped.deps);
@@ -126,7 +134,8 @@ describe('Crawl adapter', () => {
     const csv = await admin.agent.get('/api/admin/events/sources/runs.csv').expect(200);
     expect(csv.headers['content-type']).toMatch(/text\/csv/);
     expect(csv.text.split('\r\n')[0]).toContain('Run (Vilnius time),Source,Type,Reader,Items,Published');
-    expect(csv.text).toContain(`Crawl ${RUN},CRAWL,crawl,3,3,0,0,0,0,0,2,6,1,0,0,1,0,no`); // maxPages 5 stops before the page without a date
+    // Columns: items, the six outcomes, listings, pages, robots, parse, fetch, past, without date, excluded, budget. maxPages 5 stops before the dateless page.
+    expect(csv.text).toContain(`Crawl ${RUN},CRAWL,crawl,3,3,0,0,0,0,0,2,6,1,0,0,1,0,0,no`);
     const dups = await admin.agent.get('/api/admin/events/duplicates/export.csv').expect(200);
     expect(dups.text.split('\r\n')[0]).toContain('Created (Vilnius time),Decision,Decided by');
 

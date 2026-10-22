@@ -7,5 +7,7 @@
   "https://example-events.lt/events/prose-hackathon/": "event-prose.html",
   "https://example-events.lt/events/old-meetup/": "event-past.html",
   "https://example-events.lt/events/about/": "event-nodate.html",
-  "https://calendar.example.lt/renginiai/": "listing-jsonld.html"
+  "https://calendar.example.lt/renginiai/": "listing-jsonld.html",
+  "https://calendar.example.lt/renginys/be-vietos/": "event-tribe.html",
+  "https://example-events.lt/events/old-no-year/": "event-old-noyear.html"
 }

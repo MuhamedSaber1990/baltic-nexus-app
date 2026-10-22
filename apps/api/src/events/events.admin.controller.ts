@@ -67,14 +67,14 @@ export class EventsAdminController {
     const runs = await this.prisma.auditEvent.findMany({ where: { action: 'source.fetch' }, orderBy: { createdAt: 'asc' } });
     const sources = new Map((await this.prisma.eventSource.findMany({ select: { id: true, name: true, type: true, adapter: true } })).map((x) => [x.id, x]));
     const rows = [['Run (Vilnius time)', 'Source', 'Type', 'Reader', 'Items', 'Published', 'To review', 'Merged', 'Held', 'Updated', 'Unchanged',
-      'Listings', 'Pages', 'Skipped by robots', 'Parse failures', 'Fetch errors', 'Past', 'Without date', 'Stopped at time budget']];
+      'Listings', 'Pages', 'Skipped by robots', 'Parse failures', 'Fetch errors', 'Past', 'Without date', 'Excluded', 'Stopped at time budget']];
     for (const r of runs) {
       const c = (r.context ?? {}) as { items?: number; counts?: Record<string, number>; crawl?: Record<string, number | boolean> | null };
       const src = sources.get(r.recordId);
       const n = (v: unknown) => (v == null ? '' : String(v));
       rows.push([formatInTimeZone(r.createdAt, 'Europe/Vilnius', 'yyyy-MM-dd HH:mm'), src?.name ?? r.recordId, src?.type ?? '', src?.adapter ?? '', n(c.items),
         ...['published', 'review', 'merged', 'held', 'updated', 'unchanged'].map((k) => n(c.counts?.[k])),
-        ...['listings', 'pagesFetched', 'skippedRobots', 'parseFailures', 'fetchErrors', 'past', 'noDate'].map((k) => n(c.crawl?.[k])), c.crawl ? (c.crawl.budgetHit ? 'yes' : 'no') : '']);
+        ...['listings', 'pagesFetched', 'skippedRobots', 'parseFailures', 'fetchErrors', 'past', 'noDate', 'excluded'].map((k) => n(c.crawl?.[k])), c.crawl ? (c.crawl.budgetHit ? 'yes' : 'no') : '']);
     }
     await this.audit.record(`user:${u.id}`, 'report.source_runs.export', 'Report', 'source-runs', { rows: rows.length - 1 });
     sendCsv(res, `source-runs-${new Date().toISOString().slice(0, 10)}.csv`, rows);

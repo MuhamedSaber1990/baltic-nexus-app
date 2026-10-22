@@ -53,7 +53,7 @@ export class IngestionService implements OnModuleInit {
     }
     const counts: Record<Outcome, number> = { published: 0, review: 0, merged: 0, held: 0, updated: 0, unchanged: 0 };
     for (const item of items) counts[await this.processItem(src, item)]++;
-    const crawl = stats ? ` · crawl: ${stats.listings} listings, ${stats.pagesFetched} pages, ${stats.skippedRobots} skipped by robots, ${stats.parseFailures} parse failures, ${stats.fetchErrors} fetch errors, ${stats.past} past, ${stats.noDate} without date${stats.budgetHit ? ', stopped at time budget' : ''}` : '';
+    const crawl = stats ? ` · crawl: ${stats.listings} listings, ${stats.pagesFetched} pages, ${stats.skippedRobots} skipped by robots, ${stats.parseFailures} parse failures, ${stats.fetchErrors} fetch errors, ${stats.past} past, ${stats.noDate} without date${stats.excluded ? `, ${stats.excluded} excluded` : ''}${stats.budgetHit ? ', stopped at time budget' : ''}` : '';
     const status = `OK ${items.length} items: ${counts.published} published, ${counts.merged} merged, ${counts.review} to review, ${counts.held} held, ${counts.updated} updated${crawl}`;
     await this.prisma.eventSource.update({ where: { id: src.id }, data: { lastFetchedAt: new Date(), lastFetchStatus: status } });
     // One record per run, so the history of every source can be read back later.

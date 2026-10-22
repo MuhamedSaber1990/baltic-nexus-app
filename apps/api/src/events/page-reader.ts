@@ -122,10 +122,14 @@ export interface ImportedEvent {
   topicTags: string[]; audienceTags: string[];
 }
 
-const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', '#39': "'" };
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', '#39': "'",
+  // Named letters and quotes that Lithuanian pages use.
+  scaron: 'š', zcaron: 'ž', bdquo: '„', ldquo: '“', rdquo: '”', lsquo: '‘', rsquo: '’', ndash: '–', mdash: '—', hellip: '…', laquo: '«', raquo: '»', euro: '€', shy: '' };
 export function decodeEntities(s: string): string {
   return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+\d*);/gi, (m, e: string) => {
     if (e[0] === '#') { const n = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10); return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : m; }
+    if (e === 'Scaron') return 'Š';
+    if (e === 'Zcaron') return 'Ž';
     return ENTITIES[e.toLowerCase()] ?? m;
   });
 }
@@ -291,6 +295,8 @@ function finishEvent(base: ImportedEvent, meta: ImportedEvent, html: string, pag
   if (!listing) {
     for (const k of Object.keys(meta) as (keyof ImportedEvent)[]) if (merged[k] == null && meta[k] != null) (merged as unknown as Record<string, unknown>)[k] = meta[k];
     merged.canonicalUrl ??= pageUrl;
+    const place = placeFromMarkup(html);
+    merged.venueName ??= place.venueName; merged.address ??= place.address; merged.city ??= place.city;
   }
   // Page titles often end with the site's name ("Demo night - Startup Lithuania"); the event title doesn't need it.
   const site = clean(tags(html, 'meta').find((t) => (t.property ?? t.name) === 'og:site_name')?.content, 160);
@@ -301,4 +307,77 @@ function finishEvent(base: ImportedEvent, meta: ImportedEvent, html: string, pag
   // Store the city in its standard spelling ("Kaune" or "Kaunas, Lithuania" become "Kaunas"), or Online.
   merged.city = detectCity([merged.city, merged.address, merged.venueName].filter(Boolean).join(' ')) ?? (merged.format === 'ONLINE' ? ONLINE_CITY : null);
   return { ...merged, ...guessTags(merged) };
+}
+
+// ---------------------------------------------------------------- page details beyond the event data
+
+/** Text of the first element with this attribute value pattern, e.g. class="tribe-venue" or itemprop="addressLocality". */
+function markupText(html: string, attr: 'class' | 'itemprop', value: RegExp): string | null {
+  // Scan opening tags rather than whole elements, so a match nested inside another tagged element is still seen.
+  for (const m of html.matchAll(new RegExp(`<([a-z][a-z0-9]*)\\b[^>]*\\b${attr}\\s*=\\s*["']([^"']*)["'][^>]*>`, 'gi'))) {
+    if (!m[2]!.split(/\s+/).some((c) => value.test(c))) continue;
+    const el = balanced(html, m.index!, m[1]!.toLowerCase());
+    const t = el ? clean(el.slice(m[0].length), 200) : null;
+    if (t) return t;
+  }
+  return null;
+}
+
+/**
+ * The venue as a page marks it up outside JSON-LD: schema.org microdata (itemprop) and the venue block of
+ * The Events Calendar, a common WordPress plugin (tribe-venue, tribe-street-address, tribe-locality).
+ */
+export function placeFromMarkup(html: string): { venueName: string | null; address: string | null; city: string | null } {
+  const city = markupText(html, 'itemprop', /^addressLocality$/i) ?? markupText(html, 'class', /^tribe-locality$/i);
+  const street = markupText(html, 'itemprop', /^streetAddress$/i) ?? markupText(html, 'class', /^tribe-street-address$/i);
+  const venueName = markupText(html, 'class', /^tribe-venue$/i);
+  return { venueName, address: [street, city].filter(Boolean).join(', ') || null, city };
+}
+
+/** When the page was published, from JSON-LD or meta tags. Pages that name a date without a year are read relative to it. */
+export function publishedAt(html: string): Date | undefined {
+  for (const n of jsonLdNodes(html)) {
+    const v = iso(n.datePublished) ?? iso(n.dateCreated);
+    if (v) return new Date(v);
+  }
+  const m = /<meta\b[^>]*(?:property|name|itemprop)\s*=\s*["'](?:article:published_time|datePublished|og:published_time)["'][^>]*content\s*=\s*["']([^"']+)["']/i.exec(html)
+    ?? /<meta\b[^>]*content\s*=\s*["']([^"']+)["'][^>]*(?:property|name|itemprop)\s*=\s*["'](?:article:published_time|datePublished|og:published_time)["']/i.exec(html);
+  const v = iso(m?.[1]);
+  return v ? new Date(v) : undefined;
+}
+
+/** Class names of the element that holds an article or event's own text on common site builders. */
+const CONTENT_CLASS = /^(tribe-events-single|tribe-events-single-event-description|entry-content|post-content|event-content|event-description|single-event|event-details|em-event-content|mec-single-event|article-content|content-body|node__content)$/i;
+
+/**
+ * The page's own text: the element a site builder uses for the article or event, else <article> or <main>,
+ * else the body without header, navigation, sidebars and footer. Sidebars list other events, so their dates
+ * and places must not be read as this event's.
+ */
+export function contentHtml(html: string): string {
+  const body = html.replace(/<(script|style|noscript|template)\b[\s\S]*?<\/\1>/gi, ' ');
+  for (const m of body.matchAll(/<([a-z][a-z0-9]*)\b[^>]*\bclass\s*=\s*["']([^"']*)["'][^>]*>/gi)) {
+    if (!m[2]!.split(/\s+/).some((c) => CONTENT_CLASS.test(c))) continue;
+    const inner = balanced(body, m.index!, m[1]!.toLowerCase());
+    if (inner && inner.replace(/<[^>]*>/g, '').trim().length > 80) return inner;
+  }
+  for (const tag of ['article', 'main']) {
+    const at = body.search(new RegExp(`<${tag}\\b`, 'i'));
+    const inner = at >= 0 ? balanced(body, at, tag) : undefined;
+    if (inner && inner.replace(/<[^>]*>/g, '').trim().length > 80) return inner;
+  }
+  return body.replace(/<(header|nav|aside|footer)\b[\s\S]*?<\/\1>/gi, ' ');
+}
+
+/** The element starting at `start`, up to its matching closing tag (nested elements of the same name counted). */
+function balanced(html: string, start: number, tag: string): string | undefined {
+  const re = new RegExp(`<(/?)${tag}\\b[^>]*>`, 'gi');
+  re.lastIndex = start;
+  let depth = 0;
+  for (let m = re.exec(html); m; m = re.exec(html)) {
+    if (m[0].endsWith('/>')) continue;
+    depth += m[1] ? -1 : 1;
+    if (depth === 0) return html.slice(start, m.index + m[0].length);
+  }
+  return undefined;
 }

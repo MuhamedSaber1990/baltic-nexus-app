@@ -219,5 +219,7 @@ const lt: Record<string, string> = {
   "Past": "Praėję",
   "Without date": "Be datos",
   "stopped at time budget": "sustabdyta pasibaigus laikui",
+  "Leave out links or titles matching (optional)": "Praleisti nuorodas ar pavadinimus, atitinkančius (neprivaloma)",
+  "Excluded": "Praleista",
 };
 export default lt;

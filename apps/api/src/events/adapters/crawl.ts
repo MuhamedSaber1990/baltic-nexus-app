@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import { parseEventPage, parseListingEvents, safeFetch, type ImportedEvent } from '../page-reader.js';
-import type { NormalizedEvent } from '../rules.js';
+import { contentHtml, decodeEntities, parseEventPage, parseListingEvents, publishedAt, safeFetch, type ImportedEvent } from '../page-reader.js';
+import { detectCity, type NormalizedEvent } from '../rules.js';
+import { ONLINE_CITY } from '../taxonomy.js';
 import type { SourceLike } from './index.js';
 import { ALLOW_ALL, parseRobots, type RobotsRules } from './robots.js';
 import { htmlToText, parseLtDate, parseOrganizer, parsePlace, parseProseDate, plainLetters, type ParsedWhen } from './text.js';
@@ -23,6 +24,8 @@ export const crawlConfigSchema = z.object({
   listingUrls: z.array(z.url().max(500)).max(2).default([]),
   /** Regular expression an event link must match (tested against the whole address, case-insensitive). */
   linkPattern: pattern.optional(),
+  /** Regular expression of event links to leave out (tested like linkPattern), e.g. a category that is off topic. */
+  excludePattern: pattern.optional(),
   /** Regular expression of the link to the next listing page, when the listing is paged. */
   nextPattern: pattern.optional(),
   maxPages: z.number().int().min(1).max(100).default(30),
@@ -48,7 +51,7 @@ export type SafeFetcher = (url: string, opts?: { contentType?: RegExp }) => Prom
 export interface CrawlDeps { fetch?: SafeFetcher; sleep?: (ms: number) => Promise<void>; now?: () => number; budgetMs?: number }
 /** `noDate` counts pages that gave no event: no readable date, or a listing reached through an event-like link. */
 export interface CrawlStats {
-  listings: number; pagesFetched: number; skippedRobots: number; parseFailures: number; fetchErrors: number; past: number; noDate: number; budgetHit: boolean;
+  listings: number; pagesFetched: number; skippedRobots: number; parseFailures: number; fetchErrors: number; past: number; noDate: number; excluded: number; budgetHit: boolean;
 }
 
 const host = (u: URL) => u.hostname.toLowerCase().replace(/^www\./, '');
@@ -62,7 +65,7 @@ export function cleanUrl(u: URL): string {
 }
 
 /** Links on a listing that look like event pages on the same site, in page order, each once. */
-export function collectLinks(html: string, baseUrl: string, linkPattern?: RegExp): string[] {
+export function collectLinks(html: string, baseUrl: string, linkPattern?: RegExp, exclude?: RegExp): string[] {
   const base = new URL(baseUrl);
   const out: string[] = [];
   const seen = new Set<string>([cleanUrl(base)]);
@@ -71,7 +74,7 @@ export function collectLinks(html: string, baseUrl: string, linkPattern?: RegExp
     try { u = new URL(m[1]!.trim(), base); } catch { continue; }
     if (!/^https?:$/.test(u.protocol) || host(u) !== host(base) || NOT_PAGES.test(u.pathname) || /\/feed\/?$/i.test(u.pathname) || PAGINATION.test(u.toString()) || GROUPING.test(u.pathname) || LISTING_ROOT.test(u.pathname)) continue;
     const matches = linkPattern ? linkPattern.test(u.toString()) : DEFAULT_LINK_PATTERN.test(u.pathname);
-    if (!matches) continue;
+    if (!matches || exclude?.test(u.toString())) continue;
     const clean = cleanUrl(u);
     if (seen.has(clean)) continue;
     seen.add(clean);
@@ -94,23 +97,31 @@ export function nextListing(html: string, baseUrl: string, nextPattern?: RegExp)
 
 const iso = (s: string | null) => { if (!s) return undefined; const d = new Date(s); return Number.isNaN(d.getTime()) ? undefined : d; };
 
+/** The text of a page's own content block, with entities decoded, for the prose fallbacks. */
+export const pageText = (html: string) => plainLetters(decodeEntities(htmlToText(contentHtml(html))));
+
 /**
- * An imported page as a feed item. `body` is the page's text, used when the structured data lacks a date,
- * place or organizer; a listing passes an empty body because its text describes every event at once.
+ * An imported page as a feed item. `body` is the page's own text, used when the structured data lacks a date,
+ * place or organizer; a listing passes an empty body because its text describes every event at once. `ref` is
+ * when the page was published: a date written without a year ("gegužės 9 d.") is the next one after it.
  */
-export function toNormalized(e: ImportedEvent, pageUrl: string, body: string, now: Date): NormalizedEvent | undefined {
+export function toNormalized(e: ImportedEvent, pageUrl: string, body: string, ref: Date): NormalizedEvent | undefined {
   let when: ParsedWhen | undefined;
   let startsAt = iso(e.startsAt), endsAt = iso(e.endsAt);
-  if (!startsAt && body) { when = parseProseDate(body) ?? parseLtDate(body, now); startsAt = when?.startsAt; endsAt = when?.endsAt; }
+  if (!startsAt && body) { when = parseProseDate(body) ?? parseLtDate(body, ref); startsAt = when?.startsAt; endsAt = when?.endsAt; }
   if (!startsAt) return undefined;
   const place = !e.city && !e.venueName && body ? parsePlace(body, when?.index) : undefined;
   const venueName = e.venueName ?? place?.venueName;
-  const isOnline = e.format === 'ONLINE' || e.format === 'HYBRID' || (e.format == null && !!place?.isOnline && !venueName);
+  // Only a city we know: a page may give "Lithuania" or a street as its locality.
+  const known = (c: string | null | undefined) => (c ? (c === ONLINE_CITY ? c : detectCity(c)) : undefined);
+  const city = known(e.city) ?? known(venueName) ?? known(e.address) ?? place?.city;
+  // A venue named "Online" is an online event even when the page calls its format in person.
+  const isOnline = city === ONLINE_CITY || e.format === 'ONLINE' || e.format === 'HYBRID' || (e.format == null && !!place?.isOnline && !venueName);
   const url = cleanUrl(new URL(e.canonicalUrl ?? pageUrl));
   const title = plainLetters(e.title ?? '').trim();
   return {
     externalId: url, title, url, startsAt, endsAt,
-    venueName: venueName ?? undefined, city: e.city ?? place?.city ?? undefined, country: undefined,
+    venueName: venueName ?? undefined, city: city ?? undefined, country: undefined,
     // Meta tags only name the site, so an organizer written in the page text is the better answer there.
     organizerName: (e.source === 'jsonld' ? e.organizerName : undefined) ?? (body ? parseOrganizer(body) : undefined) ?? e.organizerName ?? undefined, isOnline,
     text: [e.summary, body].filter(Boolean).join('\n').slice(0, 2000),
@@ -128,7 +139,9 @@ export async function crawlSite(src: SourceLike, deps: CrawlDeps = {}): Promise<
   const started = now();
   const linkRe = cfg.linkPattern ? new RegExp(cfg.linkPattern, 'i') : undefined;
   const nextRe = cfg.nextPattern ? new RegExp(cfg.nextPattern, 'i') : undefined;
-  const stats: CrawlStats = { listings: 0, pagesFetched: 0, skippedRobots: 0, parseFailures: 0, fetchErrors: 0, past: 0, noDate: 0, budgetHit: false };
+  const excludeRe = cfg.excludePattern ? new RegExp(cfg.excludePattern, 'i') : undefined;
+  const excluded = (e: NormalizedEvent) => !!excludeRe && (excludeRe.test(e.url ?? '') || excludeRe.test(e.title));
+  const stats: CrawlStats = { listings: 0, pagesFetched: 0, skippedRobots: 0, parseFailures: 0, fetchErrors: 0, past: 0, noDate: 0, excluded: 0, budgetHit: false };
   const robots = new Map<string, Promise<RobotsRules>>();
   const lastRequest = new Map<string, number>();
 
@@ -160,11 +173,14 @@ export async function crawlSite(src: SourceLike, deps: CrawlDeps = {}): Promise<
   const items = new Map<string, NormalizedEvent>();
   const keep = (e: NormalizedEvent | undefined) => {
     if (!e) { stats.noDate++; return; }
+    if (excluded(e)) { stats.excluded++; return; }
     if ((e.endsAt ?? e.startsAt)!.getTime() < now() - PAST_GRACE_MS) { stats.past++; return; }
     if (!items.has(e.externalId)) items.set(e.externalId, e);
   };
   const pages: string[] = [];
   const queued = new Set<string>();
+  /** Events from a listing that still need their page for the place, by URL. */
+  const partial = new Map<string, NormalizedEvent>();
 
   try {
     for (const first of [src.url!, ...cfg.listingUrls]) {
@@ -185,9 +201,11 @@ export async function crawlSite(src: SourceLike, deps: CrawlDeps = {}): Promise<
         for (const e of embedded) {
           const n = toNormalized(e, res.url, '', new Date(now()));
           if (n) covered.add(n.externalId);
+          // A listing often gives only the date: read the event's own page for the place, unless it is online.
+          if (n && !n.city && !n.isOnline && n.url && !queued.has(n.url)) { partial.set(n.url, n); queued.add(n.url); pages.push(n.url); continue; }
           keep(n);
         }
-        for (const link of collectLinks(res.html, res.url, linkRe)) {
+        for (const link of collectLinks(res.html, res.url, linkRe, excludeRe)) {
           if (covered.has(link) || queued.has(link)) continue;
           queued.add(link);
           pages.push(link);
@@ -196,20 +214,27 @@ export async function crawlSite(src: SourceLike, deps: CrawlDeps = {}): Promise<
       }
     }
     for (const url of pages.slice(0, cfg.maxPages)) {
+      const base = partial.get(url);
+      partial.delete(url);
       let res: { url: string; html: string } | undefined;
       try { res = await get(url); } catch (e) {
         if (e instanceof BudgetExceeded) throw e;
-        stats.fetchErrors++; continue;
+        stats.fetchErrors++; if (base) keep(base); continue;
       }
-      if (!res) continue;
-      if (collectLinks(res.html, res.url, linkRe).length >= LISTING_LINKS) { stats.noDate++; continue; }
+      if (!res) { if (base) keep(base); continue; }
+      if (!base && collectLinks(res.html, res.url, linkRe).length >= LISTING_LINKS) { stats.noDate++; continue; }
       let parsed: ImportedEvent;
-      try { parsed = parseEventPage(res.html, res.url); } catch { stats.parseFailures++; continue; }
-      keep(toNormalized(parsed, res.url, plainLetters(htmlToText(res.html)), new Date(now())));
+      try { parsed = parseEventPage(res.html, res.url); } catch { stats.parseFailures++; if (base) keep(base); continue; }
+      const page = toNormalized(parsed, res.url, pageText(res.html), publishedAt(res.html) ?? new Date(now()));
+      // The listing's date and title stand; the page adds what the listing lacked.
+      keep(base ? { ...base, venueName: base.venueName ?? page?.venueName, city: base.city ?? page?.city, isOnline: base.isOnline || !!page?.isOnline,
+        organizerName: base.organizerName ?? page?.organizerName, text: base.text || page?.text || '' } : page);
     }
   } catch (e) {
     if (!(e instanceof BudgetExceeded)) throw e;
     stats.budgetHit = true;
   }
+  // Listing events whose page was not reached (page cap or time budget) are kept with what the listing gave.
+  for (const base of partial.values()) keep(base);
   return { items: [...items.values()], stats };
 }

@@ -7,10 +7,10 @@ import { useToast } from '@/components/providers';
 import { label } from '@/lib/format';
 import { useFormat, useT } from '@/lib/i18n';
 
-interface CrawlConfig { linkPattern?: string; nextPattern?: string; maxPages?: number; delayMs?: number; respectRobots?: boolean }
+interface CrawlConfig { linkPattern?: string; excludePattern?: string; nextPattern?: string; maxPages?: number; delayMs?: number; respectRobots?: boolean }
 interface Src { id: string; name: string; type: string; adapter: string; url: string | null; termsUrl: string | null; termsCheckedAt: string | null; termsNote: string | null; status: string; lastFetchedAt: string | null; lastFetchStatus: string | null; fetchIntervalMinutes: number; crawlConfig: CrawlConfig | null }
 
-const CRAWL_DEFAULTS: Required<CrawlConfig> = { linkPattern: '', nextPattern: '', maxPages: 30, delayMs: 1500, respectRobots: true };
+const CRAWL_DEFAULTS: Required<CrawlConfig> = { linkPattern: '', excludePattern: '', nextPattern: '', maxPages: 30, delayMs: 1500, respectRobots: true };
 /** What the crawler reads and how politely: a crawl source's settings, in the add form and when editing a source. */
 function CrawlFields({ value, onChange }: { value: Required<CrawlConfig>; onChange: (v: Required<CrawlConfig>) => void }) {
   const t = useT();
@@ -19,6 +19,7 @@ function CrawlFields({ value, onChange }: { value: Required<CrawlConfig>; onChan
     <>
       <div className="formgrid">
         <Field label={t('Link pattern (regular expression)')} hint={t('Default: same site, address contains "event" or "rengin"')}><input className="field" placeholder="event|rengin" value={value.linkPattern} onChange={(e) => set('linkPattern', e.target.value)} /></Field>
+        <Field label={t('Leave out links or titles matching (optional)')}><input className="field" placeholder="disertacij|koncert" value={value.excludePattern} onChange={(e) => set('excludePattern', e.target.value)} /></Field>
         <Field label={t('Next page link pattern (optional)')}><input className="field" placeholder="page=\d+" value={value.nextPattern} onChange={(e) => set('nextPattern', e.target.value)} /></Field>
         <Field label={t('Max pages per run')}><input className="field" type="number" min={1} max={100} value={value.maxPages} onChange={(e) => set('maxPages', Number(e.target.value) || 1)} /></Field>
         <Field label={t('Delay between pages (ms)')}><input className="field" type="number" min={250} max={30000} step={250} value={value.delayMs} onChange={(e) => set('delayMs', Number(e.target.value) || 250)} /></Field>
@@ -28,7 +29,7 @@ function CrawlFields({ value, onChange }: { value: Required<CrawlConfig>; onChan
   );
 }
 /** The settings to send: only a pattern that was typed, so the server keeps its defaults otherwise. */
-const crawlBody = (c: Required<CrawlConfig>) => ({ ...(c.linkPattern.trim() ? { linkPattern: c.linkPattern.trim() } : {}), ...(c.nextPattern.trim() ? { nextPattern: c.nextPattern.trim() } : {}), maxPages: c.maxPages, delayMs: c.delayMs, respectRobots: c.respectRobots });
+const crawlBody = (c: Required<CrawlConfig>) => ({ ...(c.linkPattern.trim() ? { linkPattern: c.linkPattern.trim() } : {}), ...(c.excludePattern.trim() ? { excludePattern: c.excludePattern.trim() } : {}), ...(c.nextPattern.trim() ? { nextPattern: c.nextPattern.trim() } : {}), maxPages: c.maxPages, delayMs: c.delayMs, respectRobots: c.respectRobots });
 const crawlForm = (c: CrawlConfig | null): Required<CrawlConfig> => ({ ...CRAWL_DEFAULTS, ...Object.fromEntries(Object.entries(c ?? {}).filter(([, v]) => v != null)) });
 
 interface Run { at: string; items?: number; counts?: Record<string, number>; crawl?: { listings: number; pagesFetched: number; skippedRobots: number; parseFailures: number; fetchErrors: number; past: number; noDate: number; budgetHit: boolean } | null }

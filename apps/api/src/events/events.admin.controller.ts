@@ -1,4 +1,7 @@
-import { BadRequestException, Body, Controller, Get, NotFoundException, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, NotFoundException, Param, Patch, Post, Res, UseGuards } from '@nestjs/common';
+import type { Response } from 'express';
+import { formatInTimeZone } from 'date-fns-tz';
+import { csvCell } from '../reports/reports.module.js';
 import { z } from 'zod';
 import { PrismaService } from '../prisma.service.js';
 import { ZodPipe } from '../common/zod.pipe.js';
@@ -56,6 +59,32 @@ export class EventsAdminController {
     } });
     await this.audit.record(`user:${u.id}`, 'source.status', 'EventSource', id, { from: s.status, to: b.status });
     return updated;
+  }
+
+  /** Every fetch of every source, one row each, for the evaluation spreadsheets. Declared before the :id routes. */
+  @Get('sources/runs.csv')
+  async runsCsv(@CurrentUser() u: AuthUser, @Res() res: Response) {
+    const runs = await this.prisma.auditEvent.findMany({ where: { action: 'source.fetch' }, orderBy: { createdAt: 'asc' } });
+    const sources = new Map((await this.prisma.eventSource.findMany({ select: { id: true, name: true, type: true, adapter: true } })).map((x) => [x.id, x]));
+    const rows = [['Run (Vilnius time)', 'Source', 'Type', 'Reader', 'Items', 'Published', 'To review', 'Merged', 'Held', 'Updated', 'Unchanged',
+      'Listings', 'Pages', 'Skipped by robots', 'Parse failures', 'Fetch errors', 'Past', 'Without date', 'Stopped at time budget']];
+    for (const r of runs) {
+      const c = (r.context ?? {}) as { items?: number; counts?: Record<string, number>; crawl?: Record<string, number | boolean> | null };
+      const src = sources.get(r.recordId);
+      const n = (v: unknown) => (v == null ? '' : String(v));
+      rows.push([formatInTimeZone(r.createdAt, 'Europe/Vilnius', 'yyyy-MM-dd HH:mm'), src?.name ?? r.recordId, src?.type ?? '', src?.adapter ?? '', n(c.items),
+        ...['published', 'review', 'merged', 'held', 'updated', 'unchanged'].map((k) => n(c.counts?.[k])),
+        ...['listings', 'pagesFetched', 'skippedRobots', 'parseFailures', 'fetchErrors', 'past', 'noDate'].map((k) => n(c.crawl?.[k])), c.crawl ? (c.crawl.budgetHit ? 'yes' : 'no') : '']);
+    }
+    await this.audit.record(`user:${u.id}`, 'report.source_runs.export', 'Report', 'source-runs', { rows: rows.length - 1 });
+    sendCsv(res, `source-runs-${new Date().toISOString().slice(0, 10)}.csv`, rows);
+  }
+
+  /** The last runs of one source, newest first. */
+  @Get('sources/:id/runs')
+  async runs(@Param('id') id: string) {
+    const runs = await this.prisma.auditEvent.findMany({ where: { action: 'source.fetch', recordId: id }, orderBy: { createdAt: 'desc' }, take: 50 });
+    return runs.map((r) => ({ at: r.createdAt, ...((r.context ?? {}) as object) }));
   }
 
   /** Changes the crawl settings of a source; fields left out keep their value. */
@@ -151,6 +180,41 @@ export class EventsAdminController {
   }
 
   // ---------- Duplicates
+  /**
+   * Every duplicate decision for the evaluation: pairs the score put up for review (with the second opinion and the
+   * admin's decision) and the pairs merged automatically at 0.9 or more. One row per pair.
+   */
+  @Get('duplicates/export.csv')
+  async duplicatesCsv(@CurrentUser() u: AuthUser, @Res() res: Response) {
+    const local = (d: Date | null | undefined) => (d ? formatInTimeZone(d, 'Europe/Vilnius', 'yyyy-MM-dd HH:mm') : '');
+    const rows = [['Created (Vilnius time)', 'Decision', 'Decided by', 'Decided at', 'Score', 'Title similarity', 'Time proximity', 'Venue or organizer match',
+      'Second opinion', 'Second opinion confidence', 'Second opinion model', 'Event A', 'A starts', 'A city', 'A sources', 'Event B', 'B starts', 'B city', 'B sources']];
+    const candidates = await this.prisma.duplicateCandidate.findMany({ orderBy: { createdAt: 'asc' } });
+    const eventIds = new Set(candidates.flatMap((c) => [c.eventAId, c.eventBId]));
+    const autoMerges = await this.prisma.auditEvent.findMany({ where: { action: 'event.auto_merge' }, orderBy: { createdAt: 'asc' } });
+    for (const m of autoMerges) eventIds.add(m.recordId);
+    const events = new Map((await this.prisma.event.findMany({ where: { id: { in: [...eventIds] } }, include: { links: { include: { source: { select: { name: true } } } } } })).map((e) => [e.id, e]));
+    const users = new Map((await this.prisma.user.findMany({ where: { id: { in: candidates.map((c) => c.reviewedByUserId).filter((x): x is string => !!x) } }, select: { id: true, displayName: true } })).map((x) => [x.id, x.displayName]));
+    const ev = (id: string) => { const e = events.get(id); return e ? [e.title, local(e.startsAt), e.city, e.links.map((l) => l.source.name).join('; ')] : ['(deleted)', '', '', '']; };
+    for (const c of candidates) {
+      const r = c.matchReasons as { titleSimilarity?: number; timeProximity?: number; venueOrOrganizerMatch?: number };
+      const decision = c.status === 'MERGED' ? (c.automatic ? 'merged by second opinion' : 'merged by admin') : c.status === 'NOT_DUPLICATE' ? 'kept separate by admin' : 'pending';
+      rows.push([local(c.createdAt), decision, c.reviewedByUserId ? users.get(c.reviewedByUserId) ?? '' : c.automatic ? 'system' : '', local(c.reviewedAt), String(c.score),
+        String(r.titleSimilarity ?? ''), String(r.timeProximity ?? ''), String(r.venueOrOrganizerMatch ?? ''), c.aiVerdict ?? '', c.aiConfidence == null ? '' : String(c.aiConfidence), c.aiModel ?? '',
+        ...ev(c.eventAId), ...ev(c.eventBId)]);
+    }
+    const raws = new Map((await this.prisma.rawEventRecord.findMany({ where: { id: { in: autoMerges.map((m) => (m.context as { rawEventRecordId?: string } | null)?.rawEventRecordId).filter((x): x is string => !!x) } },
+      select: { id: true, title: true, startsAt: true, city: true, source: { select: { name: true } } } })).map((x) => [x.id, x]));
+    for (const m of autoMerges) {
+      const c = (m.context ?? {}) as { rawEventRecordId?: string; score?: number; reasons?: { titleSimilarity?: number; timeProximity?: number; venueOrOrganizerMatch?: number } };
+      const raw = c.rawEventRecordId ? raws.get(c.rawEventRecordId) : undefined;
+      rows.push([local(m.createdAt), 'merged automatically', 'system', local(m.createdAt), String(c.score ?? ''), String(c.reasons?.titleSimilarity ?? ''), String(c.reasons?.timeProximity ?? ''),
+        String(c.reasons?.venueOrOrganizerMatch ?? ''), '', '', '', ...ev(m.recordId), raw?.title ?? '(feed item)', local(raw?.startsAt), raw?.city ?? '', raw?.source.name ?? '']);
+    }
+    await this.audit.record(`user:${u.id}`, 'report.duplicates.export', 'Report', 'duplicates', { rows: rows.length - 1 });
+    sendCsv(res, `duplicate-decisions-${new Date().toISOString().slice(0, 10)}.csv`, rows);
+  }
+
   @Get('duplicates')
   async duplicates() {
     const rows = await this.prisma.duplicateCandidate.findMany({ where: { status: 'PENDING' }, orderBy: { score: 'desc' } });
@@ -191,4 +255,11 @@ export class EventsAdminController {
     await this.ingestion.undoMerge(b.keepId, b.dropId, `user:${u.id}`);
     return { ok: true };
   }
+}
+
+function sendCsv(res: Response, filename: string, rows: string[][]) {
+  res.setHeader('content-type', 'text/csv; charset=utf-8');
+  res.setHeader('cache-control', 'no-store');
+  res.setHeader('content-disposition', `attachment; filename="${filename}"`);
+  res.send('\ufeff' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n'));
 }

@@ -120,6 +120,16 @@ describe('Crawl adapter', () => {
     expect(run.context).toMatchObject({ items: 3, crawl: { skippedRobots: 1 } });
     expect(await prisma.event.count({ where: { title: { endsWith: RUN }, city: { in: ['Kaunas', 'Vilnius', 'Klaipėda'] }, status: 'PUBLISHED' } })).toBe(3);
 
+    // The run is readable per source and exportable for all sources; so are the duplicate decisions.
+    const runs = await admin.agent.get(`/api/admin/events/sources/${id}/runs`).expect(200);
+    expect(runs.body[0]).toMatchObject({ items: 3, counts: { published: 3 }, crawl: { listings: 2, skippedRobots: 1 } });
+    const csv = await admin.agent.get('/api/admin/events/sources/runs.csv').expect(200);
+    expect(csv.headers['content-type']).toMatch(/text\/csv/);
+    expect(csv.text.split('\r\n')[0]).toContain('Run (Vilnius time),Source,Type,Reader,Items,Published');
+    expect(csv.text).toContain(`Crawl ${RUN},CRAWL,crawl,3,3,0,0,0,0,0,2,6,1,0,0,1,0,no`); // maxPages 5 stops before the page without a date
+    const dups = await admin.agent.get('/api/admin/events/duplicates/export.csv').expect(200);
+    expect(dups.text.split('\r\n')[0]).toContain('Created (Vilnius time),Decision,Decided by');
+
     // Fetch now on a crawl source is queued (inline in tests), not awaited.
     expect((await admin.agent.post(`/api/admin/events/sources/${id}/fetch`).expect(201)).body).toEqual({ queued: true });
   });

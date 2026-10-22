@@ -1,5 +1,5 @@
 'use client';
-import { api, useApi } from '@/lib/api';
+import { api, apiUrl, useApi } from '@/lib/api';
 import { AdminOnly } from '@/components/admin-only';
 import { Empty, PageHead } from '@/components/ui';
 import { useToast } from '@/components/providers';
@@ -28,6 +28,8 @@ function Duplicates() {
   if (!data) return null;
   return (
     <div className="stack">
+      <div className="between"><span className="small muted">{t('Every pair the score put up for review and every automatic merge, with the decision taken.')}</span>
+        <a className="btn secondary small" href={apiUrl('/admin/events/duplicates/export.csv')}>{t('Download decisions CSV')}</a></div>
       {data.pending.length ? data.pending.map((d) => (
         <div key={d.id} className="panel">
           <div className="pair"><Col e={d.a} /><Col e={d.b} /></div>

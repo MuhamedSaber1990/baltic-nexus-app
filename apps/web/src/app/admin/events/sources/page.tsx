@@ -1,6 +1,6 @@
 'use client';
 import React, { useState } from 'react';
-import { api, useApi } from '@/lib/api';
+import { api, apiUrl, useApi } from '@/lib/api';
 import { AdminOnly } from '@/components/admin-only';
 import { ErrorBox, Field, PageHead, Status } from '@/components/ui';
 import { useToast } from '@/components/providers';
@@ -31,6 +31,28 @@ function CrawlFields({ value, onChange }: { value: Required<CrawlConfig>; onChan
 const crawlBody = (c: Required<CrawlConfig>) => ({ ...(c.linkPattern.trim() ? { linkPattern: c.linkPattern.trim() } : {}), ...(c.nextPattern.trim() ? { nextPattern: c.nextPattern.trim() } : {}), maxPages: c.maxPages, delayMs: c.delayMs, respectRobots: c.respectRobots });
 const crawlForm = (c: CrawlConfig | null): Required<CrawlConfig> => ({ ...CRAWL_DEFAULTS, ...Object.fromEntries(Object.entries(c ?? {}).filter(([, v]) => v != null)) });
 
+interface Run { at: string; items?: number; counts?: Record<string, number>; crawl?: { listings: number; pagesFetched: number; skippedRobots: number; parseFailures: number; fetchErrors: number; past: number; noDate: number; budgetHit: boolean } | null }
+/** What each fetch of one source did, newest first. */
+function Runs({ s }: { s: Src }) {
+  const t = useT();
+  const fm = useFormat();
+  const { data } = useApi<Run[]>(`/admin/events/sources/${s.id}/runs`);
+  if (!data) return null;
+  if (!data.length) return <p className="small muted" style={{ margin: '8px 0 0' }}>{t('No runs yet.')}</p>;
+  const crawl = data.some((r) => r.crawl);
+  return (
+    <div className="tablewrap" style={{ marginTop: 8 }}><table className="table small"><thead><tr>
+      <th>{t('Run')}</th><th>{t('Items')}</th><th>{t('Published')}</th><th>{t('To review')}</th><th>{t('Merged')}</th><th>{t('Held')}</th><th>{t('Updated')}</th><th>{t('Unchanged')}</th>
+      {crawl && <><th>{t('Pages')}</th><th>{t('Skipped by robots')}</th><th>{t('Parse failures')}</th><th>{t('Fetch errors')}</th><th>{t('Past')}</th><th>{t('Without date')}</th></>}
+    </tr></thead><tbody>
+      {data.map((r) => <tr key={r.at}><td>{fm.date(r.at)} · {fm.time(r.at)}</td><td>{r.items ?? ''}</td>
+        {['published', 'review', 'merged', 'held', 'updated', 'unchanged'].map((k) => <td key={k}>{r.counts?.[k] ?? ''}</td>)}
+        {crawl && <><td>{r.crawl?.pagesFetched ?? ''}</td><td>{r.crawl?.skippedRobots ?? ''}</td><td>{r.crawl?.parseFailures ?? ''}</td><td>{r.crawl?.fetchErrors ?? ''}</td><td>{r.crawl?.past ?? ''}</td><td>{r.crawl ? `${r.crawl.noDate}${r.crawl.budgetHit ? ` · ${t('stopped at time budget')}` : ''}` : ''}</td></>}
+      </tr>)}
+    </tbody></table></div>
+  );
+}
+
 function CrawlEditor({ s, onDone }: { s: Src; onDone: () => void }) {
   const t = useT();
   const toast = useToast();
@@ -55,6 +77,7 @@ function Sources() {
   const [f, setF] = useState({ name: '', type: 'ICAL', adapter: 'ical', url: '', termsUrl: '', termsNote: '' });
   const [crawl, setCrawl] = useState<Required<CrawlConfig>>(CRAWL_DEFAULTS);
   const [editing, setEditing] = useState<string>();
+  const [runsOf, setRunsOf] = useState<string>();
   const [err, setErr] = useState<Error>();
   async function status(s: Src, to: string) {
     try {
@@ -89,6 +112,8 @@ function Sources() {
   }
   return (
     <div className="stack">
+      <div className="between"><span className="small muted">{t('Every run of every source is recorded; download them all for the evaluation.')}</span>
+        <a className="btn secondary small" href={apiUrl('/admin/events/sources/runs.csv')}>{t('Download runs CSV')}</a></div>
       <div className="tablewrap"><table className="table"><thead><tr><th>{t('Source')}</th><th>{t('Type')}</th><th>{t('Status')}</th><th>{t('Last fetch')}</th><th>{t('Terms')}</th><th></th></tr></thead><tbody>
         {data?.map((s) => (
           <React.Fragment key={s.id}>
@@ -103,11 +128,13 @@ function Sources() {
               {s.status === 'APPROVED' && <button className="textbtn" onClick={() => status(s, 'PAUSED')}>{t('Pause')}</button>}
               {s.status === 'CANDIDATE' && <button className="textbtn danger" onClick={() => status(s, 'REJECTED')}>{t('Reject')}</button>}
               {s.status === 'APPROVED' && s.url && <button className="textbtn" disabled={busy === s.id} onClick={() => fetchNow(s)}>{busy === s.id ? t('Fetching…') : t('Fetch now')}</button>}
+              {s.lastFetchedAt && <button className="textbtn" onClick={() => setRunsOf(runsOf === s.id ? undefined : s.id)}>{runsOf === s.id ? t('Hide runs') : t('Runs')}</button>}
               {s.type === 'CRAWL' && <button className="textbtn" onClick={() => setEditing(editing === s.id ? undefined : s.id)}>{editing === s.id ? t('Close') : t('Edit crawl settings')}</button>}
               {s.status !== 'REJECTED' && s.type !== 'ORGANIZER_SUBMISSION' && <button className="textbtn danger" onClick={() => withdraw(s)}>{t('Withdraw')}</button>}
             </div></td>
           </tr>
           {editing === s.id && <tr key={`${s.id}-crawl`}><td colSpan={6}><CrawlEditor s={s} onDone={() => { setEditing(undefined); reload(); }} /></td></tr>}
+          {runsOf === s.id && <tr key={`${s.id}-runs`}><td colSpan={6}><Runs s={s} /></td></tr>}
         </React.Fragment>))}
       </tbody></table></div>
       <form className="panel" onSubmit={add}>

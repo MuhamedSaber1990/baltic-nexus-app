@@ -6,7 +6,7 @@ const lt: Record<string, string> = {
   'All': 'Visi',
   'Answer needed': 'Reikia atsakyti',
   'Answer': 'Atsakyti',
-  'Browse Vilnius events': 'Naršyti Vilniaus renginius',
+  'Browse events in Lithuania': 'Naršyti renginius Lietuvoje',
   'Browse events': 'Naršyti renginius',
   'Calendar': 'Kalendorius',
   'Cancelled': 'Atšaukta',
@@ -38,7 +38,7 @@ const lt: Record<string, string> = {
   'You are not attending anything yet.': 'Kol kas niekur nedalyvaujate.',
   'You can apply again from your account.': 'Galite pateikti paraišką dar kartą savo paskyroje.',
   'Your application to be {role} is waiting for an admin. Meanwhile you can attend events and meet people there.': 'Jūsų paraiška tapti {role} laukia administratoriaus. Tuo metu galite dalyvauti renginiuose ir susipažinti su žmonėmis.',
-  'Your events, meetings and people to meet in the Vilnius ecosystem, in one place.': 'Jūsų renginiai, susitikimai ir žmonės Vilniaus ekosistemoje – vienoje vietoje.',
+  'Your events, meetings and people to meet in the Lithuanian ecosystem, in one place.': 'Jūsų renginiai, susitikimai ir žmonės Lietuvos ekosistemoje – vienoje vietoje.',
   'Your next events': 'Artimiausi jūsų renginiai',
   'Your visit agendas': 'Jūsų vizitų darbotvarkės',
   'Your {role} application was not approved.': 'Jūsų paraiška ({role}) nepatvirtinta.',
@@ -87,6 +87,6 @@ const lt: Record<string, string> = {
   "Good morning, {name}": "Labas rytas, {name}",
   "Good afternoon, {name}": "Laba diena, {name}",
   "Good evening, {name}": "Labas vakaras, {name}",
-  "Vilnius": "Vilnius",
+  "Lithuania": "Lietuva",
 };
 export default lt;

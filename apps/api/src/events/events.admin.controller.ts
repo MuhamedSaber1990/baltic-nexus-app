@@ -5,7 +5,7 @@ import { ZodPipe } from '../common/zod.pipe.js';
 import { CurrentUser, RequireAdmin, type AuthUser } from '../common/auth.js';
 import { AuditService } from '../common/audit.service.js';
 import { IngestionService } from './ingestion.service.js';
-import { HUB_CITIES } from './taxonomy.js';
+import { EVENT_CITIES, countryOf } from './taxonomy.js';
 
 const sourceBody = z.object({
   name: z.string().min(2), type: z.enum(['ICAL', 'RSS', 'API', 'PARTNER_FEED', 'ORGANIZER_SUBMISSION', 'MANUAL']),
@@ -16,13 +16,13 @@ const sourceBody = z.object({
 const statusBody = z.object({ status: z.enum(['APPROVED', 'PAUSED', 'REJECTED', 'CANDIDATE']), termsChecked: z.boolean().optional() });
 const eventPatch = z.object({
   title: z.string().min(3).optional(), summary: z.string().max(800).nullable().optional(), startsAt: z.coerce.date().optional(), endsAt: z.coerce.date().nullable().optional(),
-  city: z.literal('Vilnius').optional(), venueName: z.string().max(200).nullable().optional(), format: z.enum(['IN_PERSON', 'ONLINE', 'HYBRID']).optional(),
+  city: z.enum(EVENT_CITIES).optional(), venueName: z.string().max(200).nullable().optional(), format: z.enum(['IN_PERSON', 'ONLINE', 'HYBRID']).optional(),
   priceType: z.enum(['FREE', 'PAID', 'UNKNOWN']).optional(), language: z.string().optional(), audienceTags: z.array(z.string()).optional(), topicTags: z.array(z.string()).optional(),
   organizerName: z.string().nullable().optional(), status: z.enum(['PUBLISHED', 'UNPUBLISHED', 'CANCELLED', 'PENDING_REVIEW']).optional(),
   address: z.string().max(300).nullable().optional(), canonicalUrl: z.url().max(500).nullable().optional(),
   organizerPageId: z.string().uuid().nullable().optional(),
 }).refine((b) => !(b.startsAt && b.endsAt) || b.endsAt > b.startsAt, { message: 'The end must be after the start', path: ['endsAt'] });
-const heldPublish = z.object({ city: z.literal('Vilnius'), venueName: z.string().max(200).optional(), startsAt: z.coerce.date().optional(), endsAt: z.coerce.date().optional(), title: z.string().optional() });
+const heldPublish = z.object({ city: z.enum(EVENT_CITIES), venueName: z.string().max(200).optional(), startsAt: z.coerce.date().optional(), endsAt: z.coerce.date().optional(), title: z.string().optional() });
 
 @Controller('admin/events')
 @UseGuards(RequireAdmin)
@@ -83,7 +83,7 @@ export class EventsAdminController {
       b.organizerName = org.name;
     }
     const e = await this.prisma.event.update({ where: { id }, data: {
-      ...b, ...(b.city ? { country: HUB_CITIES[b.city]! } : {}), ...(b.status === 'PUBLISHED' ? { publishedAt: new Date() } : {}),
+      ...b, ...(b.city ? { country: countryOf(b.city) } : {}), ...(b.status === 'PUBLISHED' ? { publishedAt: new Date() } : {}),
     } });
     await this.audit.record(`user:${u.id}`, 'event.edit', 'Event', id, { fields: Object.keys(b) });
     return e;
@@ -97,7 +97,7 @@ export class EventsAdminController {
     const startsAt = b.startsAt ?? raw.startsAt;
     if (!startsAt) throw new BadRequestException('A start date is required.');
     const e = await this.prisma.$transaction(async (tx) => {
-      const ev = await tx.event.create({ data: { title: b.title ?? raw.title, startsAt, endsAt: b.endsAt ?? raw.endsAt, city: b.city, country: HUB_CITIES[b.city]!,
+      const ev = await tx.event.create({ data: { title: b.title ?? raw.title, startsAt, endsAt: b.endsAt ?? raw.endsAt, city: b.city, country: countryOf(b.city),
         venueName: b.venueName ?? raw.venueName, organizerName: raw.organizerName, canonicalUrl: raw.url, summary: raw.textExcerpt?.slice(0, 260),
         status: 'PUBLISHED', publishedAt: new Date(), audienceTags: ['Startups'], topicTags: ['Community and networking'] } });
       await tx.eventSourceLink.create({ data: { eventId: ev.id, sourceId: raw.sourceId, rawEventRecordId: raw.id, sourceUrl: raw.url } });

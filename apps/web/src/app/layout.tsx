@@ -8,7 +8,7 @@ const sans = DM_Sans({ subsets: ['latin', 'latin-ext'], variable: '--font-dm-san
 const head = Manrope({ subsets: ['latin', 'latin-ext'], variable: '--font-manrope' });
 const mono = DM_Mono({ subsets: ['latin', 'latin-ext'], weight: ['400', '500'], variable: '--font-dm-mono' });
 
-export const metadata: Metadata = { title: 'Baltic Nexus', description: 'Vilnius startup events, networking and deal flow.' };
+export const metadata: Metadata = { title: 'Baltic Nexus', description: 'Startup, tech and investor events across Lithuania, networking and investor visits.' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

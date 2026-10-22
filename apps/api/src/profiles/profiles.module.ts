@@ -44,7 +44,7 @@ const ROLE_LT: Record<string, { nom: string; gen: string }> = { INVESTOR: { nom:
 export class MetaController {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Public figures for the home page: upcoming Vilnius events, organizations, members and published ideas. Sample and demo data never count. */
+  /** Public figures for the home page: upcoming events, organizations, members and published ideas. Sample and demo data never count. */
   @Get('stats')
   async stats() {
     const now = new Date();

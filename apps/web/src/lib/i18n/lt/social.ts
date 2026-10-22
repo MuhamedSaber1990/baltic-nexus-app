@@ -36,7 +36,7 @@ const lt: Record<string, string> = {
   'Goal': 'Tikslas',
   'Any goal': 'Bet koks tikslas',
   'No one matches yet. Only people who finished setup and allow discovery appear here.': 'Kol kas niekas neatitinka. Čia rodomi tik žmonės, užbaigę sąranką ir leidžiantys save rasti.',
-  'Investors, businesses, startups and entrepreneurs in Vilnius.': 'Investuotojai, verslas, startuoliai ir verslininkai Vilniuje.',
+  'Investors, businesses, startups and entrepreneurs in Lithuania.': 'Investuotojai, verslas, startuoliai ir verslininkai Lietuvoje.',
   // Connect button and profile actions
   'Blocked': 'Užblokuota',
   'Connected': 'Esate kontaktai',

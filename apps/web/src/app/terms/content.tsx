@@ -14,7 +14,7 @@ export function TermsContent() {
       <p>{t('These terms apply when you use Baltic Nexus, a pilot service run by {controller} (“we”). By using the service you accept them.', { controller: t(site.controller) })} {t('Contact:')} <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>.</p>
 
       <h2>{t('The service')}</h2>
-      <p>{t('Baltic Nexus lists Vilnius ecosystem events and helps people meet: event registration, connections, messages, meetings and an anonymous Idea Panel. It is a pilot: features may change, and we may pause or end the service. The core service is free.')}</p>
+      <p>{t('Baltic Nexus lists Lithuanian ecosystem events and helps people meet: event registration, connections, messages, meetings and an anonymous Idea Panel. It is a pilot: features may change, and we may pause or end the service. The core service is free.')}</p>
 
       <h2>{t('Your account')}</h2>
       <ul>

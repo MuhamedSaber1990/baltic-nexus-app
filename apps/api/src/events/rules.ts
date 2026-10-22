@@ -1,4 +1,4 @@
-import { ABROAD_CITIES, HUB_CITIES, OTHER_BALTIC_CITIES } from './taxonomy.js';
+import { ABROAD_CITIES, CITY_ALIASES, HUB_CITIES, ONLINE_CITY, OTHER_BALTIC_CITIES } from './taxonomy.js';
 
 export interface NormalizedEvent {
   externalId: string;
@@ -23,22 +23,31 @@ export type Verdict = { ok: true } | { ok: false; reason: string };
 export function evaluate(e: NormalizedEvent, now = new Date()): Verdict {
   if (!e.startsAt || Number.isNaN(e.startsAt.getTime())) return { ok: false, reason: 'No event date found' };
   if ((e.endsAt ?? e.startsAt) < now) return { ok: false, reason: 'Event is in the past' };
-  if (e.isOnline && !e.city) return { ok: false, reason: 'Online only, no city' };
+  if (e.isOnline && (!e.city || e.city === ONLINE_CITY)) return { ok: true };
   if (!e.city) return { ok: false, reason: 'No location found' };
   if (HUB_CITIES[e.city]) return { ok: true };
-  if (OTHER_BALTIC_CITIES.includes(e.city)) return { ok: false, reason: `City outside hub (${e.city})` };
+  if (OTHER_BALTIC_CITIES.includes(e.city)) return { ok: false, reason: `Outside Lithuania (${e.city})` };
   if (ABROAD_CITIES.includes(e.city)) return { ok: false, reason: `Outside the Baltics (${e.city})` };
   return { ok: false, reason: `Unrecognized city (${e.city})` };
 }
 
-/** Finds the first known city named in a piece of text. Hub cities win over others. */
+/** Where a record is stored: its city, or the online city when it happens only online. */
+export function placeOf(e: Pick<NormalizedEvent, 'city' | 'country' | 'isOnline'>): { city?: string; country?: string; format: 'IN_PERSON' | 'ONLINE' | 'HYBRID' } {
+  if (e.isOnline && (!e.city || e.city === ONLINE_CITY)) return { city: ONLINE_CITY, country: 'Lithuania', format: 'ONLINE' };
+  return { city: e.city, country: e.city ? HUB_CITIES[e.city] ?? e.country : undefined, format: e.isOnline ? 'HYBRID' : 'IN_PERSON' };
+}
+
+const NAMES = [...Object.keys(HUB_CITIES), ...Object.keys(CITY_ALIASES), ...OTHER_BALTIC_CITIES, ...ABROAD_CITIES];
+// \b only knows ASCII letters, so "Šiauliai" never matched; look for any letter around the name instead.
+const PATTERNS = NAMES.map((name) => ({ name, re: new RegExp(`(?<![\\p{L}\\p{N}])${name}(?![\\p{L}\\p{N}])`, 'iu') }));
+
+/** Finds the first known city named in a piece of text, in its standard spelling. */
 export function detectCity(text: string): string | undefined {
-  const all = [...Object.keys(HUB_CITIES), ...OTHER_BALTIC_CITIES, ...ABROAD_CITIES];
   let best: { city: string; idx: number } | undefined;
-  for (const c of all) {
-    const idx = text.search(new RegExp(`\\b${c}\\b`, 'i'));
-    if (idx >= 0 && (!best || idx < best.idx)) best = { city: c, idx };
+  for (const { name, re } of PATTERNS) {
+    const idx = text.search(re);
+    if (idx >= 0 && (!best || idx < best.idx)) best = { city: name, idx };
   }
   if (!best) return undefined;
-  return best.city === 'Klaipeda' ? 'Klaipėda' : best.city === 'Kraków' ? 'Krakow' : best.city;
+  return CITY_ALIASES[best.city] ?? (best.city === 'Kraków' ? 'Krakow' : best.city);
 }

@@ -228,7 +228,7 @@ function Greeting() {
   const role = me?.user ? (me.user.platformRole === 'ADMIN' ? t('Admin') : t(ROLE_NAMES[me.user.accountType] ?? me.user.accountType)) : '';
   return (
     <header className="dash-hello">
-      <p className="dash-date">{f.date(now, { weekday: 'long', day: 'numeric', month: 'long' })}, {t('Vilnius')}</p>
+      <p className="dash-date">{f.date(now, { weekday: 'long', day: 'numeric', month: 'long' })}, {t('Lithuania')}</p>
       <h1>{me?.user ? hello : t('Dashboard')}</h1>
       {me?.user && <p className="dash-role"><span className="chip-role">{role}</span>{me.gov && <span className="chip-role gov">{t('Go Vilnius')}: {t(GOV_LEVEL[me.gov.level] ?? me.gov.level)}</span>}</p>}
     </header>

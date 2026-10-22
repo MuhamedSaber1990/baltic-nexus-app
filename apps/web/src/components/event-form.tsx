@@ -5,14 +5,15 @@ import { fromLocalInput, toLocalInput } from '@/lib/format';
 import { useSession } from './providers';
 import { useT } from '@/lib/i18n';
 import { Chips, ErrorBox, Field } from './ui';
+import { CitySelect } from './event-filters';
 
 export interface EventInput {
-  title: string; summary: string; startsAt: string; endsAt: string; venueName: string; address: string; format: string; language: string;
+  title: string; summary: string; startsAt: string; endsAt: string; venueName: string; address: string; city: string; format: string; language: string;
   audienceTags: string[]; topicTags: string[]; visibility: 'PUBLIC' | 'PRIVATE'; capacity: number | null; waitlistEnabled: boolean;
   registrationClosesAt: string | null; guestListVisibility: 'ATTENDEES' | 'ORGANIZER_ONLY'; organizerPageId: string | null; canonicalUrl: string | null;
 }
 
-const EMPTY: EventInput = { title: '', summary: '', startsAt: '', endsAt: '', venueName: '', address: '', format: 'IN_PERSON', language: 'en', audienceTags: [], topicTags: [],
+const EMPTY: EventInput = { title: '', summary: '', startsAt: '', endsAt: '', venueName: '', address: '', city: 'Vilnius', format: 'IN_PERSON', language: 'en', audienceTags: [], topicTags: [],
   visibility: 'PUBLIC', capacity: null, waitlistEnabled: true, registrationClosesAt: null, guestListVisibility: 'ATTENDEES', organizerPageId: null, canonicalUrl: null };
 
 /** Create or edit a native event. Times are entered in local time and stored as UTC. */
@@ -32,7 +33,7 @@ export function EventForm({ initial, submitLabel, editing, onSubmit }: { initial
     try {
       await onSubmit({
         title: v.title, summary: v.summary || undefined, startsAt: fromLocalInput(v.startsAt), endsAt: fromLocalInput(v.endsAt),
-        venueName: v.venueName || undefined, address: v.address || undefined, format: v.format, language: v.language, audienceTags: v.audienceTags, topicTags: v.topicTags,
+        venueName: v.venueName || undefined, address: v.address || undefined, city: v.city, format: v.format, language: v.language, audienceTags: v.audienceTags, topicTags: v.topicTags,
         visibility: v.visibility, capacity: v.capacity, waitlistEnabled: v.waitlistEnabled, guestListVisibility: v.guestListVisibility,
         registrationClosesAt: v.registrationClosesAt ? fromLocalInput(v.registrationClosesAt) : null, canonicalUrl: v.canonicalUrl || null,
         ...(editing ? {} : { organizerPageId: v.organizerPageId }),
@@ -49,7 +50,8 @@ export function EventForm({ initial, submitLabel, editing, onSubmit }: { initial
         <Field label="Starts (Vilnius time)"><input id="ev-start" className="field" type="datetime-local" required value={v.startsAt} onChange={set('startsAt')} /></Field>
         <Field label="Ends"><input id="ev-end" className="field" type="datetime-local" required value={v.endsAt} onChange={set('endsAt')} /></Field>
         <Field label="Venue"><input id="ev-venue" className="field" value={v.venueName} onChange={set('venueName')} placeholder="For example: Tech Zity" /></Field>
-        <Field label="Address"><input id="ev-address" className="field" value={v.address} onChange={set('address')} placeholder="Street, Vilnius" /></Field>
+        <Field label="Address"><input id="ev-address" className="field" value={v.address} onChange={set('address')} placeholder="Street and number" /></Field>
+        <Field label="City"><CitySelect id="ev-city" value={v.city} onChange={(city) => setV({ ...v, city, ...(city === 'Online' ? { format: 'ONLINE' } : {}) })} /></Field>
         <Field label="Format"><select id="ev-format" className="field" value={v.format} onChange={set('format')}><option value="IN_PERSON">In person</option><option value="HYBRID">Hybrid</option><option value="ONLINE">Online</option></select></Field>
         <Field label="Language"><select id="ev-lang" className="field" value={v.language} onChange={set('language')}><option value="en">English</option><option value="lt">Lithuanian</option><option value="lv">Latvian</option><option value="et">Estonian</option></select></Field>
       </div>

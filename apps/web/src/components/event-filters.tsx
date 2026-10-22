@@ -1,21 +1,21 @@
 'use client';
 import { useState } from 'react';
+import { useApi } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 
-export interface EventFilterState { q: string; topic: string[]; audience: string[]; format: string[]; price: string[]; lang: string[]; from: string; to: string }
-export const NO_FILTERS: EventFilterState = { q: '', topic: [], audience: [], format: [], price: [], lang: [], from: '', to: '' };
+export interface EventFilterState { q: string; city: string[]; topic: string[]; audience: string[]; format: string[]; price: string[]; lang: string[]; from: string; to: string }
+export const NO_FILTERS: EventFilterState = { q: '', city: [], topic: [], audience: [], format: [], price: [], lang: [], from: '', to: '' };
 
 /** Query string for GET /api/events: repeated parameters for several values. */
-export function filterQuery(f: EventFilterState, city = 'Vilnius') {
+export function filterQuery(f: EventFilterState) {
   const p = new URLSearchParams();
-  if (city) p.append('city', city);
   if (f.q.trim()) p.append('q', f.q.trim());
-  for (const k of ['topic', 'audience', 'format', 'price', 'lang'] as const) for (const v of f[k]) p.append(k, v);
+  for (const k of ['city', 'topic', 'audience', 'format', 'price', 'lang'] as const) for (const v of f[k]) p.append(k, v);
   if (f.from) p.append('from', f.from);
   if (f.to) p.append('to', f.to);
   return p.toString();
 }
-export const activeCount = (f: EventFilterState) => f.topic.length + f.audience.length + f.format.length + f.price.length + f.lang.length + (f.from || f.to ? 1 : 0);
+export const activeCount = (f: EventFilterState) => f.city.length + f.topic.length + f.audience.length + f.format.length + f.price.length + f.lang.length + (f.from || f.to ? 1 : 0);
 
 const FORMATS: [string, string][] = [['IN_PERSON', 'In person'], ['ONLINE', 'Online'], ['HYBRID', 'Hybrid']];
 const PRICES: [string, string][] = [['FREE', 'Free'], ['PAID', 'Paid']];
@@ -32,10 +32,22 @@ function Group({ title, options, value, onChange }: { title: string; options: [s
   );
 }
 
+/** A city where an event can take place, from the Events Hub's list (every Lithuanian city, and Online). */
+export function CitySelect({ id, value, onChange }: { id?: string; value: string; onChange: (city: string) => void }) {
+  const t = useT();
+  const { data } = useApi<{ cities: string[] }>('/events/meta');
+  const cities = data?.cities ?? [value];
+  return (
+    <select id={id} className="field" value={value} onChange={(e) => onChange(e.target.value)}>
+      {(cities.includes(value) ? cities : [value, ...cities]).map((c) => <option key={c} value={c}>{c === 'Online' ? t('Online') : c}</option>)}
+    </select>
+  );
+}
+
 const ymd = (d: Date) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Vilnius' }).format(d);
 
 /** The left sidebar on /events: checkboxes per group and a date range. Collapses behind a button on small screens. */
-export function EventFilters({ value, onChange, meta }: { value: EventFilterState; onChange: (f: EventFilterState) => void; meta?: { audiences: string[]; topics: string[] } }) {
+export function EventFilters({ value, onChange, meta }: { value: EventFilterState; onChange: (f: EventFilterState) => void; meta?: { cities: string[]; audiences: string[]; topics: string[] } }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [now] = useState(() => Date.now());
@@ -57,6 +69,7 @@ export function EventFilters({ value, onChange, meta }: { value: EventFilterStat
             <button type="button" className="chip" onClick={() => range(30)}>{t('Next 30 days')}</button>
           </div>
         </fieldset>
+        <Group title="City" options={(meta?.cities ?? []).map((x) => [x, x === 'Online' ? 'Online' : x])} value={value.city} onChange={set('city')} />
         <Group title="Topics" options={(meta?.topics ?? []).map((x) => [x, x])} value={value.topic} onChange={set('topic')} />
         <Group title="Audience" options={(meta?.audiences ?? []).map((x) => [x, x])} value={value.audience} onChange={set('audience')} />
         <Group title="Format" options={FORMATS} value={value.format} onChange={set('format')} />

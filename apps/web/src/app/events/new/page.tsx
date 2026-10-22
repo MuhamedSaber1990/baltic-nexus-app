@@ -62,5 +62,5 @@ function AddEvent() {
 
 export default function Page() {
   const t = useT();
-  return <><PageHead eyebrow={t('Events')} title={t('Add an event')} sub={t('Share an event happening in Vilnius, or create your own. Times are in Vilnius time.')} /><AddEvent /></>;
+  return <><PageHead eyebrow={t('Events')} title={t('Add an event')} sub={t('Share an event happening in Lithuania or online, or create your own. Times are in Lithuanian time.')} /><AddEvent /></>;
 }

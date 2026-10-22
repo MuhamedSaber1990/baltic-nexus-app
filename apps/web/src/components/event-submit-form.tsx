@@ -5,6 +5,7 @@ import { api, useApi } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import { fromLocalInput, toLocalInput } from '@/lib/format';
 import { Chips, ErrorBox, Field } from './ui';
+import { CitySelect } from './event-filters';
 
 export interface SubmissionInitial {
   title?: string | null; organizerName?: string | null; startsAt?: string | null; endsAt?: string | null; venueName?: string | null; canonicalUrl?: string | null;
@@ -42,7 +43,7 @@ export function EventSubmitForm({ initial = {} }: { initial?: SubmissionInitial 
       <Field label={t('Event title')}><input id="sub-title" className="field" required value={f.title} onChange={set('title')} /></Field>
       <div className="formgrid">
         <Field label={t('Organizer')}><input id="sub-org" className="field" required value={f.organizerName} onChange={set('organizerName')} /></Field>
-        <Field label={t('City')}><input className="field" value="Vilnius" readOnly aria-readonly="true" /></Field>
+        <Field label={t('City')}><CitySelect id="sub-city" value={f.city} onChange={(city) => setF({ ...f, city, ...(city === 'Online' ? { format: 'ONLINE' } : {}) })} /></Field>
         <Field label={t('Starts (Vilnius time)')}><input id="sub-start" className="field" type="datetime-local" required value={f.start} onChange={set('start')} /></Field>
         <Field label={t('Ends (optional)')}><input id="sub-end" className="field" type="datetime-local" value={f.end} onChange={set('end')} /></Field>
         <Field label={t('Venue or online link')}><input id="sub-venue" className="field" value={f.venueName} onChange={set('venueName')} /></Field>

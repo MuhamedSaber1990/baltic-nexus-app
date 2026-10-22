@@ -8,17 +8,17 @@ import { Icon, type IconName } from '@/components/icon';
 interface UpcomingEvent { id: string; title: string; startsAt: string; venueName: string | null; city: string; format: string }
 interface Stats { events: number; organizations: number; members: number; ideas: number }
 
-/** The week ahead in Vilnius, straight from the event listings: the hero's proof that the network is alive. */
+/** The week ahead in Lithuania, straight from the event listings: the hero's proof that the network is alive. */
 function ComingUp() {
   const t = useT();
   const f = useFormat();
   const { data } = useApi<UpcomingEvent[]>('/events');
   const events = (data ?? []).slice(0, 5);
   return (
-    <aside className="home-agenda" aria-label={t('Coming up in Vilnius')}>
+    <aside className="home-agenda" aria-label={t('Coming up in Lithuania')}>
       <div className="home-agenda-head">
         <span className="live-dot" aria-hidden="true" />
-        <b>{t('Coming up in Vilnius')}</b>
+        <b>{t('Coming up in Lithuania')}</b>
       </div>
       {!data ? <div className="home-agenda-empty">{t('Loading events…')}</div>
         : events.length === 0 ? <div className="home-agenda-empty">{t('New events are added as organizers publish them.')}</div>
@@ -32,7 +32,7 @@ function ComingUp() {
                 </span>
               </Link>
             </li>))}</ol>}
-      <Link className="home-agenda-all" href="/events">{t('All Vilnius events')} <Icon name="arrow" size={15} /></Link>
+      <Link className="home-agenda-all" href="/events">{t('All events')} <Icon name="arrow" size={15} /></Link>
     </aside>
   );
 }
@@ -67,7 +67,7 @@ export default function Home() {
     <div className="home">
       <section className="home-hero">
         <div className="home-hero-copy">
-          <h1>{t('Where Vilnius startups, investors and companies meet')}</h1>
+          <h1>{t('Where Lithuanian startups, investors and companies meet')}</h1>
           <p className="home-lead">{t('Find the events worth your time, see who is going, and meet the right people — with verified company profiles and ideas that stay anonymous until their authors say yes.')}</p>
           <div className="home-cta">
             {signedIn ? <Link className="btn big" href="/dashboard">{t('Open your dashboard')}</Link> : <Link className="btn big" href="/login">{t('Join with your email')}</Link>}
@@ -80,7 +80,7 @@ export default function Home() {
       </section>
 
       <section className="home-section">
-        <h2>{t('Built for everyone who makes deals happen in Vilnius')}</h2>
+        <h2>{t('Built for everyone who makes deals happen in Lithuania')}</h2>
         <div className="home-audiences">{AUDIENCES.map((a) => (
           <div key={a.title} className="home-audience">
             <span className="home-audience-icon"><Icon name={a.icon} size={22} /></span>
@@ -114,7 +114,7 @@ export default function Home() {
       </section>
 
       {!signedIn && <section className="home-final">
-        <h2>{t('Your next meeting in Vilnius starts here')}</h2>
+        <h2>{t('Your next meeting in Lithuania starts here')}</h2>
         <Link className="btn big light" href="/login">{t('Join with your email')}</Link>
       </section>}
     </div>

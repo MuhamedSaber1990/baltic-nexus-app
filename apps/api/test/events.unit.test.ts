@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { icalFeed, startupLithuania } from '../src/events/adapters/index.js';
 import { parseHeaderDate, parseProseDate, plainLetters } from '../src/events/adapters/text.js';
-import { detectCity, evaluate } from '../src/events/rules.js';
+import { detectCity, evaluate, placeOf } from '../src/events/rules.js';
 import { decide, normalizeTitle, score, timeProximity } from '../src/events/dedup.js';
 
 const dir = new URL('./fixtures/startup-lithuania/', import.meta.url);
@@ -11,14 +11,16 @@ const fixtureGet = async (u: string) => readFileSync(new URL(u.endsWith('/feed/'
 const NOW = new Date('2026-10-06T12:00:00Z');
 
 describe('Startup Lithuania import (real feed snapshot, 6 Oct 2026)', () => {
-  it('publishes exactly the two in-scope Vilnius events and holds the rest with reasons', async () => {
+  it('publishes the Lithuanian and online events and holds the rest with reasons', async () => {
     const evs = await startupLithuania({ id: 's', adapter: 'startup-lithuania', url: 'https://www.startuplithuania.com/events/feed/' }, fixtureGet, 0);
     expect(evs).toHaveLength(10);
     const verdict = (part: string) => evaluate(evs.find((e) => e.title.includes(part))!, NOW);
     const ok = evs.filter((e) => evaluate(e, NOW).ok).map((e) => e.title);
-    expect(ok).toEqual(['Marketing Oscar – from Las Vegas back to Vilnius', '🚀 Vilnius Founders: Building Global Brands with Orbio Co-Founder Marius Buzaitis']);
-    expect(verdict('Solita')).toEqual({ ok: false, reason: 'Online only, no city' });
-    expect(verdict('Flaming Shield')).toEqual({ ok: false, reason: 'City outside hub (Kaunas)' });
+    expect(ok).toEqual(['Solita Summit 2026', 'Flaming Shield ’26: DEFEND THE SKY | Defence Technology Hackathon', 'Marketing Oscar – from Las Vegas back to Vilnius',
+      '🚀 Vilnius Founders: Building Global Brands with Orbio Co-Founder Marius Buzaitis']);
+    expect(placeOf(evs.find((e) => e.title.includes('Solita'))!)).toEqual({ city: 'Online', country: 'Lithuania', format: 'ONLINE' });
+    expect(placeOf(evs.find((e) => e.title.includes('Flaming Shield'))!)).toMatchObject({ city: 'Kaunas', country: 'Lithuania', format: 'IN_PERSON' });
+    expect(verdict('Wolves Summit')).toEqual({ ok: false, reason: 'Outside the Baltics (Krakow)' });
     expect(verdict('MKGA')).toEqual({ ok: false, reason: 'No location found' });
     expect(verdict('Founders in London')).toEqual({ ok: false, reason: 'Outside the Baltics (London)' });
   });
@@ -55,13 +57,29 @@ describe('Luma calendar import (Vilnius Founders export, 6 Oct 2026)', () => {
   });
 });
 
-describe('Vilnius only', () => {
+describe('Lithuania only', () => {
   const ev = (city: string) => ({ externalId: city, title: `Founders meetup in ${city}`, startsAt: new Date('2026-11-05T16:00:00Z'), city, isOnline: false, text: '' });
 
-  it('publishes Vilnius and holds Riga and Tallinn as outside the hub', () => {
-    expect(evaluate(ev('Vilnius'), NOW)).toEqual({ ok: true });
-    expect(evaluate(ev('Riga'), NOW)).toEqual({ ok: false, reason: 'City outside hub (Riga)' });
-    expect(evaluate(ev('Tallinn'), NOW)).toEqual({ ok: false, reason: 'City outside hub (Tallinn)' });
+  it('publishes every Lithuanian city and holds Riga and Tallinn as outside Lithuania', () => {
+    for (const c of ['Vilnius', 'Kaunas', 'Klaipėda', 'Šiauliai', 'Panevėžys']) expect(evaluate(ev(c), NOW)).toEqual({ ok: true });
+    expect(evaluate(ev('Riga'), NOW)).toEqual({ ok: false, reason: 'Outside Lithuania (Riga)' });
+    expect(evaluate(ev('Tallinn'), NOW)).toEqual({ ok: false, reason: 'Outside Lithuania (Tallinn)' });
+  });
+
+  it('publishes online-only events under the Online city', () => {
+    const online = { ...ev('Vilnius'), city: undefined, isOnline: true };
+    expect(evaluate(online, NOW)).toEqual({ ok: true });
+    expect(placeOf(online)).toEqual({ city: 'Online', country: 'Lithuania', format: 'ONLINE' });
+    expect(placeOf({ ...online, city: 'Kaunas' })).toEqual({ city: 'Kaunas', country: 'Lithuania', format: 'HYBRID' });
+  });
+
+  it('recognizes names with diacritics, without them, and in Lithuanian case forms', () => {
+    expect(detectCity('Startup Fair Šiauliuose')).toBe('Šiauliai');
+    expect(detectCity('Meetup at Siauliai Bank hall')).toBe('Šiauliai');
+    expect(detectCity('Renginys vyks Kaune, Žalgirio arenoje')).toBe('Kaunas');
+    expect(detectCity('Klaipeda Science Park')).toBe('Klaipėda');
+    expect(detectCity('Vilniaus universitetas, Saulėtekio al. 9')).toBe('Vilnius');
+    expect(detectCity('Kaunastic coffee')).toBeUndefined();
   });
 
   it('still recognizes Riga and Tallinn in event text', () => {

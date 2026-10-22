@@ -1,8 +1,32 @@
 /** Shared Events Hub vocabulary (MVP.md "Normalization and taxonomy"). */
-/** Events publish only in Vilnius. Other cities are recognized so imports there are held with a clear reason. */
-export const HUB_CITIES: Record<string, string> = { Vilnius: 'Lithuania' };
+/** Events publish anywhere in Lithuania. Other cities are recognized so imports there are held with a clear reason. */
+export const HUB_CITIES: Record<string, string> = Object.fromEntries([
+  'Vilnius', 'Kaunas', 'Klaipėda', 'Šiauliai', 'Panevėžys', 'Alytus', 'Marijampolė', 'Mažeikiai', 'Jonava', 'Utena',
+  'Kėdainiai', 'Telšiai', 'Tauragė', 'Ukmergė', 'Visaginas', 'Palanga', 'Druskininkai', 'Birštonas', 'Neringa',
+].map((c) => [c, 'Lithuania']));
+/** City used for events that happen only online. They publish like any Lithuanian event. */
+export const ONLINE_CITY = 'Online';
+/** Every city an event can be stored under, for forms and filters. */
+export const EVENT_CITIES = ['Vilnius', ...Object.keys(HUB_CITIES).filter((c) => c !== 'Vilnius'), ONLINE_CITY] as [string, ...string[]];
+/** Country stored with an event city; online events count as Lithuanian. */
+export const countryOf = (city: string) => HUB_CITIES[city] ?? 'Lithuania';
+/**
+ * Other spellings that name a hub city: without diacritics, and the Lithuanian locative and genitive
+ * forms that event pages use ("Kaune", "Vilniaus universitete").
+ */
+export const CITY_ALIASES: Record<string, string> = {
+  Vilniuje: 'Vilnius', Vilniaus: 'Vilnius',
+  Kaune: 'Kaunas', Kauno: 'Kaunas',
+  Klaipeda: 'Klaipėda', Klaipėdoje: 'Klaipėda', Klaipedoje: 'Klaipėda', Klaipėdos: 'Klaipėda', Klaipedos: 'Klaipėda',
+  Siauliai: 'Šiauliai', Šiauliuose: 'Šiauliai', Siauliuose: 'Šiauliai', Šiaulių: 'Šiauliai', Siauliu: 'Šiauliai',
+  Panevezys: 'Panevėžys', Panevėžyje: 'Panevėžys', Panevezyje: 'Panevėžys', Panevėžio: 'Panevėžys', Panevezio: 'Panevėžys',
+  Alytuje: 'Alytus', Alytaus: 'Alytus',
+  Marijampole: 'Marijampolė', Marijampolėje: 'Marijampolė', Marijampolės: 'Marijampolė',
+  Mazeikiai: 'Mažeikiai', Kedainiai: 'Kėdainiai', Telsiai: 'Telšiai', Taurage: 'Tauragė', Ukmerge: 'Ukmergė',
+  Palangoje: 'Palanga', Druskininkuose: 'Druskininkai', Birstonas: 'Birštonas',
+};
 /** Known places that are outside the hub, so imports can say why they were held. */
-export const OTHER_BALTIC_CITIES = ['Riga', 'Tallinn', 'Kaunas', 'Klaipėda', 'Klaipeda', 'Šiauliai', 'Tartu', 'Daugavpils', 'Jelgava', 'Pärnu'];
+export const OTHER_BALTIC_CITIES = ['Riga', 'Tallinn', 'Tartu', 'Daugavpils', 'Jelgava', 'Pärnu', 'Liepāja', 'Narva'];
 export const ABROAD_CITIES = ['London', 'Taipei', 'Krakow', 'Kraków', 'Warsaw', 'Singapore', 'Berlin', 'Lisbon', 'Paris', 'Helsinki', 'Stockholm', 'Copenhagen', 'Oslo', 'Amsterdam', 'Barcelona', 'Munich', 'New York', 'San Francisco', 'Vienna', 'Prague', 'Dubai', 'Tokyo'];
 
 export const AUDIENCES = ['Startups', 'Investors', 'Researchers and scientists', 'Corporate and innovation teams', 'Students', 'Public sector'] as const;

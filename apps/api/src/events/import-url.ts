@@ -6,7 +6,7 @@ import { can } from '../common/permissions.js';
 import { config } from '../config.js';
 import { findOrganizer, organizerHost, type OrgRef } from '../directory/organizer-match.js';
 import { IngestionService } from './ingestion.service.js';
-import { TOPICS, AUDIENCES } from './taxonomy.js';
+import { TOPICS, AUDIENCES, EVENT_CITIES, ONLINE_CITY, countryOf } from './taxonomy.js';
 import { z } from 'zod';
 import http from 'node:http';
 import https from 'node:https';
@@ -16,6 +16,7 @@ import zlib from 'node:zlib';
 import { ZodPipe } from '../common/zod.pipe.js';
 import { CurrentUser, RequireUser, type AuthUser } from '../common/auth.js';
 import { suggestTags } from './taxonomy.js';
+import { detectCity } from './rules.js';
 
 const MAX_BYTES = 2 * 1024 * 1024;
 const TIMEOUT_MS = 8000;
@@ -288,6 +289,8 @@ export function parseEventPage(html: string, pageUrl: string): ImportedEvent {
     const m = merged.title?.match(new RegExp(`^(.{3,}?)\\s*[-–—|·:]\\s*${suffix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'));
     if (m) { merged.title = m[1]!.trim(); break; }
   }
+  // Store the city in its standard spelling ("Kaune" or "Kaunas, Lithuania" become "Kaunas"), or Online.
+  merged.city = detectCity([merged.city, merged.address, merged.venueName].filter(Boolean).join(' ')) ?? (merged.format === 'ONLINE' ? ONLINE_CITY : null);
   return { ...merged, ...guessTags(merged) };
 }
 
@@ -306,7 +309,7 @@ function allow(userId: string, now = Date.now()) {
 const importBody = z.object({
   title: z.string().trim().min(3).max(200), summary: z.string().trim().max(2000).optional(),
   startsAt: z.coerce.date(), endsAt: z.coerce.date().optional(),
-  venueName: z.string().trim().max(200).optional(), address: z.string().trim().max(300).optional(),
+  venueName: z.string().trim().max(200).optional(), address: z.string().trim().max(300).optional(), city: z.enum(EVENT_CITIES).default('Vilnius'),
   canonicalUrl: z.url().max(500), format: z.enum(['IN_PERSON', 'ONLINE', 'HYBRID']), priceType: z.enum(['FREE', 'PAID', 'UNKNOWN']).default('UNKNOWN'),
   topicTags: z.array(z.enum(TOPICS as unknown as [string, ...string[]])).max(6).default([]),
   audienceTags: z.array(z.enum(AUDIENCES as unknown as [string, ...string[]])).max(6).default([]),
@@ -359,7 +362,7 @@ export class EventImportSaveController {
     const direct = can(u, 'events.createDirect');
     const src = await this.prisma.eventSource.findFirst({ where: { type: 'ORGANIZER_SUBMISSION' } });
     const e = await this.prisma.event.create({ data: {
-      title: b.title, summary: b.summary ?? null, startsAt: b.startsAt, endsAt: b.endsAt ?? null, city: 'Vilnius', country: 'Lithuania',
+      title: b.title, summary: b.summary ?? null, startsAt: b.startsAt, endsAt: b.endsAt ?? null, city: b.city, country: countryOf(b.city),
       venueName: b.venueName ?? null, address: b.address ?? null, format: b.format, priceType: b.priceType, language: b.language,
       topicTags: b.topicTags, audienceTags: b.audienceTags, canonicalUrl: b.canonicalUrl,
       origin: 'EXTERNAL', organizerPageId: org.id, organizerName: org.name, createdByUserId: u.id,
@@ -367,7 +370,7 @@ export class EventImportSaveController {
     } });
     if (src) await this.prisma.eventSourceLink.create({ data: { eventId: e.id, sourceId: src.id, sourceUrl: b.canonicalUrl } });
     // The same event may already be listed from a feed or an earlier import: flag it for the admins.
-    const best = (await this.ingestion.duplicateCandidates({ title: e.title, startsAt: e.startsAt, venueName: e.venueName, organizerName: e.organizerName }, e.id))[0];
+    const best = (await this.ingestion.duplicateCandidates({ title: e.title, startsAt: e.startsAt, city: e.city, venueName: e.venueName, organizerName: e.organizerName }, e.id))[0];
     if (best && best.total >= 0.7) {
       const [a, c] = [e.id, best.event.id].sort() as [string, string];
       await this.prisma.duplicateCandidate.upsert({ where: { eventAId_eventBId: { eventAId: a, eventBId: c } }, update: {}, create: { eventAId: a, eventBId: c, score: best.total, matchReasons: best.reasons } });
@@ -389,7 +392,7 @@ export class EventImportSaveController {
     let slug = base;
     for (let i = 2; await this.prisma.organization.findUnique({ where: { slug }, select: { id: true } }); i++) slug = `${base}-${i}`;
     const host = organizerHost(b.organizer!.url);
-    const o = await this.prisma.organization.create({ data: { slug, kind: 'BUSINESS', name: b.organizer!.name, website: host ? b.organizer!.url! : null, city: 'Vilnius', country: 'Lithuania', createdById: 'system:import' },
+    const o = await this.prisma.organization.create({ data: { slug, kind: 'BUSINESS', name: b.organizer!.name, website: host ? b.organizer!.url! : null, city: b.city === ONLINE_CITY ? null : b.city, country: 'Lithuania', createdById: 'system:import' },
       select: { id: true, slug: true, name: true, kind: true } });
     await this.audit.record(`user:${u.id}`, 'org.create_unclaimed', 'Organization', o.id, { from: b.canonicalUrl });
     return { ...o, created: true };

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { PrismaService } from '../prisma.service.js';
 import { ZodPipe } from '../common/zod.pipe.js';
 import { CurrentUser, RequireUser, type AuthUser, type AuthedRequest } from '../common/auth.js';
-import { AUDIENCES, HUB_CITIES, TOPICS } from './taxonomy.js';
+import { AUDIENCES, EVENT_CITIES, TOPICS, countryOf } from './taxonomy.js';
 import { EventPlatformService } from './platform.service.js';
 import { buildCalendar } from '../calendar/ics.js';
 import { config } from '../config.js';
@@ -15,7 +15,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 const many = <T extends z.ZodType<string>>(item: T) => z.union([item, z.array(item).max(30)]).optional().transform((v) => (v == null ? [] : Array.isArray(v) ? v : [v]));
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional();
 const listQuery = z.object({
-  city: z.string().optional(), country: z.string().optional(), audience: many(z.string().max(80)), topic: many(z.string().max(80)),
+  city: many(z.string().max(40)), country: z.string().optional(), audience: many(z.string().max(80)), topic: many(z.string().max(80)),
   format: many(z.enum(['IN_PERSON', 'ONLINE', 'HYBRID'])), price: many(z.enum(['FREE', 'PAID', 'UNKNOWN'])),
   lang: many(z.string().max(5)), q: z.string().max(100).optional(), days: z.coerce.number().int().min(1).max(365).optional(),
   /** Date range in Vilnius days, inclusive. */
@@ -30,7 +30,7 @@ function vilniusDayStart(d: string) {
 }
 
 const submission = z.object({
-  title: z.string().min(3).max(200), organizerName: z.string().min(2).max(120), city: z.literal('Vilnius'),
+  title: z.string().min(3).max(200), organizerName: z.string().min(2).max(120), city: z.enum(EVENT_CITIES),
   startsAt: z.coerce.date(), endsAt: z.coerce.date().optional(), venueName: z.string().max(200).optional(),
   canonicalUrl: z.url().max(500), format: z.enum(['IN_PERSON', 'ONLINE', 'HYBRID']), priceType: z.enum(['FREE', 'PAID']),
   audienceTags: z.array(z.string()).max(6).default([]), topicTags: z.array(z.string()).max(4).default([]),
@@ -58,13 +58,13 @@ export class EventsController {
   constructor(private readonly prisma: PrismaService, private readonly platform: EventPlatformService) {}
 
   @Get('meta')
-  meta() { return { cities: Object.keys(HUB_CITIES), audiences: AUDIENCES, topics: TOPICS }; }
+  meta() { return { cities: EVENT_CITIES, audiences: AUDIENCES, topics: TOPICS }; }
 
   @Get()
   async list(@Query(new ZodPipe(listQuery)) q: z.infer<typeof listQuery>, @CurrentUser() u?: AuthUser) {
     const where: Prisma.EventWhereInput = {
       status: 'PUBLISHED', visibility: 'PUBLIC', mergedIntoId: null, OR: [{ endsAt: { gte: new Date() } }, { endsAt: null, startsAt: { gte: new Date(Date.now() - 6 * 3600_000) } }],
-      ...(q.city ? { city: q.city } : {}), ...(q.country ? { country: q.country } : {}), ...(q.format.length ? { format: { in: q.format } } : {}),
+      ...(q.city.length ? { city: { in: q.city } } : {}), ...(q.country ? { country: q.country } : {}), ...(q.format.length ? { format: { in: q.format } } : {}),
       ...(q.price.length ? { priceType: { in: q.price } } : {}), ...(q.lang.length ? { language: { in: q.lang } } : {}),
       // Within a group any checked value matches; groups combine.
       ...(q.audience.length ? { audienceTags: { hasSome: q.audience } } : {}), ...(q.topic.length ? { topicTags: { hasSome: q.topic } } : {}),
@@ -150,7 +150,7 @@ export class EventsController {
     if (b.endsAt && b.endsAt <= b.startsAt) throw new ForbiddenException('End must be after start');
     const src = await this.prisma.eventSource.findFirst({ where: { type: 'ORGANIZER_SUBMISSION' } });
     const e = await this.prisma.event.create({ data: {
-      title: b.title, organizerName: b.organizerName, city: b.city, country: HUB_CITIES[b.city]!, startsAt: b.startsAt, endsAt: b.endsAt,
+      title: b.title, organizerName: b.organizerName, city: b.city, country: countryOf(b.city), startsAt: b.startsAt, endsAt: b.endsAt,
       venueName: b.venueName, canonicalUrl: b.canonicalUrl, format: b.format, priceType: b.priceType, audienceTags: b.audienceTags, topicTags: b.topicTags,
       summary: b.summary, language: b.language, submitterEmail: b.submitterEmail, createdByUserId: req.user?.id, status: 'PENDING_REVIEW',
     } });
@@ -173,7 +173,7 @@ export class InterestsController {
   @Get('interests')
   async get(@CurrentUser() u: AuthUser) {
     return (await this.prisma.eventInterestProfile.findUnique({ where: { userId: u.id } }))
-      ?? { cities: ['Vilnius'], audienceTags: [], topicTags: [], formats: [], languages: [], digestFrequency: 'NONE' };
+      ?? { cities: [], audienceTags: [], topicTags: [], formats: [], languages: [], digestFrequency: 'NONE' };
   }
 
   @Put('interests')

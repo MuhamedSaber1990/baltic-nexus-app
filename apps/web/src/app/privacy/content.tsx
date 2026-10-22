@@ -33,7 +33,7 @@ const BASES: [string, string][] = [
   ['To check role applications', 'before giving Investor, Business, Startup or Entrepreneur access: our legitimate interest in keeping the community trustworthy, Article 6(1)(f).'],
   ['To send the weekly digest', ': your consent, Article 6(1)(a). Turn it off any time in “For you”.'],
   ['To list public events', ': our legitimate interest in helping the ecosystem find events, Article 6(1)(f). You can object at any time.'],
-  ['To ask for and use feedback', ', and to report how investors take part in Vilnius events: our legitimate interest in improving events and the platform, Article 6(1)(f). Answering is optional, and you can object to the investor report by writing to us.'],
+  ['To ask for and use feedback', ', and to report how investors take part in events: our legitimate interest in improving events and the platform, Article 6(1)(f). Answering is optional, and you can object to the investor report by writing to us.'],
   ['To suggest people worth meeting', 'at events you attend, from the interests, goals, role and industry on your profile: our legitimate interest in helping attendees meet, Article 6(1)(f). Suggestions are computed by a transparent formula; the second opinion from Groq never decides who is shown. Hide yourself from an event’s guest list or turn off discovery to opt out.'],
   ['To answer your questions with the help assistant', 'and handle support requests: performance of a contract, Article 6(1)(b), and our legitimate interest in improving our help, Article 6(1)(f).'],
   ['To keep the service secure', '(logs, rate limits, sign-in attempt records, audit history): our legitimate interest in preventing abuse, Article 6(1)(f).'],

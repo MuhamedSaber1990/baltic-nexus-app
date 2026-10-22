@@ -71,7 +71,7 @@ export class AssistantTools {
         },
       },
       search_events: {
-        spec: fn('search_events', 'Search public upcoming Vilnius events by words in the title or summary, within the next days.', {
+        spec: fn('search_events', 'Search public upcoming events in Lithuania and online by words in the title or summary, within the next days.', {
           query: { type: 'string', description: 'Words to look for, e.g. "fintech" or "pitch". Empty for all.' },
           days: { type: 'integer', description: 'How many days ahead, 1 to 90. Default 30.' },
         }),

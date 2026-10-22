@@ -10,10 +10,10 @@ export function AboutContent() {
     <article className="prose">
       <div className="eyebrow">{t('About')}</div>
       <h1>{t('About Baltic Nexus')}</h1>
-      <p>{t('Baltic Nexus is a pilot built for the Vilnius startup community. It brings together things that are usually scattered across websites and inboxes: ecosystem events, the people and companies behind them, and anonymous ideas that investors and businesses can ask to hear more about.')}</p>
+      <p>{t('Baltic Nexus is a pilot built for the Lithuanian startup community. It brings together things that are usually scattered across websites and inboxes: ecosystem events, the people and companies behind them, and anonymous ideas that investors and businesses can ask to hear more about.')}</p>
 
       <h2>{t('Events')}</h2>
-      <p>{t('Events in Vilnius are collected from ecosystem calendars and from organizers who submit them. When the same event appears in several places, we show it once and keep a link to every source. Each listing says where it came from and when it was last checked.')}</p>
+      <p>{t('Events across Lithuania, and online events, are collected from public ecosystem calendars and from organizers who submit them. When the same event appears in several places, we show it once and keep a link to every source. Each listing says where it came from and when it was last checked.')}</p>
       <p>{t('If you run one of these calendars and want your events removed or attributed differently, write to')} {mail}. {t('We act on removal requests immediately.')}</p>
 
       <h2>{t('Deal flow')}</h2>

@@ -5,7 +5,7 @@ audience: visi
 ---
 
 ## Iš kur atsiranda renginiai?
-Renginiai surenkami iš patvirtintų Vilniaus ekosistemos kalendorių ir iš juos pridedančių organizatorių. Jei tas pats renginys skelbiamas keliose vietose, jis rodomas vieną kartą su nuorodomis į visus šaltinius. Prie kiekvieno nurodyta, iš kur jis paimtas ir kada tikrintas. Platformos renginiai kuriami tiesiai Baltic Nexus.
+Renginiai visoje Lietuvoje ir internetu surenkami iš patvirtintų viešų ekosistemos kalendorių ir iš juos pridedančių organizatorių. Sąrašą galite filtruoti pagal miestą. Jei tas pats renginys skelbiamas keliose vietose, jis rodomas vieną kartą su nuorodomis į visus šaltinius. Prie kiekvieno nurodyta, iš kur jis paimtas ir kada tikrintas. Platformos renginiai kuriami tiesiai Baltic Nexus.
 
 ## Kaip rasti renginius?
 Atidarykite „Renginiai“. Šoninėje juostoje pasirinkite temas, formatus ir datų intervalą. „Jums“ siūlo renginius pagal jūsų išsaugotus interesus, o renginius galite išsaugoti ir vėliau rasti skiltyje „Išsaugoti“.

@@ -7,6 +7,7 @@ import { fromLocalInput, toLocalInput } from '@/lib/format';
 import type { ImportedEvent } from './event-import';
 import { useCan } from './providers';
 import { Chips, ErrorBox, Field } from './ui';
+import { CitySelect } from './event-filters';
 import { Icon } from './icon';
 
 type OrgRef = { id: string; slug: string; name: string; kind: string };
@@ -56,6 +57,7 @@ export function EventShareForm({ imported, onSaved }: { imported: ImportedEvent;
   const [f, setF] = useState({
     title: imported.title ?? '', start: imported.startsAt ? toLocalInput(imported.startsAt) : '', end: imported.endsAt ? toLocalInput(imported.endsAt) : '',
     venueName: imported.venueName ?? '', address: imported.address ?? '', canonicalUrl: imported.canonicalUrl ?? '',
+    city: imported.city ?? (imported.format === 'ONLINE' ? 'Online' : 'Vilnius'),
     format: imported.format ?? 'IN_PERSON', priceType: imported.priceType ?? 'UNKNOWN', language: 'en',
     audienceTags: imported.audienceTags.slice(0, 6), topicTags: imported.topicTags.filter((x) => x !== 'Other').slice(0, 4), summary: (imported.summary ?? '').slice(0, 2000),
   });
@@ -70,7 +72,7 @@ export function EventShareForm({ imported, onSaved }: { imported: ImportedEvent;
     try {
       const r = await api<{ id: string; status: string }>('/events/import', { method: 'POST', json: {
         title: f.title, summary: f.summary || undefined, startsAt: fromLocalInput(f.start), endsAt: f.end ? fromLocalInput(f.end) : undefined,
-        venueName: f.venueName || undefined, address: f.address || undefined, canonicalUrl: f.canonicalUrl, format: f.format, priceType: f.priceType, language: f.language,
+        venueName: f.venueName || undefined, address: f.address || undefined, city: f.city, canonicalUrl: f.canonicalUrl, format: f.format, priceType: f.priceType, language: f.language,
         audienceTags: f.audienceTags, topicTags: f.topicTags,
         ...(organizer.mode === 'existing' ? { organizerOrgId: organizer.org.id } : { organizer: { name: organizer.name, url: organizer.url || null } }),
       } });
@@ -87,6 +89,7 @@ export function EventShareForm({ imported, onSaved }: { imported: ImportedEvent;
         <Field label={t('Ends (optional)')}><input id="share-end" className="field" type="datetime-local" value={f.end} onChange={set('end')} /></Field>
         <Field label={t('Venue or online link')}><input id="share-venue" className="field" value={f.venueName} onChange={set('venueName')} /></Field>
         <Field label={t('Address')}><input id="share-address" className="field" value={f.address} onChange={set('address')} /></Field>
+        <Field label={t('City')}><CitySelect id="share-city" value={f.city} onChange={(city) => setF({ ...f, city, ...(city === 'Online' ? { format: 'ONLINE' as const } : {}) })} /></Field>
         <Field label={t('Public event page')}><input id="share-url" className="field" type="url" required placeholder="https://" value={f.canonicalUrl} onChange={set('canonicalUrl')} /></Field>
         <Field label={t('Format')}><select className="field" value={f.format} onChange={set('format')}><option value="IN_PERSON">{t('In person')}</option><option value="ONLINE">{t('Online')}</option><option value="HYBRID">{t('Hybrid')}</option></select></Field>
         <Field label={t('Price')}><select className="field" value={f.priceType} onChange={set('priceType')}><option value="FREE">{t('Free')}</option><option value="PAID">{t('Paid')}</option><option value="UNKNOWN">{t('Not stated')}</option></select></Field>

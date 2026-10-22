@@ -5,7 +5,7 @@ audience: everyone
 ---
 
 ## Where do events come from?
-Events are collected from approved Vilnius ecosystem calendars and from organizers who add them. When the same event is listed in several places it is shown once with a link to every source. Each listing says where it came from and when it was last checked. Native events are created directly on Baltic Nexus.
+Events across Lithuania, and online events, are collected from approved public ecosystem calendars and from organizers who add them. You can filter the list by city. When the same event is listed in several places it is shown once with a link to every source. Each listing says where it came from and when it was last checked. Native events are created directly on Baltic Nexus.
 
 ## How do I find events?
 Open Events. Use the filters in the sidebar to choose topics, formats and a date range. "For you" suggests events from your saved interests, and you can save events to see them later under Saved.

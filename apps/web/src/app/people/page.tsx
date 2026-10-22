@@ -38,5 +38,5 @@ function People() {
 
 export default function Page() {
   const t = useT();
-  return <><PageHead eyebrow={t('Network')} title={t('People')} sub={t('Investors, businesses, startups and entrepreneurs in Vilnius.')} /><SignedIn what="people"><People /></SignedIn></>;
+  return <><PageHead eyebrow={t('Network')} title={t('People')} sub={t('Investors, businesses, startups and entrepreneurs in Lithuania.')} /><SignedIn what="people"><People /></SignedIn></>;
 }

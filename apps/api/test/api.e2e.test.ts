@@ -18,7 +18,7 @@ describe('Events Hub ingestion', () => {
     // Titles, venues and organizers are unique per run so events from earlier runs on the same date never look like duplicates.
     const items = [
       { externalId: `a-${RUN}`, title: `Founders ${RUN}`, startsAt: when, city: 'Vilnius', venueName: `Venue ${RUN}`, organizerName: `Org ${RUN}`, isOnline: false, text: 'founders climate' },
-      { externalId: `b-${RUN}`, title: `Kaunas Hack Day ${RUN}`, startsAt: when, city: 'Kaunas', isOnline: false, text: '' },
+      { externalId: `b-${RUN}`, title: `Riga Hack Day ${RUN}`, startsAt: when, city: 'Riga', isOnline: false, text: '' },
     ];
     const adapters = { test: async () => items };
     expect(await ing.fetchSource(src.id, adapters)).toEqual({ skipped: true });
@@ -27,7 +27,7 @@ describe('Events Hub ingestion', () => {
     const first = await ing.fetchSource(src.id, adapters);
     expect(first.counts).toMatchObject({ published: 1, held: 1 });
     const held = await prisma.rawEventRecord.findFirst({ where: { externalId: `b-${RUN}` } });
-    expect(held.holdReason).toBe('City outside hub (Kaunas)');
+    expect(held.holdReason).toBe('Outside Lithuania (Riga)');
 
     // Same items again: nothing changes.
     expect((await ing.fetchSource(src.id, adapters)).counts).toMatchObject({ unchanged: 2 });
@@ -38,6 +38,11 @@ describe('Events Hub ingestion', () => {
     expect((await ing.fetchSource(src2.id, { test2: async () => dup })).counts).toMatchObject({ merged: 1 });
     const ev = await prisma.event.findFirst({ where: { title: `Founders ${RUN}` }, include: { links: true } });
     expect(ev.links).toHaveLength(2);
+
+    // The same title at the same time in another city is a different event.
+    const kaunas = [{ ...dup[0]!, externalId: `k-${RUN}`, city: 'Kaunas', url: 'https://feed2.example/k' }];
+    expect((await ing.fetchSource(src2.id, { test2: async () => kaunas })).counts).toMatchObject({ published: 1 });
+    expect(await prisma.event.count({ where: { title: { startsWith: `Founders ${RUN}` }, mergedIntoId: null } })).toBe(2);
   });
 });
 

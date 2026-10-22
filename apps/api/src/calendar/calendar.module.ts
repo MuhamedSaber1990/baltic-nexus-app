@@ -255,7 +255,7 @@ export class DashboardController {
       this.prisma.meeting.count({ where: { OR: [{ organizerId: u.id }, { inviteeId: u.id }], status: 'ACCEPTED', startsAt: { gte: now, lte: new Date(now.getTime() + 7 * 86_400_000) } } }),
     ]);
     const going = new Set(attending.map((a) => a.event.id));
-    const suggested = (await matchEvents(this.prisma, { cities: ['Vilnius'], audienceTags: [], topicTags: profile?.interests ?? [], formats: [], languages: [] }, 30))
+    const suggested = (await matchEvents(this.prisma, { cities: [], audienceTags: [], topicTags: profile?.interests ?? [], formats: [], languages: [] }, 30))
       .filter((e) => !going.has(e.id)).slice(0, 5);
     return {
       attending: attending.map((a) => ({ status: a.status, ...a.event })),

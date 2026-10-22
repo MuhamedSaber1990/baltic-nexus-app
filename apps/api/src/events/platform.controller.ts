@@ -12,7 +12,7 @@ import { hashToken, newToken } from '../common/tokens.js';
 import { Limit } from '../common/rate-limit.js';
 import { SessionService } from '../auth/session.service.js';
 import { publicPerson } from '../directory/people.controller.js';
-import { AUDIENCES, TOPICS } from './taxonomy.js';
+import { AUDIENCES, EVENT_CITIES, TOPICS, countryOf } from './taxonomy.js';
 import { ATTENDING, EventPlatformService } from './platform.service.js';
 import { config } from '../config.js';
 import { MatchingService } from '../ai/ai.module.js';
@@ -24,6 +24,8 @@ const nativeFields = z.object({
   endsAt: z.coerce.date(),
   venueName: z.string().trim().max(200).optional(),
   address: z.string().trim().max(300).optional(),
+  // No default: .partial() keeps defaults, so an edit without a city would move the event to Vilnius.
+  city: z.enum(EVENT_CITIES).optional(),
   format: z.enum(['IN_PERSON', 'ONLINE', 'HYBRID']).default('IN_PERSON'),
   language: z.enum(['en', 'lt', 'lv', 'et']).default('en'),
   audienceTags: z.array(z.enum(AUDIENCES)).max(6).default([]),
@@ -61,7 +63,7 @@ export class EventPlatformController {
 
   // ----------------------------------------------------------------- organizing
 
-  /** Creates a native event in Vilnius. Investors, Businesses and admins publish directly; Startups and Entrepreneurs wait for an admin. */
+  /** Creates a native event in Lithuania or online. Investors, Businesses and admins publish directly; Startups and Entrepreneurs wait for an admin. */
   @Post('events/native')
   @Can('events.create')
   async create(@CurrentUser() u: AuthUser, @Body(new ZodPipe(nativeFields)) b: z.infer<typeof nativeFields>) {
@@ -74,7 +76,7 @@ export class EventPlatformController {
       organizerName = m.page.name;
     }
     const direct = can(u, 'events.createDirect');
-    const e = await this.prisma.event.create({ data: { ...b, origin: 'NATIVE', city: 'Vilnius', country: 'Lithuania', priceType: 'FREE', organizerName,
+    const e = await this.prisma.event.create({ data: { ...b, origin: 'NATIVE', city: b.city ?? 'Vilnius', country: countryOf(b.city ?? 'Vilnius'), priceType: 'FREE', organizerName,
       createdByUserId: u.id, status: direct ? 'PUBLISHED' : 'PENDING_REVIEW', publishedAt: direct ? new Date() : null } });
     await this.audit.record(`user:${u.id}`, 'event.create_native', 'Event', e.id, { direct });
     if (!direct) await this.mail.alertAdmins(`native-event-${e.id}`, 'An event is waiting for approval', `${u.displayName} created "${e.title}". Review it: ${config().WEB_ORIGIN}/admin/events`);
@@ -87,7 +89,7 @@ export class EventPlatformController {
     if (e.origin !== 'NATIVE') throw new BadRequestException('Imported events are edited from the admin review page.');
     checkTimes({ startsAt: b.startsAt ?? e.startsAt, endsAt: b.endsAt ?? e.endsAt ?? undefined, registrationClosesAt: b.registrationClosesAt });
     const { organizerPageId: _ignored, ...rest } = b;
-    const updated = await this.prisma.event.update({ where: { id }, data: rest });
+    const updated = await this.prisma.event.update({ where: { id }, data: { ...rest, ...(rest.city ? { country: countryOf(rest.city) } : {}) } });
     await this.audit.record(`user:${u.id}`, 'event.edit', 'Event', id, { fields: Object.keys(rest) });
     return updated;
   }
@@ -221,7 +223,7 @@ export class EventPlatformController {
       const inv = existing ? await this.prisma.eventInvite.update({ where: { id: existing.id }, data }) : await this.prisma.eventInvite.create({ data });
       const link = user ? `${config().WEB_ORIGIN}/events/${id}` : `${config().WEB_ORIGIN}/invite/event/${token}`;
       await this.mail.send({ key: `event-invite:${inv.id}:${inv.tokenHash.slice(0, 8)}`, type: 'event.invite', to: email, subject: `${u.displayName} invited you: ${e.title}`,
-        text: `Hello${user ? ` ${user.displayName}` : ''},\n\n${u.displayName} invited you to ${e.title} on ${vilnius(e.startsAt)} at ${e.venueName ?? 'Vilnius'}.${b.message ? `\n\n${b.message}` : ''}\n\n${user ? 'See the event and accept' : 'Create your free Baltic Nexus account and accept'}: ${link}\n\nThe invitation is valid for ${INVITE_DAYS} days.\n` });
+        text: `Hello${user ? ` ${user.displayName}` : ''},\n\n${u.displayName} invited you to ${e.title} on ${vilnius(e.startsAt)} at ${e.venueName ?? e.city}.${b.message ? `\n\n${b.message}` : ''}\n\n${user ? 'See the event and accept' : 'Create your free Baltic Nexus account and accept'}: ${link}\n\nThe invitation is valid for ${INVITE_DAYS} days.\n` });
       sent++;
     }
     await this.audit.record(`user:${u.id}`, 'event.invites_sent', 'Event', id, { sent, skipped });

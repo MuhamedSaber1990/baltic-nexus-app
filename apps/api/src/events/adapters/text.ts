@@ -103,7 +103,7 @@ export function parsePlace(text: string, nearDateIndex?: number): ParsedPlace {
   }
   if (isOnline) return { isOnline };
   // Last resort: whole text, ignoring organisation names that contain a city.
-  const c = detectCity(t.replace(/Vilnius Founders|Startup Lithuania|Tech-Park Kaunas/gi, ' '));
+  const c = detectCity(t.replace(/Vilnius Founders|Startup Lithuania/gi, ' '));
   return { city: c, isOnline };
 }
 

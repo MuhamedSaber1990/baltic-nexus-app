@@ -1,19 +1,19 @@
 /** Lithuanian texts for the home page, keyed by the English text. */
 const lt: Record<string, string> = {
-  'Coming up in Vilnius': 'Netrukus Vilniuje',
+  'Coming up in Lithuania': 'Netrukus Lietuvoje',
   'Loading events…': 'Įkeliami renginiai…',
   'New events are added as organizers publish them.': 'Nauji renginiai atsiranda, kai organizatoriai juos paskelbia.',
-  'All Vilnius events': 'Visi Vilniaus renginiai',
+  'All events': 'Visi renginiai',
   'upcoming events': 'artėjantys renginiai',
   'members': 'nariai',
   'ideas looking for investors': 'idėjos ieško investuotojų',
-  'Where Vilnius startups, investors and companies meet': 'Kur susitinka Vilniaus startuoliai, investuotojai ir įmonės',
+  'Where Lithuanian startups, investors and companies meet': 'Kur susitinka Lietuvos startuoliai, investuotojai ir įmonės',
   'Find the events worth your time, see who is going, and meet the right people — with verified company profiles and ideas that stay anonymous until their authors say yes.':
     'Raskite vertus jūsų laiko renginius, pažiūrėkite, kas juose dalyvauja, ir susitikite su tinkamais žmonėmis – su patikrintais įmonių profiliais ir idėjomis, kurios lieka anoniminės, kol jų autoriai sutinka.',
   'Open your dashboard': 'Atidaryti apžvalgą',
   'Join with your email': 'Prisijungti su el. paštu',
   'Free to join. You sign in with a one-time code sent to your email.': 'Prisijungti nemokama. Prisijungiate vienkartiniu kodu, atsiųstu el. paštu.',
-  'Built for everyone who makes deals happen in Vilnius': 'Sukurta visiems, kurie Vilniuje kuria sandorius',
+  'Built for everyone who makes deals happen in Lithuania': 'Sukurta visiems, kurie Lietuvoje kuria sandorius',
   'How it works': 'Kaip tai veikia',
   'Know who you are dealing with': 'Žinokite, su kuo bendraujate',
   'Every organization gets a trust score from 0 to 100, built from the Lithuanian company register, public company data and documents it provides. The page shows every point and where it came from.':
@@ -23,7 +23,7 @@ const lt: Record<string, string> = {
   'Ideas show only an anonymous card until the author accepts your request.': 'Kol autorius nepriima jūsų prašymo, idėja rodoma tik kaip anoniminė kortelė.',
   'Investors are verified by hand; startups are verified by their startup hub.': 'Investuotojus tikriname rankiniu būdu, startuolius patvirtina jų startuolių centras.',
   'Data is stored in the EU. One sign-in cookie, no advertising or tracking.': 'Duomenys saugomi ES. Vienas prisijungimo slapukas, jokios reklamos ar sekimo.',
-  'Your next meeting in Vilnius starts here': 'Jūsų kitas susitikimas Vilniuje prasideda čia',
+  'Your next meeting in Lithuania starts here': 'Jūsų kitas susitikimas Lietuvoje prasideda čia',
   'Investors': 'Investuotojai',
   'See who is raising before you meet them': 'Matykite, kas ieško investicijų, dar prieš susitikdami',
   'Ask for details on anonymous ideas': 'Prašykite išsamesnės informacijos apie anonimines idėjas',

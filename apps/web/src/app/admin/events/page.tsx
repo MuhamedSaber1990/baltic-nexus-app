@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { api, useApi } from '@/lib/api';
 import { AdminOnly } from '@/components/admin-only';
 import { Empty, PageHead, Status } from '@/components/ui';
+import { CitySelect } from '@/components/event-filters';
 import { useToast } from '@/components/providers';
 import { useFormat, useT } from '@/lib/i18n';
 
@@ -16,12 +17,13 @@ interface Review {
 function HeldRow({ h, onDone }: { h: Review['held'][number]; onDone: () => void }) {
   const [open, setOpen] = useState(false);
   const [venue, setVenue] = useState(h.venueName ?? '');
+  const [city, setCity] = useState('Vilnius');
   const toast = useToast();
   const t = useT();
   const f = useFormat();
   const dt = (d: string) => `${f.date(d)} · ${f.time(d)}`;
   async function publish() {
-    try { await api(`/admin/events/held/${h.id}/publish`, { method: 'POST', json: { city: 'Vilnius', venueName: venue || undefined } }); toast(t('Published.')); onDone(); }
+    try { await api(`/admin/events/held/${h.id}/publish`, { method: 'POST', json: { city, venueName: venue || undefined } }); toast(t('Published.')); onDone(); }
     catch (e) { toast((e as Error).message, 'error'); }
   }
   async function dismiss() { await api(`/admin/events/held/${h.id}/dismiss`, { method: 'POST' }); toast(t('Dismissed.')); onDone(); }
@@ -31,7 +33,7 @@ function HeldRow({ h, onDone }: { h: Review['held'][number]; onDone: () => void 
         <b>{h.title}</b><div className="small muted">{h.startsAt ? dt(h.startsAt) : t('No date')} · {h.city ?? t('no city')} · {h.source.name} {h.url && <a href={h.url} target="_blank" rel="noopener noreferrer">{t('source')} ↗</a>}</div>
         {open && (
           <div className="row" style={{ marginTop: 10 }}>
-            <span className="badge">Vilnius</span>
+            <div style={{ maxWidth: 200 }}><CitySelect value={city} onChange={setCity} /></div>
             <input className="field" style={{ maxWidth: 280 }} placeholder={t('Venue')} value={venue} onChange={(e) => setVenue(e.target.value)} />
             <button className="btn small" onClick={publish}>{t('Publish')}</button>
           </div>

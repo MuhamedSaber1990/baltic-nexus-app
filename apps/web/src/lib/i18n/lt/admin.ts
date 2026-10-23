@@ -1,5 +1,6 @@
 /** Lithuanian texts for the admin area, keyed by the English text. */
 const lt: Record<string, string> = {
+  'No sources yet. Add the first candidate source below.': 'Šaltinių dar nėra. Žemiau pridėkite pirmąjį kandidatą.',
   // Organizations and trust
   'Badge granted.': 'Ženklelis suteiktas.',
   'Badge revoked.': 'Ženklelis atšauktas.',

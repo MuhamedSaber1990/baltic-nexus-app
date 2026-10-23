@@ -1,7 +1,7 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { api, apiUrl } from '@/lib/api';
-import { LocaleProvider, type Locale } from '@/lib/i18n';
+import { api, apiUrl, LOAD_FAILED } from '@/lib/api';
+import { LocaleProvider, useT, type Locale } from '@/lib/i18n';
 
 export type AccountType = 'GENERAL' | 'INVESTOR' | 'BUSINESS' | 'STARTUP' | 'ENTREPRENEUR';
 export interface Me {
@@ -44,6 +44,7 @@ export function Providers({ children }: { children: ReactNode }) {
     <SessionCtx.Provider value={{ me, refresh }}>
       <LocaleProvider accountLocale={me?.locale} onChange={(l) => { if (me?.user) void api('/me/locale', { method: 'POST', json: { locale: l } }).catch(() => {}); }}>
         <ToastCtx.Provider value={show}>
+          <LoadFailedToast show={show} />
           {children}
           {toast && <div className={`toast ${toast.kind === 'error' ? 'error' : ''}`} role="status">{toast.msg}</div>}
         </ToastCtx.Provider>
@@ -72,4 +73,15 @@ export function useGovCan() {
   const { me } = useSession();
   const caps = me?.gov?.capabilities;
   return useCallback((action: string) => !!caps?.includes(action), [caps]);
+}
+
+/** One toast for any data load that failed on the server or the network (see useApi). */
+function LoadFailedToast({ show }: { show: (msg: string, kind?: 'ok' | 'error') => void }) {
+  const t = useT();
+  useEffect(() => {
+    const onFail = () => show(t('Something could not be loaded. Check your connection and reload the page.'), 'error');
+    window.addEventListener(LOAD_FAILED, onFail);
+    return () => window.removeEventListener(LOAD_FAILED, onFail);
+  }, [show, t]);
+  return null;
 }

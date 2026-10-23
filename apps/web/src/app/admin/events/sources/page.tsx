@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { api, apiUrl, useApi } from '@/lib/api';
 import { AdminOnly } from '@/components/admin-only';
-import { ErrorBox, Field, PageHead, Status } from '@/components/ui';
+import { Empty, ErrorBox, Field, Loading, PageHead, Status } from '@/components/ui';
 import { useToast } from '@/components/providers';
 import { label } from '@/lib/format';
 import { useFormat, useT } from '@/lib/i18n';
@@ -69,7 +69,7 @@ function CrawlEditor({ s, onDone }: { s: Src; onDone: () => void }) {
 }
 
 function Sources() {
-  const { data, reload } = useApi<Src[]>('/admin/events/sources');
+  const { data, error, loading, reload } = useApi<Src[]>('/admin/events/sources');
   const toast = useToast();
   const t = useT();
   const fm = useFormat();
@@ -115,7 +115,11 @@ function Sources() {
     <div className="stack">
       <div className="between"><span className="small muted">{t('Every run of every source is recorded; download them all for the evaluation.')}</span>
         <a className="btn secondary small" href={apiUrl('/admin/events/sources/runs.csv')}>{t('Download runs CSV')}</a></div>
-      <div className="tablewrap"><table className="table"><thead><tr><th>{t('Source')}</th><th>{t('Type')}</th><th>{t('Status')}</th><th>{t('Last fetch')}</th><th>{t('Terms')}</th><th></th></tr></thead><tbody>
+      {/* A failed load used to look like an empty register. */}
+      <ErrorBox error={error} />
+      {!data && loading && <Loading />}
+      {data && !data.length && <Empty>{t('No sources yet. Add the first candidate source below.')}</Empty>}
+      {!!data?.length && <div className="tablewrap"><table className="table"><thead><tr><th>{t('Source')}</th><th>{t('Type')}</th><th>{t('Status')}</th><th>{t('Last fetch')}</th><th>{t('Terms')}</th><th></th></tr></thead><tbody>
         {data?.map((s) => (
           <React.Fragment key={s.id}>
           <tr>
@@ -137,7 +141,7 @@ function Sources() {
           {editing === s.id && <tr key={`${s.id}-crawl`}><td colSpan={6}><CrawlEditor s={s} onDone={() => { setEditing(undefined); reload(); }} /></td></tr>}
           {runsOf === s.id && <tr key={`${s.id}-runs`}><td colSpan={6}><Runs s={s} /></td></tr>}
         </React.Fragment>))}
-      </tbody></table></div>
+      </tbody></table></div>}
       <form className="panel" onSubmit={add}>
         <p className="sectiontitle">{t('Add a candidate source')}</p>
         <p className="small muted">{t('New sources start as Candidate. Nothing is fetched until you record a terms check and approve it.')}</p>

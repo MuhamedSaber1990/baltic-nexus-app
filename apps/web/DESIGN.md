@@ -65,12 +65,17 @@ Fonts: `--font-body` (DM Sans) for text, `--font-head` (Manrope) for headings, `
 | Chips and choices | `.chip` / `.chip.on`, `.check`, `.choice` |
 | Status | `Status` component (`.badge.ok`, `.warn`, `.info`, `.bad`) |
 | Tags | `.tags`, `.tag`, `.tag.place` |
-| Tables | `.tablewrap` around `table.table` |
+| Tables | `.tablewrap` around `table.table`; add `stackable` and a `data-label` on each cell after the first to show rows as cards on phones |
 | Lists | `.list` with `.listrow` |
 | Empty, loading, error | `Empty`, `Loading`, `ErrorBox` components |
+| Spacing and link helpers | `.m0` (no margin), `.linkreset` (a link that looks like its text) |
 | Notices | `.notice`, `.notice.warn`, `.notice.bad` |
 | Figures | `.metrics` with `.metric` (number in `strong`, label in `span`) |
 | Icons | `Icon` component (`src/components/icon.tsx`): 24 px grid, 1.7 stroke, hidden from screen readers unless given a `label` |
+
+## Loading data
+
+Load page data with `useApi`. Show `Loading` while it loads, `ErrorBox` with its `error` when it fails, and `Empty` when the list is empty, so a failed load never looks like an empty page. When a load fails because of the server or the network, `useApi` also shows a toast for the whole app.
 
 ## Breakpoints
 

@@ -35,6 +35,9 @@ export async function api<T = unknown>(path: string, init: RequestInit & { json?
 
 interface State<T> { key: string | null; data?: T; error?: ApiError }
 
+/** Window event sent when a page's data could not be loaded because of a server or network error. */
+export const LOAD_FAILED = 'bn:load-failed';
+
 /** Load data for `path` (null skips). State changes only when a response arrives, never synchronously in the effect. */
 export function useApi<T = unknown>(path: string | null) {
   const [nonce, setNonce] = useState(0);
@@ -43,7 +46,12 @@ export function useApi<T = unknown>(path: string | null) {
   useEffect(() => {
     if (path === null) return;
     let live = true;
-    api<T>(path).then((data) => { if (live) setState({ key, data }); }, (error: ApiError) => { if (live) setState((s) => ({ key, data: s.data, error })); });
+    api<T>(path).then((data) => { if (live) setState({ key, data }); }, (error: ApiError) => {
+      if (!live) return;
+      setState((s) => ({ key, data: s.data, error }));
+      // Many pages show only their data; tell the person when the server or the network failed, so a failed load never looks empty.
+      if (!(error instanceof ApiError) || error.status >= 500) window.dispatchEvent(new CustomEvent(LOAD_FAILED));
+    });
     return () => { live = false; };
   }, [path, key]);
   const reload = useCallback(() => setNonce((n) => n + 1), []);

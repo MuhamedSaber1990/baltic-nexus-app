@@ -1,5 +1,8 @@
 /** Lithuanian texts for the events area, keyed by the English text. */
 const lt: Record<string, string> = {
+  'More towns': 'Kiti miestai',
+  'Cities': 'Miestai',
+  'Towns': 'Kiti miestai',
   'Add an event': 'Pridėti renginį',
   'An admin approves your event before it is listed. You can already share codes and invitations meanwhile.': 'Administratorius patvirtina renginį prieš jį paskelbiant. Tuo metu jau galite dalintis kodais ir kvietimais.',
   'An admin checks every submission before it appears in the Events Hub. We email you at {email} if anything is unclear.': 'Administratorius peržiūri kiekvieną pateiktą renginį prieš jį paskelbiant Renginių centre. Jei kas nors neaišku, parašysime adresu {email}.',

@@ -1,13 +1,35 @@
 /** Shared Events Hub vocabulary (MVP.md "Normalization and taxonomy"). */
-/** Events publish anywhere in Lithuania. Other cities are recognized so imports there are held with a clear reason. */
-export const HUB_CITIES: Record<string, string> = Object.fromEntries([
+/**
+ * Smaller Lithuanian towns, with their locative form ("Šakiuose"). Events there publish like events in the main
+ * cities; the web app lists them under "More towns". Genitive forms are left out on purpose: they are also
+ * street names ("Trakų g." and "Molėtų pl." are in Vilnius).
+ */
+const TOWNS: Record<string, string[]> = {
+  Šakiai: ['Šakiuose'], Anykščiai: ['Anykščiuose'], Biržai: ['Biržuose'], Elektrėnai: ['Elektrėnuose'],
+  Ignalina: ['Ignalinoje'], Jurbarkas: ['Jurbarke'], Kaišiadorys: ['Kaišiadoryse'], Kalvarija: ['Kalvarijoje'],
+  'Kazlų Rūda': ['Kazlų Rūdoje'], Kelmė: ['Kelmėje'], Kretinga: ['Kretingoje'], Kupiškis: ['Kupiškyje'],
+  Lazdijai: ['Lazdijuose'], Molėtai: ['Molėtuose'], 'Naujoji Akmenė': ['Naujojoje Akmenėje'], Akmenė: ['Akmenėje'],
+  Pagėgiai: ['Pagėgiuose'], Pakruojis: ['Pakruojyje'], Pasvalys: ['Pasvalyje'], Plungė: ['Plungėje'],
+  Prienai: ['Prienuose'], Radviliškis: ['Radviliškyje'], Raseiniai: ['Raseiniuose'], Rietavas: ['Rietave'],
+  Rokiškis: ['Rokiškyje'], Skuodas: ['Skuode'], Šalčininkai: ['Šalčininkuose'], Šilalė: ['Šilalėje'],
+  Šilutė: ['Šilutėje'], Širvintos: ['Širvintose'], Švenčionys: ['Švenčionyse'], Trakai: ['Trakuose'],
+  Varėna: ['Varėnoje'], Vilkaviškis: ['Vilkaviškyje'], Zarasai: ['Zarasuose'], Joniškis: ['Joniškyje'],
+  Gargždai: ['Gargžduose'], Garliava: ['Garliavoje'], Grigiškės: ['Grigiškėse'], Lentvaris: ['Lentvaryje'],
+  Kuršėnai: ['Kuršėnuose'],
+};
+export const TOWN_NAMES = Object.keys(TOWNS).sort((x, y) => x.localeCompare(y, 'lt'));
+export const TOWN_ALIASES: Record<string, string> = Object.fromEntries(Object.entries(TOWNS).flatMap(([town, forms]) => forms.map((f) => [f, town])));
+/** The main cities, shown first in filters and forms. */
+export const MAIN_CITIES = [
   'Vilnius', 'Kaunas', 'Klaipėda', 'Šiauliai', 'Panevėžys', 'Alytus', 'Marijampolė', 'Mažeikiai', 'Jonava', 'Utena',
   'Kėdainiai', 'Telšiai', 'Tauragė', 'Ukmergė', 'Visaginas', 'Palanga', 'Druskininkai', 'Birštonas', 'Neringa',
-].map((c) => [c, 'Lithuania']));
+];
+/** Events publish anywhere in Lithuania. Other cities are recognized so imports there are held with a clear reason. */
+export const HUB_CITIES: Record<string, string> = Object.fromEntries([...MAIN_CITIES, ...TOWN_NAMES].map((c) => [c, 'Lithuania']));
 /** City used for events that happen only online. They publish like any Lithuanian event. */
 export const ONLINE_CITY = 'Online';
 /** Every city an event can be stored under, for forms and filters. */
-export const EVENT_CITIES = ['Vilnius', ...Object.keys(HUB_CITIES).filter((c) => c !== 'Vilnius'), ONLINE_CITY] as [string, ...string[]];
+export const EVENT_CITIES = [...MAIN_CITIES, ONLINE_CITY, ...TOWN_NAMES] as [string, ...string[]];
 /** Country stored with an event city; online events count as Lithuanian. */
 export const countryOf = (city: string) => HUB_CITIES[city] ?? 'Lithuania';
 /**
@@ -55,27 +77,6 @@ const ABROAD_LT: Record<string, string[]> = {
 /** Every Lithuanian or local spelling of a place abroad, mapped to the name stored and shown in hold reasons. */
 export const ABROAD_ALIASES: Record<string, string> = Object.fromEntries(Object.entries(ABROAD_LT).flatMap(([city, names]) => names.map((n) => [n, city])));
 
-/**
- * Lithuanian towns that are not on the city list, with their locative form ("Šakiuose"). Genitive forms are left out
- * on purpose: they are also street names ("Trakų g." and "Molėtų pl." are in Vilnius).
- * Their events are real Lithuanian events, but the city filter has no entry for them yet, so they are held with
- * a clear reason for an admin instead of taking "Vilnius" from an address elsewhere on the page.
- */
-const TOWNS: Record<string, string[]> = {
-  Šakiai: ['Šakiuose'], Anykščiai: ['Anykščiuose'], Biržai: ['Biržuose'], Elektrėnai: ['Elektrėnuose'],
-  Ignalina: ['Ignalinoje'], Jurbarkas: ['Jurbarke'], Kaišiadorys: ['Kaišiadoryse'], Kalvarija: ['Kalvarijoje'],
-  'Kazlų Rūda': ['Kazlų Rūdoje'], Kelmė: ['Kelmėje'], Kretinga: ['Kretingoje'], Kupiškis: ['Kupiškyje'],
-  Lazdijai: ['Lazdijuose'], Molėtai: ['Molėtuose'], 'Naujoji Akmenė': ['Naujojoje Akmenėje'], Akmenė: ['Akmenėje'],
-  Pagėgiai: ['Pagėgiuose'], Pakruojis: ['Pakruojyje'], Pasvalys: ['Pasvalyje'], Plungė: ['Plungėje'],
-  Prienai: ['Prienuose'], Radviliškis: ['Radviliškyje'], Raseiniai: ['Raseiniuose'], Rietavas: ['Rietave'],
-  Rokiškis: ['Rokiškyje'], Skuodas: ['Skuode'], Šalčininkai: ['Šalčininkuose'], Šilalė: ['Šilalėje'],
-  Šilutė: ['Šilutėje'], Širvintos: ['Širvintose'], Švenčionys: ['Švenčionyse'], Trakai: ['Trakuose'],
-  Varėna: ['Varėnoje'], Vilkaviškis: ['Vilkaviškyje'], Zarasai: ['Zarasuose'], Joniškis: ['Joniškyje'],
-  Gargždai: ['Gargžduose'], Garliava: ['Garliavoje'], Grigiškės: ['Grigiškėse'], Lentvaris: ['Lentvaryje'],
-  Kuršėnai: ['Kuršėnuose'],
-};
-export const OTHER_LT_TOWNS = Object.keys(TOWNS);
-export const TOWN_ALIASES: Record<string, string> = Object.fromEntries(Object.entries(TOWNS).flatMap(([town, forms]) => forms.map((f) => [f, town])));
 
 
 export const AUDIENCES = ['Startups', 'Investors', 'Researchers and scientists', 'Corporate and innovation teams', 'Students', 'Public sector'] as const;

@@ -14,7 +14,7 @@ export default function EventsPage() {
   const [f, setF] = useState<EventFilterState>(NO_FILTERS);
   const qs = useMemo(() => filterQuery(f), [f]);
   const { data, error, loading, setData } = useApi<EventItem[]>(`/events?${qs}`);
-  const { data: meta } = useApi<{ cities: string[]; audiences: string[]; topics: string[] }>('/events/meta');
+  const { data: meta } = useApi<{ cities: string[]; towns?: string[]; audiences: string[]; topics: string[] }>('/events/meta');
   const { me } = useSession();
   const toast = useToast();
   const router = useRouter();

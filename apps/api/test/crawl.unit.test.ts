@@ -148,9 +148,10 @@ describe('places named in Lithuanian', () => {
     expect(detectCity('Varšuva Mokamas')).toBe('Warsaw');
     expect(evaluate(item('Berlin'), now)).toEqual({ ok: false, reason: 'Outside the Baltics (Berlin)' });
   });
-  it('holds events in towns that are not on the city list, with the town named', () => {
+  it('publishes events in smaller towns under the town, not under Vilnius from the footer', () => {
     expect(detectCity('„Spiečius“ Šakiuose, Bažnyčios g. 4 … Vilnius, Lietuva')).toBe('Šakiai');
-    expect(evaluate(item('Šakiai'), now)).toEqual({ ok: false, reason: 'Lithuanian town not on the city list (Šakiai)' });
+    expect(detectCity('Molėtai, Vilniaus g. 1')).toBe('Molėtai');
+    expect(evaluate(item('Šakiai'), now)).toEqual({ ok: true });
   });
   it('does not read street names as towns', () => {
     expect(detectCity('Trakų g. 7, Vilnius')).toBe('Vilnius');

@@ -21,13 +21,20 @@ const FORMATS: [string, string][] = [['IN_PERSON', 'In person'], ['ONLINE', 'Onl
 const PRICES: [string, string][] = [['FREE', 'Free'], ['PAID', 'Paid']];
 const LANGS: [string, string][] = [['en', 'English'], ['lt', 'Lithuanian'], ['lv', 'Latvian'], ['et', 'Estonian']];
 
-function Group({ title, options, value, onChange }: { title: string; options: [string, string][]; value: string[]; onChange: (v: string[]) => void }) {
+function Group({ title, options, value, onChange, more }: { title: string; options: [string, string][]; value: string[]; onChange: (v: string[]) => void; more?: { label: string; options: [string, string][] } }) {
   const t = useT();
+  const check = ([v, l]: [string, string]) => (
+    <label key={v} className="filtercheck"><input type="checkbox" checked={value.includes(v)} onChange={(e) => onChange(e.target.checked ? [...value, v] : value.filter((x) => x !== v))} /><span>{t(l)}</span></label>);
   return (
     <fieldset className="filtergroup">
       <legend>{t(title)}</legend>
-      {options.map(([v, l]) => (
-        <label key={v} className="filtercheck"><input type="checkbox" checked={value.includes(v)} onChange={(e) => onChange(e.target.checked ? [...value, v] : value.filter((x) => x !== v))} /><span>{t(l)}</span></label>))}
+      {options.map(check)}
+      {/* A long tail of options stays folded away, and opens by itself when one of them is chosen. */}
+      {more && more.options.length > 0 && (
+        <details className="filtermore" open={more.options.some(([v]) => value.includes(v)) || undefined}>
+          <summary>{t(more.label)} ({more.options.length})</summary>
+          {more.options.map(check)}
+        </details>)}
     </fieldset>
   );
 }
@@ -35,12 +42,20 @@ function Group({ title, options, value, onChange }: { title: string; options: [s
 /** A city where an event can take place, from the Events Hub's list (every Lithuanian city, and Online). */
 export function CitySelect({ id, value, onChange, placeholder }: { id?: string; value: string; onChange: (city: string) => void; placeholder?: string }) {
   const t = useT();
-  const { data } = useApi<{ cities: string[] }>('/events/meta');
+  const { data } = useApi<{ cities: string[]; towns?: string[] }>('/events/meta');
   const cities = data?.cities ?? (value ? [value] : []);
+  const towns = new Set(data?.towns ?? []);
+  const option = (c: string) => <option key={c} value={c}>{c === 'Online' ? t('Online') : c}</option>;
   return (
     <select id={id} className="field" value={value} onChange={(e) => onChange(e.target.value)} aria-label={placeholder}>
       {placeholder && <option value="" disabled>{placeholder}</option>}
-      {(!value || cities.includes(value) ? cities : [value, ...cities]).map((c) => <option key={c} value={c}>{c === 'Online' ? t('Online') : c}</option>)}
+      {value && !cities.includes(value) && option(value)}
+      {towns.size ? (
+        <>
+          <optgroup label={t('Cities')}>{cities.filter((c) => !towns.has(c)).map(option)}</optgroup>
+          <optgroup label={t('Towns')}>{cities.filter((c) => towns.has(c)).map(option)}</optgroup>
+        </>
+      ) : cities.map(option)}
     </select>
   );
 }
@@ -48,7 +63,7 @@ export function CitySelect({ id, value, onChange, placeholder }: { id?: string; 
 const ymd = (d: Date) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Vilnius' }).format(d);
 
 /** The left sidebar on /events: checkboxes per group and a date range. Collapses behind a button on small screens. */
-export function EventFilters({ value, onChange, meta }: { value: EventFilterState; onChange: (f: EventFilterState) => void; meta?: { cities: string[]; audiences: string[]; topics: string[] } }) {
+export function EventFilters({ value, onChange, meta }: { value: EventFilterState; onChange: (f: EventFilterState) => void; meta?: { cities: string[]; towns?: string[]; audiences: string[]; topics: string[] } }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [now] = useState(() => Date.now());
@@ -70,7 +85,8 @@ export function EventFilters({ value, onChange, meta }: { value: EventFilterStat
             <button type="button" className="chip" onClick={() => range(30)}>{t('Next 30 days')}</button>
           </div>
         </fieldset>
-        <Group title="City" options={(meta?.cities ?? []).map((x) => [x, x === 'Online' ? 'Online' : x])} value={value.city} onChange={set('city')} />
+        <Group title="City" options={(meta?.cities ?? []).filter((x) => !meta?.towns?.includes(x)).map((x) => [x, x === 'Online' ? 'Online' : x])} value={value.city} onChange={set('city')}
+          more={{ label: 'More towns', options: (meta?.towns ?? []).map((x) => [x, x]) }} />
         <Group title="Topics" options={(meta?.topics ?? []).map((x) => [x, x])} value={value.topic} onChange={set('topic')} />
         <Group title="Audience" options={(meta?.audiences ?? []).map((x) => [x, x])} value={value.audience} onChange={set('audience')} />
         <Group title="Format" options={FORMATS} value={value.format} onChange={set('format')} />

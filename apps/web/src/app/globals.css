@@ -445,6 +445,9 @@ textarea.field.visit-short { min-height: 64px; }
 .filtergroup label.small { display: grid; gap: 4px; }
 .filtercheck { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; cursor: pointer; }
 .filtercheck input { accent-color: var(--green); margin-top: 2px; }
+.filtermore { display: grid; gap: 6px; }
+.filtermore > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--green); padding: 4px 0; }
+.filtermore[open] > summary { margin-bottom: 2px; }
 @media (max-width: 860px) {
   .eventslayout { grid-template-columns: 1fr; }
   .eventfilters { position: static; max-height: none; padding: 0; border: 0; background: transparent; }

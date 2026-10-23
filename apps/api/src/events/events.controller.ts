@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { PrismaService } from '../prisma.service.js';
 import { ZodPipe } from '../common/zod.pipe.js';
 import { CurrentUser, RequireUser, type AuthUser, type AuthedRequest } from '../common/auth.js';
-import { AUDIENCES, EVENT_CITIES, TOPICS, countryOf } from './taxonomy.js';
+import { AUDIENCES, EVENT_CITIES, TOPICS, TOWN_NAMES, countryOf } from './taxonomy.js';
 import { EventPlatformService } from './platform.service.js';
 import { buildCalendar } from '../calendar/ics.js';
 import { config } from '../config.js';
@@ -58,7 +58,7 @@ export class EventsController {
   constructor(private readonly prisma: PrismaService, private readonly platform: EventPlatformService) {}
 
   @Get('meta')
-  meta() { return { cities: EVENT_CITIES, audiences: AUDIENCES, topics: TOPICS }; }
+  meta() { return { cities: EVENT_CITIES, towns: TOWN_NAMES, audiences: AUDIENCES, topics: TOPICS }; }
 
   @Get()
   async list(@Query(new ZodPipe(listQuery)) q: z.infer<typeof listQuery>, @CurrentUser() u?: AuthUser) {

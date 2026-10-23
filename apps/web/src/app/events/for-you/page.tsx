@@ -8,13 +8,13 @@ import { useToast } from '@/components/providers';
 interface Profile { cities: string[]; audienceTags: string[]; topicTags: string[]; formats: string[]; languages: string[]; digestFrequency: 'NONE' | 'WEEKLY' }
 
 function ForYou() {
-  const { data: meta } = useApi<{ cities: string[]; audiences: string[]; topics: string[] }>('/events/meta');
+  const { data: meta } = useApi<{ cities: string[]; towns?: string[]; audiences: string[]; topics: string[] }>('/events/meta');
   const { data: saved } = useApi<Profile>('/me/interests');
   if (!saved || !meta) return null;
   return <Interests initial={saved} meta={meta} />;
 }
 
-function Interests({ initial, meta }: { initial: Profile; meta: { cities: string[]; audiences: string[]; topics: string[] } }) {
+function Interests({ initial, meta }: { initial: Profile; meta: { cities: string[]; towns?: string[]; audiences: string[]; topics: string[] } }) {
   const [p, setP] = useState<Profile>(initial);
   const { data: list, reload } = useApi<EventItem[]>('/me/for-you');
   const toast = useToast();
@@ -27,7 +27,7 @@ function Interests({ initial, meta }: { initial: Profile; meta: { cities: string
   return (
     <div className="split">
       <div className="panel">
-        <span className="formlabel">Cities</span><Chips options={meta.cities} value={p.cities} onChange={(cities) => save({ ...p, cities })} />
+        <span className="formlabel">Cities</span><Chips options={meta.cities.filter((c) => !meta.towns?.includes(c) || p.cities.includes(c))} value={p.cities} onChange={(cities) => save({ ...p, cities })} />
         <span className="formlabel">Audience</span><Chips options={meta.audiences} value={p.audienceTags} onChange={(audienceTags) => save({ ...p, audienceTags })} />
         <span className="formlabel">Topics</span><Chips options={meta.topics} value={p.topicTags} onChange={(topicTags) => save({ ...p, topicTags })} />
         <span className="formlabel">Format</span><Chips options={['IN_PERSON', 'ONLINE', 'HYBRID']} labels={{ IN_PERSON: 'In person', ONLINE: 'Online', HYBRID: 'Hybrid' }} value={p.formats} onChange={(formats) => save({ ...p, formats })} />

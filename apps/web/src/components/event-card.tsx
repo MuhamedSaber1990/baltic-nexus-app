@@ -24,7 +24,7 @@ export function EventCard({ e, onSave }: { e: EventItem; onSave?: (e: EventItem)
           {e.priceType !== 'UNKNOWN' && <span className="tag">{label(e.priceType)}</span>}
           <span className="tag">{e.language.toUpperCase()}</span>
         </div>
-        {e.matched?.length ? <p className="small" style={{ color: '#587142', margin: '8px 0 0' }}>Matches: {e.matched.join(' · ')}</p> : null}
+        {e.matched?.length ? <p className="small" style={{ color: 'var(--olive)', margin: '8px 0 0' }}>Matches: {e.matched.join(' · ')}</p> : null}
       </div>
       <div className="cardright">
         {e.sourceCount && e.sourceCount > 1 ? <span className="badge info">Merged · {e.sourceCount} sources</span> : null}

@@ -33,6 +33,43 @@
   /* older names kept for components that use them */
   --paper: var(--bg); --card: var(--surface); --pale: var(--accent-soft);
 }
+/* dark theme: follows the system unless the person picked a theme (data-theme on <html>) */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121614; --surface: #1a1f1d; --surface-raised: #171c1a; --surface-sunken: #161b19; --surface-muted: #222826; --surface-hover: #232b28;
+    --line: #2c3431; --line-soft: #242b28; --line-strong: #3a4541; --line-hover: #557566;
+    --ink: #e6ebe7; --heading: #d6e9de; --text-2: #c2cbc6; --muted: #9aa59f; --on-accent: #fff;
+    --green: #8fcfb6; --green-2: #a9dcc8; --accent-bg: #2e7563; --accent-bg-hover: #276656;
+    --accent-soft: #1e2d28; --accent-soft-strong: #27402f; --accent-surface: #1b2824; --olive: #a9c58e;
+    --lime: #36461f; --sand: #2a2822; --orange: #e08a63; --danger: #ef8f78; --bad-strong: #6e2a1f; --bad-line: #5a3128;
+    --amber: #e0a63a; --amber-soft: #33291a; --amber-ink: #f0c879; --warn-surface: #241f17; --warn-line: #5a4526;
+    --info-surface: #1a2230; --info-line: #7d95d8;
+    --ok-bg: #1f3020; --ok-fg: #a9d68e; --warn-bg: #33281a; --warn-fg: #e8b27e; --info-bg: #1c2a35; --info-fg: #9cc1dc; --bad-bg: #3a211b; --bad-fg: #f0a08c; --mute-bg: #252b29; --mute-fg: #aab3ad;
+    --tier-diamond-bg: #1b2c38; --tier-diamond-fg: #9fd0ee; --tier-gold-bg: #342b14; --tier-gold-fg: #eccb76;
+    --tier-silver-bg: #262b2e; --tier-silver-fg: #c3ccd3; --tier-bronze-bg: #35261c; --tier-bronze-fg: #e6b08a;
+    --forest: #10302a; --forest-deep: #0e2c25;
+    --shadow-rgb: 0 0 0; --shadow-card: 0 8px 24px rgb(0 0 0 / .25); --shadow: 0 16px 40px rgb(0 0 0 / .35);
+    --overlay: rgb(0 0 0 / .55); --focus-ring: 0 0 0 3px #24433a; --focus-outline: #8fcfb6;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121614; --surface: #1a1f1d; --surface-raised: #171c1a; --surface-sunken: #161b19; --surface-muted: #222826; --surface-hover: #232b28;
+  --line: #2c3431; --line-soft: #242b28; --line-strong: #3a4541; --line-hover: #557566;
+  --ink: #e6ebe7; --heading: #d6e9de; --text-2: #c2cbc6; --muted: #9aa59f; --on-accent: #fff;
+  --green: #8fcfb6; --green-2: #a9dcc8; --accent-bg: #2e7563; --accent-bg-hover: #276656;
+  --accent-soft: #1e2d28; --accent-soft-strong: #27402f; --accent-surface: #1b2824; --olive: #a9c58e;
+  --lime: #36461f; --sand: #2a2822; --orange: #e08a63; --danger: #ef8f78; --bad-strong: #6e2a1f; --bad-line: #5a3128;
+  --amber: #e0a63a; --amber-soft: #33291a; --amber-ink: #f0c879; --warn-surface: #241f17; --warn-line: #5a4526;
+  --info-surface: #1a2230; --info-line: #7d95d8;
+  --ok-bg: #1f3020; --ok-fg: #a9d68e; --warn-bg: #33281a; --warn-fg: #e8b27e; --info-bg: #1c2a35; --info-fg: #9cc1dc; --bad-bg: #3a211b; --bad-fg: #f0a08c; --mute-bg: #252b29; --mute-fg: #aab3ad;
+  --tier-diamond-bg: #1b2c38; --tier-diamond-fg: #9fd0ee; --tier-gold-bg: #342b14; --tier-gold-fg: #eccb76;
+  --tier-silver-bg: #262b2e; --tier-silver-fg: #c3ccd3; --tier-bronze-bg: #35261c; --tier-bronze-fg: #e6b08a;
+  --forest: #10302a; --forest-deep: #0e2c25;
+  --shadow-rgb: 0 0 0; --shadow-card: 0 8px 24px rgb(0 0 0 / .25); --shadow: 0 16px 40px rgb(0 0 0 / .35);
+  --overlay: rgb(0 0 0 / .55); --focus-ring: 0 0 0 3px #24433a; --focus-outline: #8fcfb6;
+}
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font-body); }
 a { color: var(--green); }
@@ -414,7 +451,7 @@ textarea.field.visit-short { min-height: 64px; }
 .icon { flex: none; display: block; }
 .brandname { white-space: nowrap; }
 .tabs::-webkit-scrollbar { display: none; }
-.iconbtn { position: relative; width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--radius); color: var(--text-2); text-decoration: none; }
+.iconbtn { position: relative; width: 36px; height: 36px; border: 0; background: transparent; padding: 0; display: grid; place-items: center; border-radius: var(--radius); color: var(--text-2); text-decoration: none; }
 .iconbtn:hover { background: var(--surface-muted); color: var(--green); }
 .iconbtn .hdr-badge { position: absolute; top: 1px; right: -2px; margin: 0; font-size: 10px; line-height: 16px; min-width: 16px; padding: 0 4px; }
 .usermenu { position: relative; }

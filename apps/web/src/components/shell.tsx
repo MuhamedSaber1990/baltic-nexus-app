@@ -7,6 +7,7 @@ import { useLocale } from '@/lib/i18n';
 import { useCan, useSession } from './providers';
 import { Footer } from './footer';
 import { Icon, type IconName } from './icon';
+import { ThemeSwitch } from './theme-switch';
 import { Assistant } from './assistant';
 
 type Item = { href: string; label: string; icon: IconName; show?: boolean };
@@ -106,6 +107,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <Link href={me?.user ? '/dashboard' : '/'} className="brand"><span className="brandmark">bn</span><span className="brandname">Baltic Nexus</span></Link>
         {!bare && <nav className="tabs" aria-label={t('Workspace')}>{tabs.map((x) => <Link key={x.key} href={x.href} className={`tab ${area === x.key && !pageOnly ? 'active' : ''}`}>{x.label}</Link>)}</nav>}
         <div className="userbox">
+          <ThemeSwitch />
           <span className="langswitch" role="group" aria-label={t('Language')}>
             {(['en', 'lt'] as const).map((l) => <button key={l} type="button" className={locale === l ? 'active' : ''} aria-pressed={locale === l} onClick={() => setLocale(l)}>{l.toUpperCase()}</button>)}
           </span>

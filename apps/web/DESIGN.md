@@ -37,6 +37,12 @@ All styling lives in `src/app/globals.css`. There is no CSS framework: pages use
 
 Shadows: `--shadow-sm`, `--shadow-card`, `--shadow`, `--shadow-lg`, built on `--shadow-rgb`. The backdrop of a dialog is `--overlay`. Focus: `--focus-ring` (around inputs) and `--focus-outline` (keyboard focus on everything else).
 
+## Dark mode
+
+The dark theme redefines the same tokens, so a page built only from tokens works in both themes without extra CSS. The site follows the system setting until the person uses the sun/moon button in the header. The choice is kept in the browser (`localStorage`, key `bn_theme`) and applied by a small script in `layout.tsx` before the first paint, so the page never flashes the wrong theme. The tokens are set on `:root` under `@media (prefers-color-scheme: dark)` and on `:root[data-theme="dark"]`. When you add a token, add its dark value in both places.
+
+Things that stay the same in both themes: the dark band (`--forest*`, `--on-dark*`), white text on filled buttons (`--on-accent`) and the QR ticket, which keeps its white background so scanners can read it.
+
 ## Shape, space and type
 
 | Scale | Tokens |

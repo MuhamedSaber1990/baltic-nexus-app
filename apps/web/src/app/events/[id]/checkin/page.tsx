@@ -36,7 +36,7 @@ function Scanner({ onCode }: { onCode: (code: string) => void }) {
   }, [on]);
   return (
     <div className="stack">
-      <div style={{ background: 'var(--ink)', borderRadius: 10, overflow: 'hidden', aspectRatio: '4 / 3', maxWidth: '100%', display: on ? 'block' : 'none' }}>
+      <div style={{ background: 'var(--forest-deep)', borderRadius: 10, overflow: 'hidden', aspectRatio: '4 / 3', maxWidth: '100%', display: on ? 'block' : 'none' }}>
         <video ref={video} style={{ width: '100%', height: '100%', objectFit: 'cover' }} muted playsInline />
       </div>
       {err && <div className="notice bad">{err}</div>}

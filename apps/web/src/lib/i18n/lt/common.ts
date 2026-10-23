@@ -5,6 +5,8 @@ const lt: Record<string, string> = {
   '{n} stars': '{n} žvaigždutės',
   'Sign in to see {what}.': 'Prisijunkite, kad matytumėte {what}.',
   'Sign in': 'Prisijungti',
+  'Switch to dark theme': 'Įjungti tamsią temą',
+  'Switch to light theme': 'Įjungti šviesią temą',
   'About': 'Apie',
   'Privacy': 'Privatumas',
   'Terms': 'Sąlygos',

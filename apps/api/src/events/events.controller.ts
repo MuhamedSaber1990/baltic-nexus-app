@@ -44,7 +44,7 @@ const report = z.object({ reason: z.enum(['WRONG_DETAILS', 'CHANGED', 'CANCELLED
 
 export function publicEvent(e: any, savedIds?: Set<string>) {
   return {
-    id: e.id, title: e.title, summary: e.summary, startsAt: e.startsAt, endsAt: e.endsAt, timezone: e.timezone, city: e.city, country: e.country,
+    id: e.id, title: e.title, summary: e.summary, startsAt: e.startsAt, endsAt: e.endsAt, allDay: e.allDay, timezone: e.timezone, city: e.city, country: e.country,
     venueName: e.venueName, format: e.format, priceType: e.priceType, language: e.language, audienceTags: e.audienceTags, topicTags: e.topicTags,
     organizerName: e.organizerName, canonicalUrl: e.canonicalUrl, lastCheckedAt: e.lastCheckedAt, origin: e.origin, visibility: e.visibility,
     capacity: e.capacity, cancelledAt: e.cancelledAt,

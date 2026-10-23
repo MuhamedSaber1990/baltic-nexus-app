@@ -36,6 +36,16 @@ function at(y: number, mo: number, d: number, hm = '00:00', tz = 'Europe/Vilnius
   return fromZonedTime(`${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}T${hm}:00`, tz);
 }
 
+/**
+ * A day without a known time: stored at 09:00 Vilnius time (18:00 on the last day) so it sorts and compares like
+ * other events, and marked all-day so the time is never shown. `ymd` is "2026-11-03".
+ */
+export function allDayOn(ymd: string, endYmd?: string): ParsedWhen {
+  const [y, mo, d] = ymd.split('-').map(Number) as [number, number, number];
+  const end = endYmd && endYmd !== ymd ? (endYmd.split('-').map(Number) as [number, number, number]) : undefined;
+  return { startsAt: at(y, mo, d, '09:00'), endsAt: end ? at(end[0], end[1], end[2], '18:00') : undefined, index: 0, allDay: true };
+}
+
 export interface ParsedWhen { startsAt: Date; endsAt?: Date; index: number; allDay: boolean }
 
 /**
@@ -104,7 +114,21 @@ export function parseLtDate(text: string, ref = new Date()): ParsedWhen | undefi
   else { d1 = Number(dotted![1]); mo = Number(dotted![2]); y = Number(dotted![3]); }
   if (mo < 1 || mo > 12 || d1 < 1 || d1 > 31) return undefined;
   const end = pick.index + pick[0].length;
-  const tm = /(\d{1,2})(?::(\d{2})| val\.?)(?: ?(?:–|-|iki) ?(\d{1,2})(?::(\d{2})| val\.?)?)?/.exec(t.slice(end, end + 40));
+  if (pick === isoDate) {
+    // "2026-11-03 00:00 – 2026-11-04 00:00": some sites write a range of whole days with midnight as the time.
+    const range = /^ (\d{1,2}):(\d{2}) ?[–-] ?(?:(\d{4})-(\d{2})-(\d{2}) )?(\d{1,2}):(\d{2})(?!\d)/.exec(t.slice(end, end + 40));
+    if (range) {
+      const ymd = `${isoDate[1]}-${isoDate[2]}-${isoDate[3]}`;
+      const endYmd = range[3] ? `${range[3]}-${range[4]}-${range[5]}` : ymd;
+      if (Number(range[1]) === 0 && Number(range[2]) === 0 && Number(range[6]) === 0 && Number(range[7]) === 0) return { ...allDayOn(ymd, endYmd), index: pick.index };
+      const hm = (h: string, m: string) => `${h.padStart(2, '0')}:${m}`;
+      const [ey, em, ed] = endYmd.split('-').map(Number) as [number, number, number];
+      return { startsAt: at(y, mo, d1, hm(range[1]!, range[2]!)), endsAt: at(ey, em, ed, hm(range[6]!, range[7]!)), index: pick.index, allDay: false };
+    }
+  }
+  // The end hour must not be the start of a year ("10:00 – 2026-…").
+  const tm = /(\d{1,2})(?::(\d{2})| val\.?)(?: ?(?:–|-|iki) ?(\d{1,2})(?!\d)(?::(\d{2})| val\.?)?)?/.exec(t.slice(end, end + 40));
+  if (tm && Number(tm[1]) === 0 && (tm[2] ?? '00') === '00' && !tm[3]) return { startsAt: at(y, mo, d1, '09:00'), endsAt: undefined, index: pick.index, allDay: true };
   if (tm) {
     const hm = (h: string, m?: string) => `${h.padStart(2, '0')}:${(m ?? '00').padStart(2, '0')}`;
     const s = at(y, mo, d1, hm(tm[1]!, tm[2]));

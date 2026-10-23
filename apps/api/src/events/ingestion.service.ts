@@ -77,7 +77,7 @@ export class IngestionService implements OnModuleInit {
     const city = place.city;
     const country = place.country ?? null;
     const rawData = {
-      fetchedAt: now, payloadHash, title: item.title, url: item.url ?? null, startsAt: item.startsAt ?? null, endsAt: item.endsAt ?? null,
+      fetchedAt: now, payloadHash, title: item.title, url: item.url ?? null, startsAt: item.startsAt ?? null, endsAt: item.endsAt ?? null, allDay: item.allDay ?? false,
       venueName: item.venueName ?? null, city: city ?? null, country, organizerName: item.organizerName ?? null, isOnline: item.isOnline,
       textExcerpt: item.text.slice(0, 1500), processedAt: now,
     };
@@ -96,7 +96,7 @@ export class IngestionService implements OnModuleInit {
     // Known event whose source details changed: update it in place.
     if (raw.canonicalEventId) {
       await this.prisma.event.update({ where: { id: raw.canonicalEventId }, data: {
-        title: item.title, startsAt: item.startsAt!, endsAt: item.endsAt ?? null, venueName: item.venueName ?? null, city: city!, country: country!, lastCheckedAt: now,
+        title: item.title, startsAt: item.startsAt!, endsAt: item.endsAt ?? null, allDay: item.allDay ?? false, venueName: item.venueName ?? null, city: city!, country: country!, lastCheckedAt: now,
       } });
       await this.prisma.rawEventRecord.update({ where: { id: raw.id }, data: { holdReason: null } });
       return 'updated';
@@ -118,7 +118,7 @@ export class IngestionService implements OnModuleInit {
     const tags = suggestTags(`${item.title} ${item.text}`);
     const event = await this.prisma.$transaction(async (tx) => {
       const ev = await tx.event.create({ data: {
-        title: item.title, summary: summarize(item.text), startsAt: item.startsAt!, endsAt: item.endsAt ?? null, city: city!, country: country!,
+        title: item.title, summary: summarize(item.text), startsAt: item.startsAt!, endsAt: item.endsAt ?? null, allDay: item.allDay ?? false, city: city!, country: country!,
         venueName: item.venueName ?? null, format: place.format, organizerName: item.organizerName ?? null, canonicalUrl: item.url ?? null,
         audienceTags: tags.audiences, topicTags: tags.topics, language: guessLanguage(item.title + ' ' + item.text),
         status: review ? 'PENDING_REVIEW' : 'PUBLISHED', publishedAt: review ? null : now, lastCheckedAt: now,

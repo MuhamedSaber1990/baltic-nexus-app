@@ -33,13 +33,14 @@ function Group({ title, options, value, onChange }: { title: string; options: [s
 }
 
 /** A city where an event can take place, from the Events Hub's list (every Lithuanian city, and Online). */
-export function CitySelect({ id, value, onChange }: { id?: string; value: string; onChange: (city: string) => void }) {
+export function CitySelect({ id, value, onChange, placeholder }: { id?: string; value: string; onChange: (city: string) => void; placeholder?: string }) {
   const t = useT();
   const { data } = useApi<{ cities: string[] }>('/events/meta');
-  const cities = data?.cities ?? [value];
+  const cities = data?.cities ?? (value ? [value] : []);
   return (
-    <select id={id} className="field" value={value} onChange={(e) => onChange(e.target.value)}>
-      {(cities.includes(value) ? cities : [value, ...cities]).map((c) => <option key={c} value={c}>{c === 'Online' ? t('Online') : c}</option>)}
+    <select id={id} className="field" value={value} onChange={(e) => onChange(e.target.value)} aria-label={placeholder}>
+      {placeholder && <option value="" disabled>{placeholder}</option>}
+      {(!value || cities.includes(value) ? cities : [value, ...cities]).map((c) => <option key={c} value={c}>{c === 'Online' ? t('Online') : c}</option>)}
     </select>
   );
 }

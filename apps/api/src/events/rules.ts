@@ -1,4 +1,4 @@
-import { ABROAD_CITIES, CITY_ALIASES, HUB_CITIES, ONLINE_CITY, OTHER_BALTIC_CITIES } from './taxonomy.js';
+import { ABROAD_ALIASES, ABROAD_CITIES, CITY_ALIASES, HUB_CITIES, ONLINE_CITY, OTHER_BALTIC_CITIES, OTHER_LT_TOWNS, TOWN_ALIASES } from './taxonomy.js';
 
 export interface NormalizedEvent {
   externalId: string;
@@ -6,6 +6,8 @@ export interface NormalizedEvent {
   url?: string;
   startsAt?: Date;
   endsAt?: Date;
+  /** The source gives a date but no time; startsAt is then 09:00 Vilnius time and is not shown. */
+  allDay?: boolean;
   venueName?: string;
   city?: string;
   country?: string;
@@ -28,6 +30,7 @@ export function evaluate(e: NormalizedEvent, now = new Date()): Verdict {
   if (HUB_CITIES[e.city]) return { ok: true };
   if (OTHER_BALTIC_CITIES.includes(e.city)) return { ok: false, reason: `Outside Lithuania (${e.city})` };
   if (ABROAD_CITIES.includes(e.city)) return { ok: false, reason: `Outside the Baltics (${e.city})` };
+  if (OTHER_LT_TOWNS.includes(e.city)) return { ok: false, reason: `Lithuanian town not on the city list (${e.city})` };
   return { ok: false, reason: `Unrecognized city (${e.city})` };
 }
 
@@ -37,7 +40,8 @@ export function placeOf(e: Pick<NormalizedEvent, 'city' | 'country' | 'isOnline'
   return { city: e.city, country: e.city ? HUB_CITIES[e.city] ?? e.country : undefined, format: e.isOnline ? 'HYBRID' : 'IN_PERSON' };
 }
 
-const NAMES = [...Object.keys(HUB_CITIES), ...Object.keys(CITY_ALIASES), ...OTHER_BALTIC_CITIES, ...ABROAD_CITIES];
+const NAMES = [...Object.keys(HUB_CITIES), ...Object.keys(CITY_ALIASES), ...OTHER_BALTIC_CITIES, ...ABROAD_CITIES, ...Object.keys(ABROAD_ALIASES),
+  ...OTHER_LT_TOWNS, ...Object.keys(TOWN_ALIASES)];
 // \b only knows ASCII letters, so "Šiauliai" never matched; look for any letter around the name instead.
 const PATTERNS = NAMES.map((name) => ({ name, re: new RegExp(`(?<![\\p{L}\\p{N}])${name}(?![\\p{L}\\p{N}])`, 'iu') }));
 
@@ -49,5 +53,5 @@ export function detectCity(text: string): string | undefined {
     if (idx >= 0 && (!best || idx < best.idx)) best = { city: name, idx };
   }
   if (!best) return undefined;
-  return CITY_ALIASES[best.city] ?? (best.city === 'Kraków' ? 'Krakow' : best.city);
+  return CITY_ALIASES[best.city] ?? ABROAD_ALIASES[best.city] ?? TOWN_ALIASES[best.city] ?? (best.city === 'Kraków' ? 'Krakow' : best.city);
 }

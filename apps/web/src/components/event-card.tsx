@@ -8,6 +8,8 @@ export interface EventItem {
   id: string; title: string; summary?: string | null; startsAt: string; endsAt?: string | null; city: string; country: string; venueName?: string | null;
   format: string; priceType: string; language: string; audienceTags: string[]; topicTags: string[]; organizerName?: string | null;
   canonicalUrl?: string | null; sourceCount?: number; saved?: boolean; matched?: string[];
+  /** The source gives a date but no time. */
+  allDay?: boolean;
 }
 
 export function EventCard({ e, onSave }: { e: EventItem; onSave?: (e: EventItem) => void }) {
@@ -30,7 +32,7 @@ export function EventCard({ e, onSave }: { e: EventItem; onSave?: (e: EventItem)
       </div>
       <div className="cardright">
         {e.sourceCount && e.sourceCount > 1 ? <span className="badge info">{t('Merged · {n} sources', { n: e.sourceCount })}</span> : null}
-        <span className="mono">{fmtDate(e.startsAt, { weekday: 'short' }).toUpperCase()} · {fmtTime(e.startsAt)}</span>
+        <span className="mono">{fmtDate(e.startsAt, { weekday: 'short' }).toUpperCase()} · {e.allDay ? t('All day') : fmtTime(e.startsAt)}</span>
         <div className="row">
           {onSave && <button className="textbtn" onClick={() => onSave(e)}>{e.saved ? `★ ${t('Saved')}` : `☆ ${t('Save')}`}</button>}
           <Link className="textbtn" href={`/events/${e.id}`}>{t('Details')} ↗</Link>

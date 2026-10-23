@@ -13,7 +13,7 @@ interface Dash {
   attending: { id: string; title: string; startsAt: string; venueName: string | null; city: string; status: string; cancelledAt: string | null }[];
   meetings: { id: string; startsAt: string; endsAt: string; status: string; location: string | null; mode: string; with: { id: string; displayName: string }; needsAnswer: boolean }[];
   pendingConnectionRequests: number; pendingMeetingProposals: number; pendingFeedback: number; pendingIdeaRequests: number;
-  suggestedEvents: { id: string; title: string; startsAt: string; venueName: string | null; matched?: string[] }[];
+  suggestedEvents: { id: string; title: string; startsAt: string; allDay?: boolean; venueName: string | null; matched?: string[] }[];
   checklist: { profile: boolean; interestsAndGoals: boolean; role: boolean; organization: boolean; eventRegistered: boolean; connected: boolean; ideaPosted: boolean | null };
   stats?: { connections: number; upcomingEvents: number; meetingsThisWeek: number };
 }
@@ -206,7 +206,7 @@ function Dashboard() {
           {data.suggestedEvents.length ? <ul className="dash-events">{data.suggestedEvents.map((e) => (
             <li key={e.id}><Link href={`/events/${e.id}`}>
               <span className="datechip"><b>{f.date(e.startsAt, { day: 'numeric' })}</b><span>{f.month(e.startsAt)}</span></span>
-              <span><b>{e.title}</b><br /><span className="small muted">{f.date(e.startsAt, { weekday: 'short' })}, {f.time(e.startsAt)}{e.venueName ? ` · ${e.venueName}` : ''}</span></span>
+              <span><b>{e.title}</b><br /><span className="small muted">{f.date(e.startsAt, { weekday: 'short' })}, {e.allDay ? t('All day') : f.time(e.startsAt)}{e.venueName ? ` · ${e.venueName}` : ''}</span></span>
             </Link></li>))}</ul>
             : <p className="small muted m0">{t('Add interests on your profile to get suggestions.')} <Link href="/onboarding?next=/dashboard">{t('Edit profile')}</Link></p>}
         </section>

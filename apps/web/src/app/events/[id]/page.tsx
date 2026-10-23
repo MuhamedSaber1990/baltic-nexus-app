@@ -90,7 +90,9 @@ export default function EventPage() {
           {e.cancelledAt && <div className="notice bad">{t('The organizers cancelled this event.')}</div>}
           {e.summary && <><p className="sectiontitle">{t('About this event')}</p><p className="muted" style={{ fontSize: 14, whiteSpace: 'pre-line' }}>{e.summary}</p></>}
           <div className="metrics facts" style={{ margin: '16px 0' }}>
-            <div className="metric"><span>{t('When')}</span><strong>{f.date(e.startsAt)} · {f.time(e.startsAt)}{e.endsAt ? `–${f.time(e.endsAt)}` : ''}</strong></div>
+            <div className="metric"><span>{t('When')}</span><strong>{e.allDay
+              ? `${f.date(e.startsAt)}${e.endsAt && f.date(e.endsAt) !== f.date(e.startsAt) ? ` – ${f.date(e.endsAt)}` : ''} · ${t('All day')}`
+              : `${f.date(e.startsAt)} · ${f.time(e.startsAt)}${e.endsAt ? `–${f.time(e.endsAt)}` : ''}`}</strong></div>
             <div className="metric"><span>{t('Where')}</span><strong>{e.venueName ?? e.city}{e.address ? `, ${e.address}` : ''}</strong></div>
             <div className="metric"><span>{native ? t('Attending') : t('Format and price')}</span><strong>{native
               ? `${e.attendance.registered}${e.capacity ? ` / ${e.capacity}` : ''}${e.attendance.waitlisted ? ` · ${t('{n} waiting', { n: e.attendance.waitlisted })}` : ''}`

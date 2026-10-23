@@ -728,6 +728,7 @@ model RawEventRecord {
   url              String?
   startsAt         DateTime?
   endsAt           DateTime?
+  allDay           Boolean  @default(false) /// Date known, time not: startsAt is 09:00 Vilnius time and the time is not shown.
   venueName        String?
   city             String?
   country          String?
@@ -769,6 +770,7 @@ model Event {
   summary              String?
   startsAt             DateTime
   endsAt               DateTime?
+  allDay               Boolean  @default(false) /// Date known, time not: startsAt is 09:00 Vilnius time and the time is not shown.
   timezone             String              @default("Europe/Vilnius")
   city                 String
   country              String

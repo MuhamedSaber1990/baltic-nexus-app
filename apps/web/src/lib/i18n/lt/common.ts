@@ -8,6 +8,7 @@ const lt: Record<string, string> = {
   'Switch to dark theme': 'Įjungti tamsią temą',
   'Switch to light theme': 'Įjungti šviesią temą',
   'Skip to content': 'Pereiti prie turinio',
+  'All day': 'Visą dieną',
   'Something could not be loaded. Check your connection and reload the page.': 'Nepavyko įkelti dalies duomenų. Patikrinkite ryšį ir įkelkite puslapį iš naujo.',
   'Write a message': 'Parašykite žinutę',
   'Reply': 'Atsakymas',

@@ -5,7 +5,7 @@ import { useFormat, useT } from '@/lib/i18n';
 import { useSession } from '@/components/providers';
 import { Icon, type IconName } from '@/components/icon';
 
-interface UpcomingEvent { id: string; title: string; startsAt: string; venueName: string | null; city: string; format: string }
+interface UpcomingEvent { id: string; title: string; startsAt: string; allDay?: boolean; venueName: string | null; city: string; format: string }
 interface Stats { events: number; organizations: number; members: number; ideas: number }
 
 /** The week ahead in Lithuania, straight from the event listings: the hero's proof that the network is alive. */
@@ -28,7 +28,7 @@ function ComingUp() {
                 <span className="datechip"><b>{f.date(e.startsAt, { day: 'numeric' })}</b><span>{f.month(e.startsAt)}</span></span>
                 <span className="home-agenda-body">
                   <span className="home-agenda-title">{e.title}</span>
-                  <span className="home-agenda-meta">{f.date(e.startsAt, { weekday: 'long' })}, {f.time(e.startsAt)} · {e.venueName ?? e.city}{e.format === 'ONLINE' ? ` · ${t('Online')}` : ''}</span>
+                  <span className="home-agenda-meta">{f.date(e.startsAt, { weekday: 'long' })}, {e.allDay ? t('All day') : f.time(e.startsAt)} · {e.venueName ?? e.city}{e.format === 'ONLINE' ? ` · ${t('Online')}` : ''}</span>
                 </span>
               </Link>
             </li>))}</ol>}

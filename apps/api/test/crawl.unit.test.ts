@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { parseRobots } from '../src/events/adapters/robots.js';
 import { cleanUrl, collectLinks, nextListing } from '../src/events/adapters/crawl.js';
 import { parseLtDate } from '../src/events/adapters/text.js';
-import { contentHtml, placeFromMarkup, publishedAt } from '../src/events/page-reader.js';
+import { contentHtml, parseEventPage, placeFromMarkup, publishedAt } from '../src/events/page-reader.js';
+import { detectCity, evaluate } from '../src/events/rules.js';
 import { readFileSync } from 'node:fs';
 
 describe('robots.txt', () => {
@@ -112,5 +113,48 @@ describe('event page details', () => {
     expect(publishedAt('<script type="application/ld+json">{"@graph":[{"@type":"WebPage","datePublished":"2025-03-27T12:47:14+00:00"}]}</script>')!.toISOString()).toBe('2025-03-27T12:47:14.000Z');
     expect(publishedAt('<meta property="article:published_time" content="2026-01-05T08:00:00Z">')!.toISOString()).toBe('2026-01-05T08:00:00.000Z');
     expect(publishedAt('<p>none</p>')).toBeUndefined();
+  });
+});
+
+describe('dates without a time', () => {
+  const ref = new Date('2026-10-20T00:00:00Z');
+  it('reads a midnight-to-midnight range as whole days (Innovation Agency headers)', () => {
+    const w = parseLtDate('Renginiai 2026-11-09 00:00 – 2026-11-11 00:00 Kelnas, Vokietija Mokamas', ref)!;
+    expect(w.allDay).toBe(true);
+    expect(w.startsAt.toISOString()).toBe('2026-11-09T07:00:00.000Z');
+    expect(w.endsAt!.toISOString()).toBe('2026-11-11T16:00:00.000Z');
+  });
+  it('keeps a real time range and never reads the year as the end hour', () => {
+    const w = parseLtDate('Renginiai 2026-11-05 10:00 – 16:00 „Spiečius“ Šakiuose', ref)!;
+    expect([w.allDay, w.startsAt.toISOString(), w.endsAt!.toISOString()]).toEqual([false, '2026-11-05T08:00:00.000Z', '2026-11-05T14:00:00.000Z']);
+    expect(parseLtDate('Data: 2026-11-05 10:00 - 2026-11-06 12:00', ref)!.endsAt!.toISOString()).toBe('2026-11-06T10:00:00.000Z');
+  });
+  it('treats a JSON-LD day from 00:00 to 23:59:59 as all day, whatever the offset says', () => {
+    const page = (start: string, end: string) => `<script type="application/ld+json">{"@type":"Event","name":"Partnerystės dienos","startDate":"${start}","endDate":"${end}"}</script>`;
+    const e = parseEventPage(page('2026-11-06T00:00:00+00:00', '2026-11-13T23:59:59+00:00'), 'https://infobalt.lt/event/x/');
+    expect([e.allDay, e.startsAt, e.endsAt]).toEqual([true, '2026-11-06T07:00:00.000Z', '2026-11-13T16:00:00.000Z']);
+    const timed = parseEventPage(page('2026-11-24T13:00:00+02:00', '2026-11-24T17:00:00+02:00'), 'https://infobalt.lt/event/y/');
+    expect([timed.allDay, timed.startsAt]).toEqual([false, '2026-11-24T11:00:00.000Z']);
+  });
+});
+
+describe('places named in Lithuanian', () => {
+  const now = new Date('2026-10-20T00:00:00Z');
+  const item = (city: string | undefined) => ({ externalId: 'x', title: 't', startsAt: new Date('2026-11-09T07:00:00Z'), city, isOnline: false, text: '' });
+  it('holds events abroad instead of taking Vilnius from the page footer', () => {
+    expect(detectCity('2026-11-03 00:00 – 2026-11-04 00:00 Berlynas Nemokamas … Juozo Balčikonio g. 3, Vilnius')).toBe('Berlin');
+    expect(detectCity('verslo misija į Diuseldorfą')).toBe('Düsseldorf');
+    expect(detectCity('Kelnas, Vokietija')).toBe('Cologne');
+    expect(detectCity('Varšuva Mokamas')).toBe('Warsaw');
+    expect(evaluate(item('Berlin'), now)).toEqual({ ok: false, reason: 'Outside the Baltics (Berlin)' });
+  });
+  it('holds events in towns that are not on the city list, with the town named', () => {
+    expect(detectCity('„Spiečius“ Šakiuose, Bažnyčios g. 4 … Vilnius, Lietuva')).toBe('Šakiai');
+    expect(evaluate(item('Šakiai'), now)).toEqual({ ok: false, reason: 'Lithuanian town not on the city list (Šakiai)' });
+  });
+  it('does not read street names as towns', () => {
+    expect(detectCity('Trakų g. 7, Vilnius')).toBe('Vilnius');
+    expect(detectCity('Varšuvos g. 3, Vilnius')).toBe('Vilnius');
+    expect(detectCity('Nidoje, Kuršių nerijoje')).toBe('Neringa');
   });
 });

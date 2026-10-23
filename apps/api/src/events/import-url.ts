@@ -31,7 +31,7 @@ function allow(userId: string, now = Date.now()) {
 /** What the person reviewed and saves: the event, and either an existing organization or the organizer the page named. */
 const importBody = z.object({
   title: z.string().trim().min(3).max(200), summary: z.string().trim().max(2000).optional(),
-  startsAt: z.coerce.date(), endsAt: z.coerce.date().optional(),
+  startsAt: z.coerce.date(), endsAt: z.coerce.date().optional(), allDay: z.boolean().optional(),
   venueName: z.string().trim().max(200).optional(), address: z.string().trim().max(300).optional(), city: z.enum(EVENT_CITIES).default('Vilnius'),
   canonicalUrl: z.url().max(500), format: z.enum(['IN_PERSON', 'ONLINE', 'HYBRID']), priceType: z.enum(['FREE', 'PAID', 'UNKNOWN']).default('UNKNOWN'),
   topicTags: z.array(z.enum(TOPICS as unknown as [string, ...string[]])).max(6).default([]),
@@ -85,7 +85,7 @@ export class EventImportSaveController {
     const direct = can(u, 'events.createDirect');
     const src = await this.prisma.eventSource.findFirst({ where: { type: 'ORGANIZER_SUBMISSION' } });
     const e = await this.prisma.event.create({ data: {
-      title: b.title, summary: b.summary ?? null, startsAt: b.startsAt, endsAt: b.endsAt ?? null, city: b.city, country: countryOf(b.city),
+      title: b.title, summary: b.summary ?? null, startsAt: b.startsAt, endsAt: b.endsAt ?? null, allDay: b.allDay ?? false, city: b.city, country: countryOf(b.city),
       venueName: b.venueName ?? null, address: b.address ?? null, format: b.format, priceType: b.priceType, language: b.language,
       topicTags: b.topicTags, audienceTags: b.audienceTags, canonicalUrl: b.canonicalUrl,
       origin: 'EXTERNAL', organizerPageId: org.id, organizerName: org.name, createdByUserId: u.id,

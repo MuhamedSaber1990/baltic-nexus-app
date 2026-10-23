@@ -17,7 +17,8 @@ interface Review {
 function HeldRow({ h, onDone }: { h: Review['held'][number]; onDone: () => void }) {
   const [open, setOpen] = useState(false);
   const [venue, setVenue] = useState(h.venueName ?? '');
-  const [city, setCity] = useState('Vilnius');
+  // No default: a preselected city published foreign and small-town events as Vilnius.
+  const [city, setCity] = useState('');
   const toast = useToast();
   const t = useT();
   const f = useFormat();
@@ -33,9 +34,9 @@ function HeldRow({ h, onDone }: { h: Review['held'][number]; onDone: () => void 
         <b>{h.title}</b><div className="small muted">{h.startsAt ? dt(h.startsAt) : t('No date')} · {h.city ?? t('no city')} · {h.source.name} {h.url && <a href={h.url} target="_blank" rel="noopener noreferrer">{t('source')} ↗</a>}</div>
         {open && (
           <div className="row" style={{ marginTop: 10 }}>
-            <div style={{ maxWidth: 200 }}><CitySelect value={city} onChange={setCity} /></div>
+            <div style={{ maxWidth: 200 }}><CitySelect value={city} onChange={setCity} placeholder={t('Choose the city')} /></div>
             <input className="field" style={{ maxWidth: 280 }} placeholder={t('Venue')} aria-label={t('Venue')} value={venue} onChange={(e) => setVenue(e.target.value)} />
-            <button className="btn small" onClick={publish}>{t('Publish')}</button>
+            <button className="btn small" disabled={!city} onClick={publish}>{t('Publish')}</button>
           </div>
         )}
       </div>

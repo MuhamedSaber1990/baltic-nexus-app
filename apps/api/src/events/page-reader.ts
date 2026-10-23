@@ -6,6 +6,7 @@ import zlib from 'node:zlib';
 import { suggestTags } from './taxonomy.js';
 import { ONLINE_CITY } from './taxonomy.js';
 import { detectCity } from './rules.js';
+import { allDayOn } from './adapters/text.js';
 
 /**
  * Reads one public web page and finds the event on it. Shared by the import-from-link form and the crawl
@@ -116,6 +117,8 @@ export interface ImportedEvent {
   source: 'jsonld' | 'meta';
   title: string | null; summary: string | null; imageUrl: string | null;
   startsAt: string | null; endsAt: string | null;
+  /** The page gives dates without times (see `when`). */
+  allDay: boolean;
   venueName: string | null; address: string | null; city: string | null;
   organizerName: string | null; organizerUrl: string | null; priceType: 'FREE' | 'PAID' | null; format: 'IN_PERSON' | 'ONLINE' | 'HYBRID' | null;
   canonicalUrl: string | null;
@@ -143,6 +146,25 @@ const iso = (s: unknown): string | null => {
   const d = new Date(s.trim());
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 };
+const DATE_ONLY = /^(\d{4}-\d{2}-\d{2})$/;
+const MIDNIGHT = /^(\d{4}-\d{2}-\d{2})T00:00(?::00(?:\.0+)?)?(?:Z|[+-]\d{2}:?\d{2})?$/;
+const END_OF_DAY = /^(\d{4}-\d{2}-\d{2})T23:59(?::59(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?$/;
+/**
+ * Start and end of an event. A date without a time, or a day from midnight to 23:59:59 (how calendar plugins
+ * write all-day events), is a whole day: the calendar date as written, never shifted by the offset, which some
+ * sites get wrong ("2026-11-06T00:00:00+00:00" for a Vilnius event).
+ */
+function when(start: unknown, end: unknown): Pick<ImportedEvent, 'startsAt' | 'endsAt' | 'allDay'> {
+  const s = typeof start === 'string' ? start.trim() : '';
+  const e = typeof end === 'string' ? end.trim() : '';
+  const sDay = DATE_ONLY.exec(s)?.[1] ?? MIDNIGHT.exec(s)?.[1];
+  const eDay = !e ? undefined : DATE_ONLY.exec(e)?.[1] ?? END_OF_DAY.exec(e)?.[1];
+  if (sDay && (!e || eDay)) {
+    const w = allDayOn(sDay, eDay);
+    return { startsAt: w.startsAt.toISOString(), endsAt: w.endsAt?.toISOString() ?? null, allDay: true };
+  }
+  return { startsAt: iso(start), endsAt: iso(end), allDay: false };
+}
 const absolute = (s: unknown, base: string): string | null => {
   if (typeof s !== 'string' || !s.trim()) return null;
   try { const u = new URL(decodeEntities(s.trim()), base); return u.protocol === 'http:' || u.protocol === 'https:' ? u.toString() : null; } catch { return null; }
@@ -226,7 +248,7 @@ function fromJsonLd(n: Node, base: string): ImportedEvent {
   return {
     source: 'jsonld', title: clean(n.name, 200), summary: clean(n.description, 2000),
     imageUrl: absolute(typeof img === 'object' && img ? (img as Node).url : img, base),
-    startsAt: iso(n.startDate), endsAt: iso(n.endDate), venueName, address, city,
+    ...when(n.startDate, n.endDate), venueName, address, city,
     organizerName: nameOf(n.organizer), organizerUrl: urlOf(n.organizer, base), priceType, format, canonicalUrl: absolute(n.url, base) ?? null, topicTags: [], audienceTags: [],
   };
 }
@@ -260,8 +282,8 @@ function fromMeta(html: string, base: string): ImportedEvent {
   return {
     source: 'meta', title: clean(get('og:title', 'twitter:title') ?? titleTag, 200), summary: clean(get('og:description', 'twitter:description', 'description'), 2000),
     imageUrl: absolute(get('og:image', 'og:image:url', 'twitter:image'), base),
-    startsAt: iso(get('event:start_time', 'og:start_time', 'startdate', 'event:start_date') ?? st?.[1] ?? st?.[2]),
-    endsAt: iso(get('event:end_time', 'og:end_time', 'enddate', 'event:end_date') ?? en?.[1] ?? en?.[2]),
+    ...when(get('event:start_time', 'og:start_time', 'startdate', 'event:start_date') ?? st?.[1] ?? st?.[2],
+      get('event:end_time', 'og:end_time', 'enddate', 'event:end_date') ?? en?.[1] ?? en?.[2]),
     venueName: clean(location, 200), address: clean(get('event:address', 'og:street-address', 'place:location:address'), 300), city: clean(get('og:locality', 'event:city'), 80),
     organizerName: clean(get('event:organizer', 'og:site_name', 'author'), 160), organizerUrl: null,
     priceType: price == null ? null : Number(price.replace(',', '.')) === 0 ? 'FREE' : 'PAID', format: null,
@@ -294,6 +316,8 @@ function finishEvent(base: ImportedEvent, meta: ImportedEvent, html: string, pag
   // Fill gaps from the meta tags. Not on a listing: its title, summary, image and link describe the listing, not each event.
   if (!listing) {
     for (const k of Object.keys(meta) as (keyof ImportedEvent)[]) if (merged[k] == null && meta[k] != null) (merged as unknown as Record<string, unknown>)[k] = meta[k];
+    // Whole-day or not belongs to the start time it came with.
+    if (base.startsAt == null && meta.startsAt != null) merged.allDay = meta.allDay;
     merged.canonicalUrl ??= pageUrl;
     const place = placeFromMarkup(html);
     merged.venueName ??= place.venueName; merged.address ??= place.address; merged.city ??= place.city;

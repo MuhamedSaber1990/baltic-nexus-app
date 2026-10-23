@@ -120,7 +120,7 @@ export function toNormalized(e: ImportedEvent, pageUrl: string, body: string, re
   const url = cleanUrl(new URL(e.canonicalUrl ?? pageUrl));
   const title = plainLetters(e.title ?? '').trim();
   return {
-    externalId: url, title, url, startsAt, endsAt,
+    externalId: url, title, url, startsAt, endsAt, allDay: when ? when.allDay : e.allDay,
     venueName: venueName ?? undefined, city: city ?? undefined, country: undefined,
     // Meta tags only name the site, so an organizer written in the page text is the better answer there.
     organizerName: (e.source === 'jsonld' ? e.organizerName : undefined) ?? (body ? parseOrganizer(body) : undefined) ?? e.organizerName ?? undefined, isOnline,

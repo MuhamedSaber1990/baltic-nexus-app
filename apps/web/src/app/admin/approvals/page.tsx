@@ -45,7 +45,7 @@ function Row({ a, onDone }: { a: Application; onDone: () => void }) {
       </p>
       {a.status === 'PENDING' ? (
         <div className="row" style={{ marginTop: 8, flexWrap: 'wrap' }}>
-          <input id={`note-${a.id}`} className="field" style={{ flex: 1, minWidth: 200 }} placeholder={t('Note to the applicant (optional; sent by email)')} value={note} onChange={(e) => setNote(e.target.value)} />
+          <input id={`note-${a.id}`} className="field" style={{ flex: 1, minWidth: 200 }} placeholder={t('Note to the applicant (optional; sent by email)')} aria-label={t('Note to the applicant (optional; sent by email)')} value={note} onChange={(e) => setNote(e.target.value)} />
           <button className="btn small" disabled={busy} onClick={() => decide('approve')}>{t('Approve')}</button>
           <button className="btn small danger" disabled={busy} onClick={() => decide('reject')}>{t('Reject')}</button>
         </div>

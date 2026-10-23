@@ -33,7 +33,7 @@ function LinkPicker({ value, onChange }: { value: Picked; onChange: (v: Picked) 
         {value.person && <span className="tag">◉ {value.person.name} <button type="button" className="textbtn danger" onClick={() => onChange({ ...value, person: null })} aria-label={t('Remove')}>×</button></span>}
         {value.event && <span className="tag">▦ {value.event.title} <button type="button" className="textbtn danger" onClick={() => onChange({ ...value, event: null })} aria-label={t('Remove')}>×</button></span>}
       </div>
-      <input className="field" placeholder={t('Search organizations, people or events')} value={q} onChange={(e) => setQ(e.target.value)} />
+      <input className="field" placeholder={t('Search organizations, people or events')} aria-label={t('Search organizations, people or events')} value={q} onChange={(e) => setQ(e.target.value)} />
       {show && (
         <div className="visit-results">
           {data.organizations.map((o) => <button type="button" key={o.id} onClick={() => { onChange({ ...value, org: o }); setQ(''); }}>▤ {o.name} <span className="small muted">{[o.city, t(TIER_LABEL[o.trustTier] ?? o.trustTier)].filter(Boolean).join(' · ')}</span></button>)}

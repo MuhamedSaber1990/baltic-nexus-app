@@ -177,9 +177,9 @@ export function Assistant() {
                 ) : (
                   <>
                     <b>{t('Contact the Baltic Nexus team')}</b>
-                    {!user && <input className="field" type="email" required placeholder={t('Your email')} value={handoff.email} onChange={(e) => setHandoff({ ...handoff, email: e.target.value })} />}
-                    <input className="field" required minLength={3} maxLength={120} placeholder={t('Subject')} value={handoff.subject} onChange={(e) => setHandoff({ ...handoff, subject: e.target.value })} />
-                    <textarea className="field" required minLength={5} maxLength={4000} rows={3} placeholder={t('What do you need help with?')} value={handoff.body} onChange={(e) => setHandoff({ ...handoff, body: e.target.value })} />
+                    {!user && <input className="field" type="email" required placeholder={t('Your email')} aria-label={t('Your email')} value={handoff.email} onChange={(e) => setHandoff({ ...handoff, email: e.target.value })} />}
+                    <input className="field" required minLength={3} maxLength={120} placeholder={t('Subject')} aria-label={t('Subject')} value={handoff.subject} onChange={(e) => setHandoff({ ...handoff, subject: e.target.value })} />
+                    <textarea className="field" required minLength={5} maxLength={4000} rows={3} placeholder={t('What do you need help with?')} aria-label={t('What do you need help with?')} value={handoff.body} onChange={(e) => setHandoff({ ...handoff, body: e.target.value })} />
                     {conversation && <span className="small muted">{t('This conversation is attached so you don’t have to repeat yourself.')}</span>}
                     {handoff.error && <p className="as-error">{handoff.error}</p>}
                     <div className="row"><button className="btn small" disabled={handoff.busy}>{t('Send to the team')}</button><button type="button" className="btn small secondary" onClick={() => setHandoff(null)}>{t('Cancel')}</button></div>

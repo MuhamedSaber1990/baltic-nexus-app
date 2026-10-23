@@ -31,6 +31,7 @@ export function ConversationList({ activeId }: { activeId?: string }) {
 }
 
 export function ConversationView({ id }: { id: string }) {
+  const t = useT();
   const toast = useToast();
   const { refresh } = useSession();
   const { data, reload } = useApi<Thread>(`/conversations/${id}`);
@@ -92,7 +93,7 @@ export function ConversationView({ id }: { id: string }) {
       </div>
       {data.canSend ? (
         <form className="chat-compose" onSubmit={send}>
-          <textarea id="chat-text" className="field" placeholder="Write a message" value={text} maxLength={4000} onChange={(e) => setText(e.target.value)}
+          <textarea id="chat-text" className="field" placeholder={t('Write a message')} aria-label={t('Write a message')} value={text} maxLength={4000} onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }} />
           <div className="row" style={{ justifyContent: 'space-between' }}>
             <label className="textbtn" style={{ cursor: 'pointer' }}>📎 {file ? file.name : 'Attach a file'}<input type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx,.pptx" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>

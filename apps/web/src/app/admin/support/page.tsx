@@ -34,7 +34,7 @@ function TicketView({ id, onChange }: { id: string; onChange: () => void }) {
           </div>
         </details>
       )}
-      <textarea className="field" rows={4} placeholder={t('Write a reply; it is emailed to {email}', { email: data.email })} value={reply} onChange={(e) => setReply(e.target.value)} />
+      <textarea className="field" rows={4} placeholder={t('Write a reply; it is emailed to {email}', { email: data.email })} aria-label={t('Reply')} value={reply} onChange={(e) => setReply(e.target.value)} />
       <div className="row">
         <button className="btn small" disabled={busy || !reply.trim()} onClick={() => save({ reply })}>{t('Send reply')}</button>
         <button className="btn small secondary" disabled={busy || !reply.trim()} onClick={() => save({ reply, status: 'RESOLVED' })}>{t('Reply and resolve')}</button>

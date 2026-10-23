@@ -72,7 +72,7 @@ export function Timetable({ days, items, today, selected, onSelect, tone }: { da
             {perDay[di]!.map((s) => {
               const i = s.item;
               const style = { top: ((s.top - firstHour * 60) / 60) * HOUR_PX, height: Math.max(20, ((s.bottom - s.top) / 60) * HOUR_PX - 2), left: `calc(${(s.lane / s.lanes) * 100}% + 2px)`, width: `calc(${100 / s.lanes}% - 4px)` };
-              const label: ReactNode = <><span className="tt-time">{f.time(i.startsAt)}</span> {i.kind === 'meeting' && i.with ? t('Meeting with {name}', { name: i.with.displayName }) : i.title}</>;
+              const label: ReactNode = <><span className="tt-time">{f.time(i.startsAt)}</span> {i.kind === 'meeting' && i.with ? t('Meeting with {name}', { name: i.with.displayName }) : i.kind === 'visit' ? t('Visit: {title}', { title: i.title }) : i.title}</>;
               const cls = `tt-block ${i.kind} ${tone(i)} ${selected === `${i.kind}-${i.id}` ? 'sel' : ''}`;
               const href = itemHref(i);
               return href ? <Link key={`${i.kind}-${i.id}`} href={href} className={cls} style={style} title={i.title}>{label}</Link>

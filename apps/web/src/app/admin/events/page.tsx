@@ -34,7 +34,7 @@ function HeldRow({ h, onDone }: { h: Review['held'][number]; onDone: () => void 
         {open && (
           <div className="row" style={{ marginTop: 10 }}>
             <div style={{ maxWidth: 200 }}><CitySelect value={city} onChange={setCity} /></div>
-            <input className="field" style={{ maxWidth: 280 }} placeholder={t('Venue')} value={venue} onChange={(e) => setVenue(e.target.value)} />
+            <input className="field" style={{ maxWidth: 280 }} placeholder={t('Venue')} aria-label={t('Venue')} value={venue} onChange={(e) => setVenue(e.target.value)} />
             <button className="btn small" onClick={publish}>{t('Publish')}</button>
           </div>
         )}

@@ -103,6 +103,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
   return (
     <>
+      <a className="skiplink" href="#main">{t('Skip to content')}</a>
       <header className="topbar">
         <Link href={me?.user ? '/dashboard' : '/'} className="brand"><span className="brandmark">bn</span><span className="brandname">Baltic Nexus</span></Link>
         {!bare && <nav className="tabs" aria-label={t('Workspace')}>{tabs.map((x) => <Link key={x.key} href={x.href} className={`tab ${area === x.key && !pageOnly ? 'active' : ''}`}>{x.label}</Link>)}</nav>}
@@ -129,13 +130,13 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       </header>
       {needsSetup && <div className="setupbar" role="status">{t('Finish setting up your account to get event suggestions and apply for a role.')} <Link href={`/onboarding?next=${encodeURIComponent(path)}`}>{t('Continue setup →')}</Link></div>}
-      {pageOnly ? <main className="content" style={{ margin: '0 auto' }}>{children}<Footer /></main> : (
+      {pageOnly ? <main id="main" tabIndex={-1} className="content" style={{ margin: '0 auto' }}>{children}<Footer /></main> : (
         <div className="layout">
           <aside className="side">
             <div className="label">{areaLabel[area]}</div>
             {items.map((i) => <Link key={i.href} href={i.href} className={`navitem ${active(i.href) || path === i.href ? 'active' : ''}`}><Icon name={i.icon} size={17} />{i.label}</Link>)}
           </aside>
-          <main className="content">{children}<Footer /></main>
+          <main id="main" tabIndex={-1} className="content">{children}<Footer /></main>
         </div>
       )}
       {/* The visitor agenda and check-in scanner are full-screen tools; everywhere else people can ask for help. */}

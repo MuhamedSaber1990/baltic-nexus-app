@@ -31,7 +31,7 @@ function Visits() {
     <>
       <PageHead eyebrow={t('Visit team')} title={t('Visits')} sub={t('Search, filter and open a visit to work on its agenda, people and approvals.')}
         actions={govCan('visits.create') ? <Link className="btn" href="/govilnius/visits/new">{t('New visit')}</Link> : undefined} />
-      <div className="toolbar"><input className="field search" type="search" placeholder={t('Search company, consultant or reference')} value={q} onChange={(e) => setQ(e.target.value)} /></div>
+      <div className="toolbar"><input className="field search" type="search" placeholder={t('Search company, consultant or reference')} aria-label={t('Search company, consultant or reference')} value={q} onChange={(e) => setQ(e.target.value)} /></div>
       <div className="stack visit-filters">
         <Chips options={SECTORS} value={sectors} onChange={setSectors} labels={sectorLabels} />
         <Chips options={STATUSES} value={statuses} onChange={setStatuses} labels={statusLabels} />

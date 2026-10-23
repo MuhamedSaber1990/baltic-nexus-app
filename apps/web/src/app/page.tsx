@@ -57,9 +57,9 @@ export default function Home() {
   const { data: stats } = useApi<Stats>('/meta/stats');
   const signedIn = !!me?.user;
   const figures = stats ? [
-    { n: stats.events, label: t('upcoming events') },
-    { n: stats.organizations, label: t('organizations') },
-    { n: stats.members, label: t('members') },
+    { n: stats.events, label: stats.events === 1 ? t('upcoming event') : t('upcoming events') },
+    { n: stats.organizations, label: stats.organizations === 1 ? t('organization') : t('organizations') },
+    { n: stats.members, label: stats.members === 1 ? t('member') : t('members') },
     { n: stats.ideas, label: t('ideas looking for investors') },
   ].filter((x) => x.n > 0) : [];
 

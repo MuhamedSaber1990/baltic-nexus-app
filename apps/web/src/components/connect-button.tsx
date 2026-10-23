@@ -38,7 +38,7 @@ export function ConnectButton({ userId, eventId, small, initial }: { userId: str
   if (!open) return <button className={cls} onClick={() => setOpen(true)}>{t('Connect')}</button>;
   return (
     <div className="stack" style={{ minWidth: 240 }}>
-      <textarea id={`note-${userId}`} className="field" maxLength={500} placeholder={t('Add a short note: why you’d like to meet (optional)')} value={note} onChange={(e) => setNote(e.target.value)} />
+      <textarea id={`note-${userId}`} className="field" maxLength={500} placeholder={t('Add a short note: why you’d like to meet (optional)')} aria-label={t('Add a short note: why you’d like to meet (optional)')} value={note} onChange={(e) => setNote(e.target.value)} />
       <span className="row">
         <button className={cls} disabled={busy} onClick={() => run(() => api('/connections', { method: 'POST', json: { toUserId: userId, eventId, note: note || undefined } }), t('Request sent.'))}>{t('Send request')}</button>
         <button className="textbtn" onClick={() => setOpen(false)}>{t('Cancel')}</button>

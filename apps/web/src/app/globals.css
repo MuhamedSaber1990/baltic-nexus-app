@@ -77,6 +77,12 @@ button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
 h1, h2, h3, h4 { font-family: var(--font-head); letter-spacing: -.4px; margin: 0; }
 [hidden] { display: none !important; }
+/* keyboard focus: one visible outline everywhere; inputs keep their softer ring */
+:focus-visible { outline: 2px solid var(--focus-outline); outline-offset: 2px; }
+.field:focus-visible, .as-input textarea:focus-visible { outline: none; }
+main:focus { outline: none; }
+.skiplink { position: absolute; left: 12px; top: -48px; z-index: 60; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--accent-bg); color: var(--on-accent); font-weight: 700; text-decoration: none; }
+.skiplink:focus { top: 12px; }
 
 /* ---------- shell */
 .topbar { height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 clamp(16px, 4vw, 56px); border-bottom: 1px solid var(--line); background: var(--surface-raised); position: sticky; top: 0; z-index: 20; }
@@ -175,6 +181,7 @@ textarea.field { min-height: 100px; resize: vertical; }
 .card h3 a { color: var(--ink); text-decoration: none; }
 .card .desc { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
 .cardright { text-align: right; display: grid; gap: 8px; justify-items: end; }
+.cardright .textbtn { padding: 4px 2px; }
 .mono { font: 11px var(--font-mono); color: var(--muted); }
 .datebox { width: 50px; height: 56px; border-radius: var(--radius); background: var(--accent-soft); color: var(--green); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
 .datebox small { font: 500 9px var(--font-mono); letter-spacing: .08em; }
@@ -208,9 +215,9 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13px; min-width
 .stars button.on { color: var(--amber); }
 
 /* ---------- footer and long-form pages */
-.footer { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 56px; padding-top: 11px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
 .footer nav { display: flex; gap: 16px; flex-wrap: wrap; }
-.footer a { color: var(--muted); text-decoration: none; }
+.footer a { color: var(--muted); text-decoration: none; display: inline-block; padding: 7px 0; }
 .footer a:hover { color: var(--green); }
 .prose { max-width: 760px; font-size: 15px; line-height: 1.7; }
 .prose h2 { font-size: 19px; margin: 32px 0 8px; }
@@ -268,7 +275,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13px; min-width
 .hdr-badge { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: var(--radius-pill); background: var(--orange); color: var(--on-accent); font: 600 10px/18px var(--font-body); text-align: center; }
 
 .langswitch { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius-pill); overflow: hidden; }
-.langswitch button { border: 0; background: transparent; padding: 3px 9px; font: 600 11px var(--font-body, inherit); cursor: pointer; color: var(--muted); }
+.langswitch button { border: 0; background: transparent; padding: 3px 10px; min-height: 32px; min-width: 34px; font: 600 11px var(--font-body, inherit); cursor: pointer; color: var(--muted); }
 .langswitch button.active { background: var(--accent-bg); color: var(--on-accent); }
 
 /* ---- Go Vilnius: templates, Data Hub, feedback and users ---- */

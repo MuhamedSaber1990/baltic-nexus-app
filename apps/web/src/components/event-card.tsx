@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { DateBox } from './ui';
 import { fmtDate, fmtTime, label } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 
 export interface EventItem {
   id: string; title: string; summary?: string | null; startsAt: string; endsAt?: string | null; city: string; country: string; venueName?: string | null;
@@ -10,6 +11,7 @@ export interface EventItem {
 }
 
 export function EventCard({ e, onSave }: { e: EventItem; onSave?: (e: EventItem) => void }) {
+  const t = useT();
   return (
     <article className="card">
       <DateBox date={e.startsAt} />
@@ -24,14 +26,14 @@ export function EventCard({ e, onSave }: { e: EventItem; onSave?: (e: EventItem)
           {e.priceType !== 'UNKNOWN' && <span className="tag">{label(e.priceType)}</span>}
           <span className="tag">{e.language.toUpperCase()}</span>
         </div>
-        {e.matched?.length ? <p className="small" style={{ color: 'var(--olive)', margin: '8px 0 0' }}>Matches: {e.matched.join(' · ')}</p> : null}
+        {e.matched?.length ? <p className="small" style={{ color: 'var(--olive)', margin: '8px 0 0' }}>{t('Matches: {list}', { list: e.matched.join(' · ') })}</p> : null}
       </div>
       <div className="cardright">
-        {e.sourceCount && e.sourceCount > 1 ? <span className="badge info">Merged · {e.sourceCount} sources</span> : null}
+        {e.sourceCount && e.sourceCount > 1 ? <span className="badge info">{t('Merged · {n} sources', { n: e.sourceCount })}</span> : null}
         <span className="mono">{fmtDate(e.startsAt, { weekday: 'short' }).toUpperCase()} · {fmtTime(e.startsAt)}</span>
         <div className="row">
-          {onSave && <button className="textbtn" onClick={() => onSave(e)}>{e.saved ? '★ Saved' : '☆ Save'}</button>}
-          <Link className="textbtn" href={`/events/${e.id}`}>Details ↗</Link>
+          {onSave && <button className="textbtn" onClick={() => onSave(e)}>{e.saved ? `★ ${t('Saved')}` : `☆ ${t('Save')}`}</button>}
+          <Link className="textbtn" href={`/events/${e.id}`}>{t('Details')} ↗</Link>
         </div>
       </div>
     </article>

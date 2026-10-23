@@ -56,7 +56,7 @@ function Contact({ org }: { org: OrgView }) {
   return (
     <div className="panel stack">
       <p className="sectiontitle" style={{ margin: 0 }}>{t('Contact {name}', { name: org.name })}</p>
-      <textarea id="org-contact-note" className="field" maxLength={500} placeholder={t('What would you like to discuss?')} value={note} onChange={(e) => setNote(e.target.value)} />
+      <textarea id="org-contact-note" className="field" maxLength={500} placeholder={t('What would you like to discuss?')} aria-label={t('What would you like to discuss?')} value={note} onChange={(e) => setNote(e.target.value)} />
       <button className="btn small" style={{ justifySelf: 'start' }} onClick={send}>{t('Send a connection request')}</button>
     </div>
   );

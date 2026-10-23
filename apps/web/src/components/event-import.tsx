@@ -28,7 +28,7 @@ export function EventImport({ onImported }: { onImported: (e: ImportedEvent) => 
   return (
     <form className="panel stack" onSubmit={run} style={{ maxWidth: 820 }}>
       <div>
-        <p className="sectiontitle" style={{ margin: 0 }}>{t('Event page link')}</p>
+        <p className="sectiontitle m0">{t('Event page link')}</p>
         <p className="small muted" style={{ margin: '4px 0 0' }}>{t('Paste the event page from Luma, Eventbrite, Meetup, Facebook or the organizer’s site. We fill in the form for you to check.')}</p>
       </div>
       <div className="row">
@@ -36,7 +36,7 @@ export function EventImport({ onImported }: { onImported: (e: ImportedEvent) => 
         <button className="btn" disabled={busy || !url}>{busy ? t('Reading the page…') : t('Import')}</button>
       </div>
       <ErrorBox error={err} />
-      {found && <p className="notice small" style={{ margin: 0 }}>{t('Filled in from the page. Check every field before saving; times are in Vilnius time.')}</p>}
+      {found && <p className="notice small m0">{t('Filled in from the page. Check every field before saving; times are in Vilnius time.')}</p>}
     </form>
   );
 }

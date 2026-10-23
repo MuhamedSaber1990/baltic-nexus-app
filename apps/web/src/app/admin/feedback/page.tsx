@@ -29,13 +29,13 @@ function Feedback() {
           : <Empty>{t('No feedback requests yet. They go out an hour after each event ends.')}</Empty>}
       </div>
       <div className="panel">
-        <div className="between"><p className="sectiontitle" style={{ margin: 0 }}>{t('Latest answers')}</p>
+        <div className="between"><p className="sectiontitle m0">{t('Latest answers')}</p>
           <select id="fb-kind" className="field" style={{ maxWidth: 180 }} value={kind} onChange={(e) => setKind(e.target.value)} aria-label={t('Kind')}><option value="">{t('Events and meetings')}</option><option value="EVENT">{t('Events')}</option><option value="MEETING">{t('Meetings')}</option></select></div>
         {data.answers.length ? <div className="list">{data.answers.map((a) => (
           <div key={a.id} className="listrow stackrow">
             <div className="between"><span><Link href={`/people/${a.user.id}`}><b>{a.user.displayName}</b></Link> <span className="small muted">· {t(label(a.user.accountType))} · {a.kind === 'MEETING' && a.subject.title.startsWith('Meeting with ') ? t('Meeting with {name}', { name: a.subject.title.slice('Meeting with '.length) }) : a.subject.title}</span></span><Stars value={a.answer!.rating} /></div>
             <p className="small muted" style={{ margin: '4px 0' }}>{f.date(a.respondedAt!)} · {f.time(a.respondedAt!)}{a.answer!.usefulContacts != null ? ` · ${t('{n} useful contacts', { n: a.answer!.usefulContacts })}` : ''}{a.answer!.outcome ? ` · ${t(OUTCOMES[a.answer!.outcome] ?? a.answer!.outcome)}` : ''}{a.kind === 'EVENT' && !a.answer!.shareWithOrganizer ? ` · ${t('comment private to admins')}` : ''}</p>
-            {a.answer!.comment && <p className="small" style={{ margin: 0 }}>“{a.answer!.comment}”</p>}
+            {a.answer!.comment && <p className="small m0">“{a.answer!.comment}”</p>}
           </div>))}</div> : <Empty>{t('No answers yet.')}</Empty>}
       </div>
     </div>

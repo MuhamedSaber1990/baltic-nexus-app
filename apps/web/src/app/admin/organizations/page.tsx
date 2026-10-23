@@ -35,7 +35,7 @@ function FactsEntry({ org, done }: { org: Row; done: () => void }) {
   }
   return (
     <form className="stack" onSubmit={save} style={{ paddingTop: 8 }}>
-      <p className="small muted" style={{ margin: 0 }}>{t('Values you enter are recorded with “Baltic Nexus admin” as the source. To attach proof, upload a document on the organization’s manage page.')}</p>
+      <p className="small muted m0">{t('Values you enter are recorded with “Baltic Nexus admin” as the source. To attach proof, upload a document on the organization’s manage page.')}</p>
       <div className="formgrid">{FACT_FIELDS.map((k) => (
         <Field key={k} label={t(FACT_NAMES[k])}><input className="field" type={k === 'foundedAt' ? 'date' : k === 'employees' ? 'number' : 'text'} value={v[k] ?? ''} onChange={(e) => setV({ ...v, [k]: e.target.value })} /></Field>))}
         <Field label={t('Registry status')}><select className="field" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">{t('Unchanged')}</option>
@@ -89,7 +89,7 @@ function Orgs() {
         <select className="field" value={tier} onChange={(e) => setTier(e.target.value)} aria-label={t('Trust tier')}><option value="">{t('Any trust tier')}</option>{TIERS.map((k) => <option key={k} value={k}>{t(TIER_NAMES[k])}</option>)}</select>
         <button className="btn small secondary" onClick={rescore}>{t('Rescore all')}</button>
       </div>
-      <p className="small muted" style={{ margin: 0 }}>{t('Refresh fetches the company by its code from the Registry Centre open data and from Rekvizitai. Rekvizitai is fetched slowly (one request every 10 seconds), so a refresh can take half a minute.')}</p>
+      <p className="small muted m0">{t('Refresh fetches the company by its code from the Registry Centre open data and from Rekvizitai. Rekvizitai is fetched slowly (one request every 10 seconds), so a refresh can take half a minute.')}</p>
       {!data ? <Loading /> : <div className="tablewrap"><table className="table"><thead><tr><th>{t('Organization')}</th><th>{t('Trust')}</th><th>{t('Last refresh')}</th><th></th></tr></thead><tbody>
         {data.map((o) => (<Fragment key={o.id}>
           <tr key={o.id}>
@@ -125,8 +125,8 @@ function Investors() {
   }
   return (
     <div className="panel stack">
-      <p className="sectiontitle" style={{ margin: 0 }}>{t('Verified investors')}</p>
-      <p className="small muted" style={{ margin: 0 }}>{t('Grant the badge only after checking the person’s investor credentials. It shows next to their name everywhere.')}</p>
+      <p className="sectiontitle m0">{t('Verified investors')}</p>
+      <p className="small muted m0">{t('Grant the badge only after checking the person’s investor credentials. It shows next to their name everywhere.')}</p>
       <form className="row" onSubmit={(e) => { e.preventDefault(); if (email) void set({ email, grant: true }); }}>
         <input className="field" type="email" placeholder={t('Email address')} value={email} onChange={(e) => setEmail(e.target.value)} aria-label={t('Email address')} />
         <button className="btn small">{t('Grant badge')}</button>
@@ -134,7 +134,7 @@ function Investors() {
       {!data ? <Loading /> : data.length ? <div className="list">{data.map((u) => (
         <div key={u.id} className="listrow"><span><Link href={`/people/${u.id}`}><b>{u.displayName}</b></Link> <VerifiedBadge compact /><span className="small muted"> · {u.email} · {f.date(u.verifiedInvestorAt, { day: 'numeric', month: 'short', year: 'numeric' })}</span></span>
           <button className="textbtn danger" onClick={() => set({ grant: false }, u.id)}>{t('Revoke')}</button></div>))}</div>
-        : <p className="small muted" style={{ margin: 0 }}>{t('Nobody holds the badge yet.')}</p>}
+        : <p className="small muted m0">{t('Nobody holds the badge yet.')}</p>}
     </div>
   );
 }

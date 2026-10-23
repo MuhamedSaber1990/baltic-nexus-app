@@ -16,14 +16,14 @@ export function IdeaSectionsView({ ideaId, sections, token, author }: { ideaId: 
   }
   return (
     <div className="panel stack ideasections">
-      <p className="sectiontitle" style={{ margin: 0 }}>{t('Details')}</p>
+      <p className="sectiontitle m0">{t('Details')}</p>
       {sections.map((s) => (
         <div key={s.kind} className={`ideasection ${s.visible ? '' : 'locked'}`}>
           <div className="between">
             <b>{t(SECTION_LABELS[s.kind] ?? s.kind)}</b>
             {s.locked && <span className="badge">{s.visible && !author ? t('Unlocked for you') : t('Locked')}</span>}
           </div>
-          {!s.visible ? <p className="small muted" style={{ margin: 0 }}>{t('The author shares this section after accepting a request for details.')}</p> : <>
+          {!s.visible ? <p className="small muted m0">{t('The author shares this section after accepting a request for details.')}</p> : <>
             {s.body && <p style={{ whiteSpace: 'pre-wrap', margin: '6px 0 0' }}>{s.body}</p>}
             {s.url && <p style={{ margin: '6px 0 0' }}><a href={s.url} target="_blank" rel="noreferrer noopener">{t('Watch the pitch video')} ↗</a></p>}
             {s.document && <button className="btn small secondary" style={{ marginTop: 8 }} onClick={() => download(s.kind)}>{t('Download {name}', { name: s.document.name ?? 'PDF' })}</button>}
@@ -39,7 +39,7 @@ export function IdeaSectionsEditor({ ideaId, sections, onChange }: { ideaId: str
   return (
     <div className="panel stack">
       <div>
-        <p className="sectiontitle" style={{ margin: 0 }}>{t('Sections')}</p>
+        <p className="sectiontitle m0">{t('Sections')}</p>
         <p className="small muted" style={{ margin: '4px 0 0' }}>{t('Locked sections show only their title to Investors and Businesses. You unlock them per person when you accept a request. Unlocked sections are shown with the anonymous card, so keep them free of names.')}</p>
       </div>
       {SECTION_KINDS.map((k) => <SectionBlock key={k} ideaId={ideaId} kind={k} section={sections.find((s) => s.kind === k)} onChange={onChange} />)}

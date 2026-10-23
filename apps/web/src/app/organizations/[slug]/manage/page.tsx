@@ -37,8 +37,8 @@ function FactsForm({ org, reload }: { org: OrgView; reload: Reload }) {
   }
   return (
     <form className="panel stack" onSubmit={save}>
-      <p className="sectiontitle" style={{ margin: 0 }}>{t('Registry facts')}</p>
-      <p className="small muted" style={{ margin: 0 }}>{t('What you enter is shown with your organization as the source. The newest value from any source is shown; admins also check the Registry Centre and Rekvizitai.')}</p>
+      <p className="sectiontitle m0">{t('Registry facts')}</p>
+      <p className="small muted m0">{t('What you enter is shown with your organization as the source. The newest value from any source is shown; admins also check the Registry Centre and Rekvizitai.')}</p>
       <div className="formgrid">{FACT_FIELDS.map((k) => (
         <Field key={k} label={t(FACT_NAMES[k])} hint={org.facts[k] ? t('Now: {v}', { v: org.facts[k].value }) : undefined}>
           <input className="field" type={k === 'foundedAt' ? 'date' : k === 'employees' ? 'number' : 'text'} min={k === 'employees' ? 0 : undefined} value={v[k] ?? ''} onChange={(e) => setV({ ...v, [k]: e.target.value })} />
@@ -67,7 +67,7 @@ function Financials({ org, reload }: { org: OrgView; reload: Reload }) {
   }
   return (
     <form className="panel stack" onSubmit={add}>
-      <p className="sectiontitle" style={{ margin: 0 }}>{t('Revenue history')}</p>
+      <p className="sectiontitle m0">{t('Revenue history')}</p>
       {!!org.financials.length && <div className="list">{[...org.financials].reverse().map((r) => (
         <div key={r.year} className="listrow"><span><b>{r.year}</b> · {r.revenueEur != null ? eur(r.revenueEur, f.number) : '—'} · {t('Net profit')} {r.profitEur != null ? eur(r.profitEur, f.number) : '—'}</span><span className="small muted">{r.source}</span></div>))}</div>}
       <div className="formgrid">
@@ -95,12 +95,12 @@ function Research({ org, reload }: { org: OrgView; reload: Reload }) {
   }
   return (
     <form className="panel stack" onSubmit={save}>
-      <p className="sectiontitle" style={{ margin: 0 }}>{t('Market research')}</p>
+      <p className="sectiontitle m0">{t('Market research')}</p>
       <Field label={t('Market')}><textarea className="field" maxLength={8000} value={v.marketResearch} onChange={(e) => setV({ ...v, marketResearch: e.target.value })} /></Field>
       <Field label={t('Competitors')}><textarea className="field" maxLength={8000} value={v.competitors} onChange={(e) => setV({ ...v, competitors: e.target.value })} /></Field>
       <Field label={t('Traction')}><textarea className="field" maxLength={8000} value={v.traction} onChange={(e) => setV({ ...v, traction: e.target.value })} /></Field>
       <p className="sectiontitle" style={{ margin: '8px 0 0' }}>{t('Who sees the events your people attend')}</p>
-      <p className="small muted" style={{ margin: 0 }}>{t('Members and Baltic Nexus admins always see them.')}</p>
+      <p className="small muted m0">{t('Members and Baltic Nexus admins always see them.')}</p>
       <div className="stack" style={{ gap: 6 }}>{ACCOUNT_TYPES.map((r) => (
         <label key={r} className="check"><input type="checkbox" checked={vis.includes(r)} onChange={(e) => setVis(e.target.checked ? [...vis, r] : vis.filter((x) => x !== r))} /><span>{t(ROLE_NAMES[r])}</span></label>))}</div>
       <div className="btnrow"><button className="btn small">{t('Save')}</button></div>
@@ -131,7 +131,7 @@ function Documents({ org, reload }: { org: OrgView; reload: Reload }) {
   }
   return (
     <div className="panel stack">
-      <p className="sectiontitle" style={{ margin: 0 }}>{t('Documents')}</p>
+      <p className="sectiontitle m0">{t('Documents')}</p>
       {!!org.documents.length && <div className="list">{org.documents.map((d) => (
         <div key={d.id} className="listrow">
           <button className="textbtn" onClick={() => download(d.id)}>{d.title}</button>
@@ -164,14 +164,14 @@ function Hubs({ org, reload }: { org: OrgView; reload: Reload }) {
         <div key={s.id} className="listrow"><Link href={`/organizations/${s.slug}`}>{s.name}</Link><span className="row">
           {!s.confirmedAt && <button className="btn small" onClick={() => run(() => api(`/organizations/${org.id}/hub-startups/${s.id}/confirm`, { method: 'POST' }), t('Confirmed. The startup is now verified.'))}>{t('Confirm')}</button>}
           <button className="textbtn danger" onClick={() => run(() => api(`/organizations/${org.id}/hubs/${s.id}`, { method: 'DELETE' }), t('Removed.'))}>{s.confirmedAt ? t('Remove') : t('Decline')}</button></span></div>))}</div>
-        : <p className="small muted" style={{ margin: 0 }}>{t('No startups have asked yet.')}</p>}
+        : <p className="small muted m0">{t('No startups have asked yet.')}</p>}
     </div>
   );
   if (org.kind !== 'STARTUP') return null;
   return (
     <div className="panel stack">
-      <p className="sectiontitle" style={{ margin: 0 }}>{t('Startup hubs')}</p>
-      <p className="small muted" style={{ margin: 0 }}>{t('A partner hub confirming your startup verifies it and adds 10 points to its trust score.')}</p>
+      <p className="sectiontitle m0">{t('Startup hubs')}</p>
+      <p className="small muted m0">{t('A partner hub confirming your startup verifies it and adds 10 points to its trust score.')}</p>
       {!!org.hubs.length && <div className="list">{org.hubs.map((h) => (
         <div key={h.id} className="listrow"><span>{h.name} <span className="small muted">· {h.confirmedAt ? t('Confirmed') : t('Waiting for the hub')}</span></span>
           <button className="textbtn danger" onClick={() => run(() => api(`/organizations/${org.id}/hubs/${h.id}`, { method: 'DELETE' }), t('Removed.'))}>{t('Remove')}</button></div>))}</div>}

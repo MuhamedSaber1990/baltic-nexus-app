@@ -46,7 +46,7 @@ function AddEvent() {
         {imported ? <EventShareForm key={imported.n} imported={imported.e} onSaved={(r) => {
           toast(r.status === 'PUBLISHED' ? t('The event is listed.') : t('Sent for review. An admin checks it before it is listed.'));
           router.push(`/events/${r.id}`);
-        }} /> : <p className="small muted" style={{ margin: 0 }}>{t('Paste the link first; you check the details and the organizer before saving.')}</p>}
+        }} /> : <p className="small muted m0">{t('Paste the link first; you check the details and the organizer before saving.')}</p>}
       </> : (
         <div className="panel" style={{ maxWidth: 820 }}>
           {!direct && <p className="notice">{t('An admin approves your event before it is listed. You can already share codes and invitations meanwhile.')}</p>}

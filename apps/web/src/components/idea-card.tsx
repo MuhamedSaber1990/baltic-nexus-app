@@ -21,5 +21,5 @@ export function IdeaCardView({ c, href }: { c: Card; href?: string }) {
       </div>
     </article>
   );
-  return href ? <Link href={href} style={{ color: 'inherit', textDecoration: 'none' }}>{body}</Link> : body;
+  return href ? <Link href={href} className="linkreset">{body}</Link> : body;
 }

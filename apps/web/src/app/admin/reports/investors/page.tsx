@@ -22,11 +22,11 @@ function Report() {
       <div className="between" style={{ alignItems: 'flex-end' }}><VisitRange value={range} onChange={setRange} /><a className="btn secondary small" href={apiUrl(`/admin/reports/investors/export.csv?${qs}`)}>{t('Download CSV')}</a></div>
       {error ? <Empty>{error.message}</Empty> : !data ? <Loading /> : !data.investors.length ? <Empty>{t('No approved investors yet.')}</Empty> : (
         <div className="panel list">{data.investors.map((r) => (
-          <Link key={r.id} href={`/admin/reports/investors/${r.id}?${qs}`} className="listrow stackrow" style={{ color: 'inherit', textDecoration: 'none' }}>
+          <Link key={r.id} href={`/admin/reports/investors/${r.id}?${qs}`} className="listrow stackrow linkreset">
             <div className="between"><span><b>{r.displayName}</b> <span className="small muted">· {r.firms.join(', ') || r.headline || r.email}</span></span>
               <span className="small">{t(r.events === 1 ? '{n} event' : '{n} events', { n: r.events })} ({t('{n} checked in', { n: r.checkedIn })}) · {t(r.meetings === 1 ? '{n} meeting' : '{n} meetings', { n: r.meetings })} · {t(r.ideaRequests === 1 ? '{n} idea request' : '{n} idea requests', { n: r.ideaRequests })}{r.averageRating != null ? ` · ${t('rates {n} ★', { n: f.number(r.averageRating) })}` : ''}</span></div>
             <p className="small muted" style={{ margin: '4px 0 0' }}>{t('Last:')} {when(r.last)}</p>
-            <p className="small muted" style={{ margin: 0 }}>{t('Next:')} {when(r.next)}</p>
+            <p className="small muted m0">{t('Next:')} {when(r.next)}</p>
           </Link>))}</div>)}
     </div>
   );

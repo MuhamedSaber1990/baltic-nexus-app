@@ -60,7 +60,7 @@ function Login() {
 
       {step === 'email' && (
         <form onSubmit={submitEmail} className="stack" style={{ marginTop: 16 }}>
-          <p className="sub" style={{ margin: 0 }}>{t('Enter your email. We will send a 6-digit code; first-time users choose a password afterwards.')}</p>
+          <p className="sub m0">{t('Enter your email. We will send a 6-digit code; first-time users choose a password afterwards.')}</p>
           <Field label={t('Email')}><input id="login-email" className="field" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
           {error && <div className="notice bad">{error}</div>}
           <div className="btnrow">
@@ -72,7 +72,7 @@ function Login() {
 
       {step === 'password' && (
         <form onSubmit={submitPassword} className="stack" style={{ marginTop: 16 }}>
-          <p className="sub" style={{ margin: 0 }}>{email} · <button type="button" className="textbtn" onClick={() => setStep('email')}>{t('change')}</button></p>
+          <p className="sub m0">{email} · <button type="button" className="textbtn" onClick={() => setStep('email')}>{t('change')}</button></p>
           <Field label={t('Password')}><input id="login-password" className="field" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} autoFocus /></Field>
           {error && <div className="notice bad">{error}</div>}
           <div className="btnrow">
@@ -85,7 +85,7 @@ function Login() {
 
       {step === 'code' && (
         <form onSubmit={submitCode} className="stack" style={{ marginTop: 16 }}>
-          <p className="sub" style={{ margin: 0 }}>{t('If {email} can sign in, a code is on its way. It expires in 10 minutes.', { email })}{purpose === 'RESET' ? ` ${t('After the code you choose a new password.')}` : ''}</p>
+          <p className="sub m0">{t('If {email} can sign in, a code is on its way. It expires in 10 minutes.', { email })}{purpose === 'RESET' ? ` ${t('After the code you choose a new password.')}` : ''}</p>
           <Field label={t('6-digit code')}><input id="login-code" className="field" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} autoFocus style={{ letterSpacing: '0.3em', fontSize: 20 }} /></Field>
           {error && <div className="notice bad">{error}</div>}
@@ -94,7 +94,7 @@ function Login() {
             <button type="button" className="textbtn" disabled={busy} onClick={() => sendCode(purpose)}>{t('Send a new code')}</button>
             <button type="button" className="textbtn" onClick={() => setStep('email')}>{t('Use another email')}</button>
           </div>
-          <p className="small muted" style={{ margin: 0 }}>{t('No email after a minute? Check your spam folder, then ask for a new code.')}</p>
+          <p className="small muted m0">{t('No email after a minute? Check your spam folder, then ask for a new code.')}</p>
         </form>
       )}
 

@@ -102,7 +102,7 @@ function Templates() {
       {!data.length && <Empty>{t('No templates yet.')}</Empty>}
       {sectors.map((s) => (
         <section key={s} className="stack">
-          <p className="sectiontitle" style={{ margin: 0 }}>{sectorLabel(t, s)}</p>
+          <p className="sectiontitle m0">{sectorLabel(t, s)}</p>
           <div className="govcards">
             {data.filter((x) => x.sector === s).map((tpl) => (
               <div key={tpl.id} className="panel">

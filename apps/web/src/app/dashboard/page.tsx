@@ -163,7 +163,7 @@ function Dashboard() {
             <div className="dash-card-head"><h2>{t('Waiting for you')}</h2>{waiting.length > 0 && <span className="count">{waiting.length}</span>}</div>
             {waiting.length ? <ul className="dash-waiting">{waiting.map((w) => (
               <li key={w.text}><Link href={w.href} className={w.strong ? 'strong' : ''}><Icon name={w.icon} size={16} /><span>{w.text}</span></Link></li>))}</ul>
-              : <p className="small muted" style={{ margin: 0 }}>{t('You are all caught up.')}</p>}
+              : <p className="small muted m0">{t('You are all caught up.')}</p>}
           </section>
 
           {gov && <section className="dash-card dash-gov">
@@ -198,7 +198,7 @@ function Dashboard() {
                 <span className="small">{s.reasons[0] ? `${s.reasons[0]} · ` : ''}<Link href={`/events/${s.event.id}`}>{s.event.title}</Link></span>
               </span>
               <span className="match" title={t('{n}% match', { n: Math.round(s.score * 100) })}><span style={{ width: `${Math.round(s.score * 100)}%` }} /><em>{Math.round(s.score * 100)}%</em></span>
-            </li>))}</ul> : <p className="small muted" style={{ margin: 0 }}>{t('Register for events to see who you should meet there.')}</p>}
+            </li>))}</ul> : <p className="small muted m0">{t('Register for events to see who you should meet there.')}</p>}
         </section>
 
         <section className="dash-card">
@@ -208,7 +208,7 @@ function Dashboard() {
               <span className="datechip"><b>{f.date(e.startsAt, { day: 'numeric' })}</b><span>{f.month(e.startsAt)}</span></span>
               <span><b>{e.title}</b><br /><span className="small muted">{f.date(e.startsAt, { weekday: 'short' })}, {f.time(e.startsAt)}{e.venueName ? ` · ${e.venueName}` : ''}</span></span>
             </Link></li>))}</ul>
-            : <p className="small muted" style={{ margin: 0 }}>{t('Add interests on your profile to get suggestions.')} <Link href="/onboarding?next=/dashboard">{t('Edit profile')}</Link></p>}
+            : <p className="small muted m0">{t('Add interests on your profile to get suggestions.')} <Link href="/onboarding?next=/dashboard">{t('Edit profile')}</Link></p>}
         </section>
       </div>
     </div>

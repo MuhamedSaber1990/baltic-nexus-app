@@ -28,7 +28,7 @@ function Attendees({ id }: { id: string }) {
   };
   return (
     <div className="panel">
-      <div className="between"><p className="sectiontitle" style={{ margin: 0 }}>Attendees ({data.length})</p><button className="btn small secondary" onClick={csv}>Copy as CSV</button></div>
+      <div className="between"><p className="sectiontitle m0">Attendees ({data.length})</p><button className="btn small secondary" onClick={csv}>Copy as CSV</button></div>
       {data.length ? <div className="list" style={{ marginTop: 10 }}>{data.map((a) => (
         <div key={a.userId} className="listrow">
           <span style={{ minWidth: 0 }}><b>{a.name}</b> <span className="small muted">· {a.email}{a.headline ? ` · ${a.headline}` : ''}{!a.listed ? ' · hidden from guest list' : ''}</span></span>

@@ -24,7 +24,7 @@ function Join({ org, onDone }: { org: OrgView; onDone: () => void }) {
   const claim = !!org.unclaimed;
   if (!open) return claim ? (
     <div className="stack" style={{ gap: 8 }}>
-      <p className="small" style={{ margin: 0 }}>{t('Nobody manages this page yet. If you represent {name}, claim it: a Baltic Nexus admin checks and confirms it.', { name: org.name })}</p>
+      <p className="small m0">{t('Nobody manages this page yet. If you represent {name}, claim it: a Baltic Nexus admin checks and confirms it.', { name: org.name })}</p>
       <div><button className="btn small" onClick={() => setOpen(true)}>{t('Claim this page')}</button></div>
     </div>) : <button className="btn small" onClick={() => setOpen(true)}>{t('I work here')}</button>;
   async function send() {
@@ -49,13 +49,13 @@ function Contact({ org }: { org: OrgView }) {
   const [note, setNote] = useState('');
   const [sent, setSent] = useState(false);
   if (org.myMembership?.status === 'ACTIVE' || !(can('connect.viaPage') || can('connect.anyone'))) return null;
-  if (sent) return <div className="panel"><p className="small" style={{ margin: 0 }}>{t('Request sent to the organization’s admin.')}</p></div>;
+  if (sent) return <div className="panel"><p className="small m0">{t('Request sent to the organization’s admin.')}</p></div>;
   async function send() {
     try { await api('/connections', { method: 'POST', json: { pageId: org.id, note: note || undefined } }); setSent(true); toast(t('Request sent.')); } catch (e) { toast((e as Error).message, 'error'); }
   }
   return (
     <div className="panel stack">
-      <p className="sectiontitle" style={{ margin: 0 }}>{t('Contact {name}', { name: org.name })}</p>
+      <p className="sectiontitle m0">{t('Contact {name}', { name: org.name })}</p>
       <textarea id="org-contact-note" className="field" maxLength={500} placeholder={t('What would you like to discuss?')} aria-label={t('What would you like to discuss?')} value={note} onChange={(e) => setNote(e.target.value)} />
       <button className="btn small" style={{ justifySelf: 'start' }} onClick={send}>{t('Send a connection request')}</button>
     </div>
@@ -83,7 +83,7 @@ function Facts({ org }: { org: OrgView }) {
           <tr key={k}><td>{t(FACT_NAMES[k] ?? k)}</td><td><b>{factText(k, v, t, day)}</b></td>
             <td className="factsrc">{v.sourceUrl ? <a href={v.sourceUrl} target="_blank" rel="noopener noreferrer">{t(SOURCE_NAMES[v.source] ?? v.source)} ↗</a> : t(SOURCE_NAMES[v.source] ?? v.source)}
               {v.proofDocumentId && <> · <button className="textbtn" onClick={() => download(v.proofDocumentId!)}>{t('proof')}</button></>}<br />{day(v.observedAt)}</td></tr>); })}
-      </tbody></table></div> : <p className="small muted" style={{ margin: 0 }}>{t('No registry facts yet. Admins check them against the Registry Centre and Rekvizitai.')}</p>}
+      </tbody></table></div> : <p className="small muted m0">{t('No registry facts yet. Admins check them against the Registry Centre and Rekvizitai.')}</p>}
     </div>
   );
 }
@@ -144,12 +144,12 @@ function Events({ org }: { org: OrgView }) {
   return (
     <div className="panel">
       <p className="sectiontitle">{t('Events')}</p>
-      {!org.events.visible ? <p className="small muted" style={{ margin: 0 }}>{t('This organization shares which events its people attend only with some roles.')}</p>
+      {!org.events.visible ? <p className="small muted m0">{t('This organization shares which events its people attend only with some roles.')}</p>
         : org.events.items.length ? <div className="list">{org.events.items.map((e) => (
           <Link key={e.id} href={`/events/${e.id}`} className="listrow stackrow" style={{ display: 'block', color: 'inherit', textDecoration: 'none' }}>
             <div className="between"><b>{e.title}</b><span className="small muted">{f.date(e.startsAt)}</span></div>
             <span className="small muted">{[e.city, e.organizer && t('Organizer'), e.people.length && t('{n} of its people attend', { n: e.people.length })].filter(Boolean).join(' · ')}</span>
-          </Link>))}</div> : <p className="small muted" style={{ margin: 0 }}>{t('No upcoming events.')}</p>}
+          </Link>))}</div> : <p className="small muted m0">{t('No upcoming events.')}</p>}
     </div>
   );
 }
@@ -176,7 +176,7 @@ function View() {
         <div className="stack">
           <div className="panel">
             <p className="sectiontitle">{t('About')}</p>
-            {p.description ? <p className="cvtext">{p.description}</p> : <p className="small muted" style={{ margin: 0 }}>{t('No description yet.')}</p>}
+            {p.description ? <p className="cvtext">{p.description}</p> : <p className="small muted m0">{t('No description yet.')}</p>}
             <div className="list" style={{ marginTop: 12 }}>
               {p.website && <div className="listrow"><span>{t('Website')}</span><a href={p.website} target="_blank" rel="noopener noreferrer">{p.website.replace(/^https?:\/\//, '')} ↗</a></div>}
               {p.sizeBucket && !p.employees && <div className="listrow"><span>{t('Employees')}</span><span>{p.sizeBucket}</span></div>}
@@ -193,14 +193,14 @@ function View() {
           <div className="panel">
             <p className="sectiontitle">{t('People on Baltic Nexus ({n})', { n: members.length })}</p>
             <div className="list">{members.map((m) => (
-              <Link key={m.id} href={`/people/${m.userId}`} className="listrow" style={{ color: 'inherit', textDecoration: 'none' }}>
+              <Link key={m.id} href={`/people/${m.userId}`} className="listrow linkreset">
                 <span><b>{m.name}</b> {m.verifiedInvestor && <VerifiedBadge compact />}<span className="small muted">{m.title ? ` · ${m.title}` : ''}{m.headline && !m.title ? ` · ${m.headline}` : ''}</span></span>
                 <span className="small muted">{m.role === 'ADMIN' ? t('Admin') : t(ROLE_NAMES[m.accountType] ?? m.accountType)}</span>
               </Link>))}</div>
           </div>
           {!!hubs.length && <div className="panel">
             <p className="sectiontitle">{p.kind === 'STARTUP_HUB' ? t('Member startups') : t('Startup hubs')}</p>
-            <div className="list">{hubs.map((h) => <Link key={h.id} href={`/organizations/${h.slug}`} className="listrow" style={{ color: 'inherit', textDecoration: 'none' }}><span>{h.name}</span>{h.trustTier && <TrustBadge tier={h.trustTier} showScore={false} />}</Link>)}</div>
+            <div className="list">{hubs.map((h) => <Link key={h.id} href={`/organizations/${h.slug}`} className="listrow linkreset"><span>{h.name}</span>{h.trustTier && <TrustBadge tier={h.trustTier} showScore={false} />}</Link>)}</div>
           </div>}
           <Events org={p} />
           <Contact org={p} />

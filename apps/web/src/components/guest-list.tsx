@@ -28,10 +28,10 @@ export function GuestList({ eventId, organizer }: { eventId: string; organizer: 
   }
 
   if (!data) return <Loading />;
-  if (!data.visible) return <div className="panel"><p className="sectiontitle">Guest list</p><p className="small muted" style={{ margin: 0 }}>{data.count} attending. {data.reason}</p></div>;
+  if (!data.visible) return <div className="panel"><p className="sectiontitle">Guest list</p><p className="small muted m0">{data.count} attending. {data.reason}</p></div>;
   return (
     <div className="panel">
-      <div className="between"><p className="sectiontitle" style={{ margin: 0 }}>Guest list · {data.count} attending</p>
+      <div className="between"><p className="sectiontitle m0">Guest list · {data.count} attending</p>
         <div className="row" role="tablist">{(['all', 'matching', 'bookmarks'] as const).map((t) => <button key={t} role="tab" aria-selected={tab === t} className={`btn small ${tab === t ? '' : 'secondary'}`} onClick={() => setTab(t)}>{t === 'all' ? 'Everyone' : t === 'matching' ? 'Matches for you' : 'Bookmarked'}</button>)}</div></div>
       <div className="toolbar" style={{ marginTop: 12 }}>
         <input id={`guests-q-${eventId}`} className="field search" placeholder="Search names or headlines" value={f.q} onChange={set('q')} aria-label="Search guests" />

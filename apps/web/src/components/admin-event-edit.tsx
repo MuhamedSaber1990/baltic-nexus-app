@@ -37,7 +37,7 @@ export function AdminEventEdit({ e, onSaved, onCancel }: { e: AdminEditable; onS
 
   return (
     <form className="panel admin-edit" onSubmit={save}>
-      <div className="between"><p className="sectiontitle" style={{ margin: 0 }}>{t('Edit as admin')}</p><button type="button" className="textbtn" onClick={onCancel}>{t('Cancel')}</button></div>
+      <div className="between"><p className="sectiontitle m0">{t('Edit as admin')}</p><button type="button" className="textbtn" onClick={onCancel}>{t('Cancel')}</button></div>
       <Field label={t('Event title')}><input className="field" required minLength={3} value={f.title} onChange={set('title')} /></Field>
       <div className="formgrid">
         <Field label={t('Starts (Vilnius time)')}><input className="field" type="datetime-local" required value={f.start} onChange={set('start')} /></Field>

@@ -82,7 +82,7 @@ function Wizard({ tax, initial, next }: { tax: Taxonomy; initial: Profile; next:
           <div><span className="formlabel">{t('Interests (up to 8)')}</span><Chips options={tax.interests} labels={Object.fromEntries(tax.interests.map((i) => [i, t(i)]))} value={p.interests} onChange={(v) => setP({ ...p, interests: v.slice(0, 8) })} /></div>
           <div><span className="formlabel">{t('What are you looking for? (up to 6)')}</span>
             <Chips options={tax.goals.map((g) => g.key)} labels={Object.fromEntries(tax.goals.map((g) => [g.key, t(g.label)]))} value={p.goals} onChange={(v) => setP({ ...p, goals: v.slice(0, 6) })} /></div>
-          <p className="small muted" style={{ margin: 0 }}>{t('We use these to suggest events and the people worth meeting at them.')}</p>
+          <p className="small muted m0">{t('We use these to suggest events and the people worth meeting at them.')}</p>
         </div>
       )}
 
@@ -103,7 +103,7 @@ function Wizard({ tax, initial, next }: { tax: Taxonomy; initial: Profile; next:
               {ORG_LABEL[role] && <Field label={t('Website')}><input id="ob-site" className="field" type="url" placeholder="https://" value={app.website} onChange={(e) => setApp({ ...app, website: e.target.value })} /></Field>}
               <Field label={role === 'ENTREPRENEUR' ? t('Your concept or patent, in two sentences') : t('Anything that helps us check (optional)')}>
                 <textarea id="ob-note" className="field" maxLength={1000} value={app.note} onChange={(e) => setApp({ ...app, note: e.target.value })} /></Field>
-              <p className="small muted" style={{ margin: 0 }}>{t('An admin checks every Investor, Business, Startup and Entrepreneur account. Until then your account works as a General account.')}</p>
+              <p className="small muted m0">{t('An admin checks every Investor, Business, Startup and Entrepreneur account. Until then your account works as a General account.')}</p>
             </div>
           )}
         </div>
@@ -115,7 +115,7 @@ function Wizard({ tax, initial, next }: { tax: Taxonomy; initial: Profile; next:
             <span>{t('Let investors and businesses find me in search and suggestions.')}</span></label>
           <label className="check"><input type="checkbox" checked={p.listedInGuestLists} onChange={(e) => setP({ ...p, listedInGuestLists: e.target.checked })} />
             <span>{t('Show me on guest lists of events I attend, so other attendees can connect. You can change this for each event.')}</span></label>
-          <p className="small muted" style={{ margin: 0 }}>{t('Your email address is never shown to other users.')}</p>
+          <p className="small muted m0">{t('Your email address is never shown to other users.')}</p>
         </div>
       )}
 

@@ -20,7 +20,7 @@ function Outbox() {
         <div className="metric"><span>{t('Sent in 24 hours')}</span><strong>{data.sent24h} / {data.budget}</strong></div>
         <div className="metric"><span>{t('Waiting for the budget')}</span><strong>{data.waiting}</strong></div>
       </div>
-      <p className="small muted" style={{ margin: 0 }}>{t('Sign-in codes may use the whole budget; everyday emails stop at 90% and digests, feedback requests and chat reminders at 60%. Held emails retry hourly.')}</p>
+      <p className="small muted m0">{t('Sign-in codes may use the whole budget; everyday emails stop at 90% and digests, feedback requests and chat reminders at 60%. Held emails retry hourly.')}</p>
       {data.emails.length ? data.emails.map((m) => (
         <details key={m.id} className="panel">
           <summary className="between" style={{ cursor: 'pointer' }}>

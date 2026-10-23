@@ -36,7 +36,7 @@ export function FeedbackForm({ item, path, onDone }: { item: FeedbackItem; path:
           : <Field label={t('What came out of it? (optional)')}><select id={`outcome-${item.id}`} className="field" value={outcome} onChange={(e) => setOutcome(e.target.value)}><option value="">{t('Choose')}</option>{Object.entries(OUTCOMES).map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}</select></Field>}
         <Field label={t('Anything to add? (optional)')}><textarea id={`comment-${item.id}`} className="field" maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)} /></Field>
         {event && <label className="check"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} /><span>{t('Let the organizers read my comment (always without my name)')}</span></label>}
-        <p className="small muted" style={{ margin: 0 }}>{event ? t('Organizers see only totals once at least three people answer, and comments without names.') : t('The other person never sees your answer.')} {t('Baltic Nexus admins can read every answer.')}</p>
+        <p className="small muted m0">{event ? t('Organizers see only totals once at least three people answer, and comments without names.') : t('The other person never sees your answer.')} {t('Baltic Nexus admins can read every answer.')}</p>
         <div className="btnrow" style={{ marginTop: 0 }}><button className="btn" disabled={!rating || busy} onClick={save}>{a ? t('Update answer') : t('Send')}</button></div>
       </>}
     </div>

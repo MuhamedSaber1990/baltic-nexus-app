@@ -27,7 +27,7 @@ function RequestView() {
       <div className="panel stack">
         <Status value={data.status === 'ACCEPTED' ? 'CONFIRMED' : data.status} text={data.status.toLowerCase().replace(/_/g, ' ')} />
         {!d ? <p className="small muted">{data.status === 'PENDING' ? 'Waiting for the author. You’ll get an email and a notification when they answer.' : 'Nothing was shared.'}</p> : <>
-          <p className="small muted" style={{ margin: 0 }}>The author chose to share these details with you. They can change this at any time.</p>
+          <p className="small muted m0">The author chose to share these details with you. They can change this at any time.</p>
           {TEXT.filter((k) => d[k]).map((k) => <div key={k}><div className="formlabel">{SHARE_LABELS[k]}</div>
             {k === 'website' || k === 'linkedinUrl' ? <a href={d[k]!} target="_blank" rel="noreferrer noopener">{d[k]}</a> : k === 'contactEmail' ? <a href={`mailto:${d[k]}`}>{d[k]}</a> : <div style={{ whiteSpace: 'pre-wrap' }}>{d[k]}</div>}</div>)}
           {d.author && <div><div className="formlabel">Author</div><Link href={`/people/${d.author.id}`}>{d.author.displayName}</Link> · <Link href="/messages">{t('You are connected, send a message')}</Link></div>}

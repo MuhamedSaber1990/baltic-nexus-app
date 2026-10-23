@@ -25,7 +25,7 @@ export function IdeaForm({ initial, submitLabel, onSubmit, editing }: { initial?
   return (
     <form onSubmit={submit} className="stack">
       <p className="sectiontitle" style={{ marginBottom: 0 }}>Public, anonymous</p>
-      <p className="small muted" style={{ margin: 0 }}>Investors and Businesses see this part. Don’t mention your company name, website or patent number here; we check before publishing.</p>
+      <p className="small muted m0">Investors and Businesses see this part. Don’t mention your company name, website or patent number here; we check before publishing.</p>
       <div className="formgrid">
         <Field label="Kind"><select id="idea-kind" className="field" value={v.kind} onChange={set('kind')}>{Object.entries(KINDS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
         <Field label="Country"><select id="idea-country" className="field" value={v.country} onChange={set('country')}>{Object.entries(COUNTRIES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
@@ -47,7 +47,7 @@ export function IdeaForm({ initial, submitLabel, onSubmit, editing }: { initial?
       </div>}
 
       <p className="sectiontitle" style={{ marginBottom: 0, marginTop: 10 }}>Private</p>
-      <p className="small muted" style={{ margin: 0 }}>Shared only with people whose contact request you accept, and only the fields you choose for each of them.</p>
+      <p className="small muted m0">Shared only with people whose contact request you accept, and only the fields you choose for each of them.</p>
       <div className="formgrid">
         <Field label="Title"><input id="idea-title" className="field" required minLength={3} maxLength={160} value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} /></Field>
         <Field label="Company name (optional)"><input id="idea-company" className="field" value={v.companyName ?? ''} onChange={set('companyName')} /></Field>

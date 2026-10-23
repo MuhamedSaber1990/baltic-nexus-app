@@ -54,7 +54,7 @@ function Manage() {
       </div>
       <div className="stack" style={{ minWidth: 0 }}>
         <div className="panel stack">
-          <p className="sectiontitle" style={{ margin: 0 }}>Who can see it</p>
+          <p className="sectiontitle m0">Who can see it</p>
           {Object.entries(VISIBILITY).map(([k, l]) => <label key={k} className="check"><input type="radio" name="vis" checked={vis === k} onChange={() => setVisibility(k)} /><span>{l}</span></label>)}
           <div className="btnrow">
             <button className="btn" disabled={data.identifyingWarnings.length > 0} onClick={publish}>{data.status === 'ACTIVE' ? 'Update visibility' : 'Publish anonymously'}</button>
@@ -68,7 +68,7 @@ function Manage() {
           </div>}
         </div>
         {vis === 'PRIVATE' && <div className="panel stack">
-          <p className="sectiontitle" style={{ margin: 0 }}>Invited</p>
+          <p className="sectiontitle m0">Invited</p>
           {data.invited.map((p) => <div key={p.id} className="between small"><span>{p.displayName} · {p.accountType.toLowerCase()}</span>
             <button className="textbtn" onClick={() => run(() => api(`/ideas/${id}/invites/${p.id}`, { method: 'DELETE' }), 'Invite removed.')}>Remove</button></div>)}
           <Field label="Invite Investors or Businesses by email" hint="One per line or separated by commas. They must have an approved account."><textarea id="invite-emails" className="field" value={emails} onChange={(e) => setEmails(e.target.value)} /></Field>
@@ -78,8 +78,8 @@ function Manage() {
           }}>Invite</button>
         </div>}
         <div className="panel stack">
-          <p className="sectiontitle" style={{ margin: 0 }}>Document</p>
-          <p className="small muted" style={{ margin: 0 }}>{data.document ? `${data.document.filename}, version ${data.document.version}` : 'No document yet.'} Shared only with people you choose, as two-minute download links.</p>
+          <p className="sectiontitle m0">Document</p>
+          <p className="small muted m0">{data.document ? `${data.document.filename}, version ${data.document.version}` : 'No document yet.'} Shared only with people you choose, as two-minute download links.</p>
           <input id="idea-doc" type="file" style={{ maxWidth: '100%' }} accept="application/pdf" onChange={(e) => upload(e.target.files?.[0])} />
         </div>
         <div className="panel"><Link href="/ideas/inbox">{data.pendingRequests ? `${data.pendingRequests} contact request${data.pendingRequests > 1 ? 's' : ''} waiting →` : 'Contact requests →'}</Link></div>

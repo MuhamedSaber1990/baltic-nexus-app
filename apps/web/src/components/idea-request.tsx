@@ -24,8 +24,8 @@ export function IdeaRequest({ ideaId, myRequest, canRequest, token, onDone }: { 
   }
   return (
     <div className="stack">
-      {myRequest && <p className="small muted" style={{ margin: 0 }}>{t('Your last request was {status}. You can ask again.', { status: t(myRequest.status.toLowerCase().replace(/_/g, ' ')) })}</p>}
-      <p className="small muted" style={{ margin: 0 }}>{t('The author sees who you are. If they accept, they choose which locked sections and details to share, and you become connected.')}</p>
+      {myRequest && <p className="small muted m0">{t('Your last request was {status}. You can ask again.', { status: t(myRequest.status.toLowerCase().replace(/_/g, ' ')) })}</p>}
+      <p className="small muted m0">{t('The author sees who you are. If they accept, they choose which locked sections and details to share, and you become connected.')}</p>
       <Field label={t('Note to the author (optional)')} hint={t('Who you are and why it fits. You can send 3 requests a day.')}><textarea id="idea-note" className="field" maxLength={600} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
       <button className="btn" disabled={busy} onClick={send}>{t('Request details')}</button>
     </div>

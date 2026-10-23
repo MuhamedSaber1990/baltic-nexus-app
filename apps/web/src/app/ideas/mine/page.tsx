@@ -14,7 +14,7 @@ function MyIdeas() {
   if (!data) return <Loading />;
   return data.length ? (
     <div className="panel list">{data.map((i) => (
-      <Link key={i.id} href={`/ideas/${i.id}/manage`} className="listrow stackrow" style={{ color: 'inherit', textDecoration: 'none' }}>
+      <Link key={i.id} href={`/ideas/${i.id}/manage`} className="listrow stackrow linkreset">
         <div className="between"><b>{i.title}</b><span className="row">{i.pendingRequests > 0 && <span className="badge warn">{i.pendingRequests} waiting</span>}<Status value={i.status} /></span></div>
         <p className="small muted" style={{ margin: '4px 0 0' }}>{KINDS[i.kind]} · {i.visibility.toLowerCase()} · {i.summary}</p>
       </Link>))}</div>

@@ -116,7 +116,7 @@ export default function EventPage() {
           {(e.organizerPage || e.organizerName) && <div className="sidebox organizer-side">
             <h4>{t('Organized by')}</h4>
             {e.organizerPage ? <Link href={`/organizations/${e.organizerPage.slug}`} className="organizer-link"><Icon name="building" size={18} /><b>{e.organizerPage.name}</b></Link>
-              : <p style={{ margin: 0 }}><b>{e.organizerName}</b></p>}
+              : <p className="m0"><b>{e.organizerName}</b></p>}
           </div>}
           <div className="sidebox"><h4>{native ? t('Your place') : t('Going?')}</h4><EventAttend e={e} onChange={reload} /></div>
           {!native && <div className="sidebox"><h4>{merged ? t('Why you see it once') : t('Single source')}</h4>
@@ -136,7 +136,7 @@ export default function EventPage() {
         </div>
       </div>
       {me?.user && (attending ? <GuestList eventId={e.id} organizer={e.isOrganizer} />
-        : <div className="panel"><p className="sectiontitle">{t('Guest list')}</p><p className="small muted" style={{ margin: 0 }}>{t('{n} attending.', { n: e.attendance.going })} {native ? t('Register to see who else is going and connect with them.') : t('Mark that you attend to see who else is going and connect with them.')}</p></div>)}
+        : <div className="panel"><p className="sectiontitle">{t('Guest list')}</p><p className="small muted m0">{t('{n} attending.', { n: e.attendance.going })} {native ? t('Register to see who else is going and connect with them.') : t('Mark that you attend to see who else is going and connect with them.')}</p></div>)}
     </div>
   );
 }

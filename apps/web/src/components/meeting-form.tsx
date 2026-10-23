@@ -25,7 +25,7 @@ export function MeetingForm({ inviteeId, name, onDone }: { inviteeId: string; na
     } catch (x) { setErr(x as Error); } finally { setBusy(false); }
   }
   return (
-    <form onSubmit={submit} className="stack panel" style={{ margin: 0 }}>
+    <form onSubmit={submit} className="stack panel m0">
       <b>Meet {name}</b>
       <div className="formgrid">
         <Field label="When (Vilnius time)"><input id="mt-start" className="field" type="datetime-local" required value={v.start} onChange={(e) => setV({ ...v, start: e.target.value })} /></Field>

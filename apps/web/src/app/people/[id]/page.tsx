@@ -34,7 +34,7 @@ function Profile() {
           <div className="panel">
             <p className="sectiontitle">Organizations</p>
             {p.pageMemberships.length ? <div className="list">{p.pageMemberships.map((m) => (
-              <Link key={m.page.slug} href={`/organizations/${m.page.slug}`} className="listrow" style={{ color: 'inherit', textDecoration: 'none' }}><span>{m.page.name}<span className="small muted"> · {PAGE_KINDS[m.page.kind]}</span></span><span className="small muted">{m.title ?? (m.role === 'ADMIN' ? 'Admin' : '')}</span></Link>
+              <Link key={m.page.slug} href={`/organizations/${m.page.slug}`} className="listrow linkreset"><span>{m.page.name}<span className="small muted"> · {PAGE_KINDS[m.page.kind]}</span></span><span className="small muted">{m.title ?? (m.role === 'ADMIN' ? 'Admin' : '')}</span></Link>
             ))}</div> : <p className="small muted">Not linked to an organization.</p>}
           </div>
           {p.profile?.linkedinUrl && <div className="panel"><a href={p.profile.linkedinUrl} target="_blank" rel="noopener noreferrer">LinkedIn profile ↗</a></div>}

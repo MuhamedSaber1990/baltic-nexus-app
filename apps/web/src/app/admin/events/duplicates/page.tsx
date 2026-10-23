@@ -13,7 +13,7 @@ function Col({ e }: { e: Ev }) {
   const t = useT();
   const f = useFormat();
   const dt = (d: string) => `${f.date(d)} · ${f.time(d)}`;
-  return <div className="sidebox" style={{ margin: 0 }}><span className="badge">{e.links.map((l) => l.source.name).join(', ')}</span><h4 style={{ margin: '10px 0 6px', fontSize: 14 }}>{e.title}</h4>
+  return <div className="sidebox m0"><span className="badge">{e.links.map((l) => l.source.name).join(', ')}</span><h4 style={{ margin: '10px 0 6px', fontSize: 14 }}>{e.title}</h4>
     <div className="small muted">{dt(e.startsAt)}<br />{e.venueName}<br />{t('Organizer:')} {e.organizerName ?? t('unknown')}</div></div>;
 }
 

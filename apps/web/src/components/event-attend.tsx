@@ -15,7 +15,7 @@ function Ticket({ eventId }: { eventId: string }) {
   return (
     <div style={{ textAlign: 'center' }}>
       <TicketQr code={data.code} />
-      <p className="small muted" style={{ margin: 0 }}>{data.checkedInAt ? `Checked in ${fmtDateTime(data.checkedInAt)}` : 'Show this code at the door.'}</p>
+      <p className="small muted m0">{data.checkedInAt ? `Checked in ${fmtDateTime(data.checkedInAt)}` : 'Show this code at the door.'}</p>
     </div>
   );
 }
@@ -49,7 +49,7 @@ export function EventAttend({ e, onChange }: { e: EventDetail; onChange: () => v
     return (
       <div className="stack">
         <div className="between"><b>{s === 'WAITLISTED' ? 'You are on the waitlist' : s === 'GOING' ? 'You are attending' : s === 'CHECKED_IN' ? 'You are checked in' : 'You are registered'}</b><Status value={s === 'WAITLISTED' ? 'PENDING' : 'CONFIRMED'} text={s === 'WAITLISTED' ? 'Waitlist' : 'Going'} /></div>
-        {s === 'WAITLISTED' && <p className="small muted" style={{ margin: 0 }}>If a place opens up you are registered automatically and we email you.</p>}
+        {s === 'WAITLISTED' && <p className="small muted m0">If a place opens up you are registered automatically and we email you.</p>}
         {(s === 'REGISTERED' || s === 'CHECKED_IN') && <Ticket eventId={e.id} />}
         <label className="check"><input type="checkbox" checked={e.mine.listed} disabled={busy}
           onChange={(x) => run(() => api(`/events/${e.id}/attendance`, { method: 'PATCH', json: { listed: x.target.checked } }), x.target.checked ? 'You are on the guest list.' : 'You are hidden from the guest list.')} />
@@ -77,7 +77,7 @@ export function EventAttend({ e, onChange }: { e: EventDetail; onChange: () => v
   if (e.invited) {
     return (
       <div className="stack">
-        <p className="small" style={{ margin: 0 }}>You are invited to this event.</p>
+        <p className="small m0">You are invited to this event.</p>
         {listedBox}
         <div className="btnrow">
           <button className="btn" disabled={busy} onClick={() => run(() => api(`/events/${e.id}/invitation/accept`, { method: 'POST' }), 'Accepted. See you there.')}>Accept invitation</button>
@@ -92,7 +92,7 @@ export function EventAttend({ e, onChange }: { e: EventDetail; onChange: () => v
   const full = left === 0;
   return (
     <div className="stack">
-      {left !== null && <p className="small muted" style={{ margin: 0 }}>{full ? (e.waitlistEnabled ? 'Full. You can join the waitlist.' : 'Full.') : `${left} of ${e.capacity} places left.`}</p>}
+      {left !== null && <p className="small muted m0">{full ? (e.waitlistEnabled ? 'Full. You can join the waitlist.' : 'Full.') : `${left} of ${e.capacity} places left.`}</p>}
       {(!full || e.waitlistEnabled) && <>{listedBox}<button className="btn" disabled={busy} onClick={() => run(() => api(`/events/${e.id}/register`, { method: 'POST', json: { listed } }), full ? 'You are on the waitlist.' : 'Registered. Your ticket is ready.')}>{full ? 'Join the waitlist' : 'Register for free'}</button></>}
     </div>
   );
@@ -101,7 +101,7 @@ export function EventAttend({ e, onChange }: { e: EventDetail; onChange: () => v
 export function AccessCode({ eventId, code, setCode, busy, run }: { eventId: string; code: string; setCode: (v: string) => void; busy: boolean; run: (fn: () => Promise<unknown>, done: string) => Promise<void> }) {
   return (
     <div className="stack">
-      <p className="small" style={{ margin: 0 }}>This is a private event. Enter the access code you received.</p>
+      <p className="small m0">This is a private event. Enter the access code you received.</p>
       <Field label="Access code"><input id="access-code" className="field" value={code} onChange={(x) => setCode(x.target.value.toUpperCase())} placeholder="ABCDE-FGHJK" style={{ letterSpacing: '0.12em' }} /></Field>
       <button className="btn" disabled={busy || code.replace(/[^0-9A-Z]/g, '').length < 10} onClick={() => run(() => api(`/events/${eventId}/redeem`, { method: 'POST', json: { code } }), 'Code accepted. You are registered.')}>Use code</button>
     </div>

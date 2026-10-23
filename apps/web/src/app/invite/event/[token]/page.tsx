@@ -34,7 +34,7 @@ export default function InvitePage() {
         : me?.user ? (me.user.email === data.email ? <Link className="btn" href={eventPath}>{t('Open the event and accept')}</Link>
           : <p className="notice">{t('You are signed in as {signedIn}, but this invitation is for {email}. Sign out and sign in with that address.', { signedIn: me.user.email, email: data.email })}</p>)
         : data.hasAccount ? <Link className="btn" href={`/login?returnTo=${encodeURIComponent(eventPath)}`}>{t('Sign in as {email} to accept', { email: data.email })}</Link>
-        : <div className="stack"><p className="small" style={{ margin: 0 }}>{t('Create your free Baltic Nexus account to accept. It takes a minute: your name, interests, goals and a password.')}</p>
+        : <div className="stack"><p className="small m0">{t('Create your free Baltic Nexus account to accept. It takes a minute: your name, interests, goals and a password.')}</p>
             <button className="btn" onClick={start}>{t('Create my account')}</button><ErrorBox error={err} /></div>}
     </div>
   );

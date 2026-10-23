@@ -50,7 +50,7 @@ function Sections({ sections, manage, reload }: { sections: DataHubSection[]; ma
   const [editing, setEditing] = useState<string | null>(null);
   return (
     <div className="panel">
-      <div className="between"><p className="sectiontitle" style={{ margin: 0 }}>{t('Data Hub sections')}</p>
+      <div className="between"><p className="sectiontitle m0">{t('Data Hub sections')}</p>
         {manage && editing !== 'new' && <button type="button" className="btn small secondary" onClick={() => setEditing('new')}>{t('Add section')}</button>}</div>
       {editing === 'new' && <SectionForm onDone={(s) => { setEditing(null); if (s) reload(); }} />}
       {!sections.length && <Empty>{t('No sections yet.')}</Empty>}
@@ -136,7 +136,7 @@ function RfiDetail({ id, manage, onChange }: { id: string; manage: boolean; onCh
         {data.visits?.length ? <div className="list">{data.visits.map((v) => (
           <div key={v.id} className="listrow"><Link href={`/govilnius/visits/${v.id}`}>{v.company}</Link>
             <span className="small muted">{v.refNo} · {f.date(v.startDate, { day: 'numeric', month: 'short', year: 'numeric' })} · {visitStatusLabel(t, v.status)}</span></div>))}</div>
-          : <p className="small muted" style={{ margin: 0 }}>{t('No visits linked to this RFI yet.')}</p>}
+          : <p className="small muted m0">{t('No visits linked to this RFI yet.')}</p>}
       </div>
       {manage && data.status !== 'CLOSED' && (answer === null
         ? <div className="row">
@@ -188,7 +188,7 @@ function Rfis({ manage }: { manage: boolean }) {
   const tone = { NEW: 'warn', ANSWERED: 'ok', CLOSED: '' } as const;
   return (
     <div className="panel">
-      <div className="between"><p className="sectiontitle" style={{ margin: 0 }}>{t('RFI archive')}</p>
+      <div className="between"><p className="sectiontitle m0">{t('RFI archive')}</p>
         {manage && !adding && <button type="button" className="btn small secondary" onClick={() => setAdding(true)}>{t('Register RFI')}</button>}</div>
       {adding && <NewRfi onDone={(s) => { setAdding(false); if (s) reload(); }} />}
       <form className="toolbar" style={{ marginTop: 14 }} onSubmit={(e) => { e.preventDefault(); setFilter({ ...filter, q: q.trim() }); }}>

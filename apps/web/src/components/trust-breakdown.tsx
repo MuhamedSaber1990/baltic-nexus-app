@@ -12,7 +12,7 @@ export function TrustBreakdown({ slug }: { slug: string }) {
   if (!data) return null;
   return (
     <div className="panel">
-      <div className="between"><p className="sectiontitle" style={{ margin: 0 }}>{t('Trust score')}</p><TrustBadge tier={data.tier} score={data.score} /></div>
+      <div className="between"><p className="sectiontitle m0">{t('Trust score')}</p><TrustBadge tier={data.tier} score={data.score} /></div>
       <p className="small muted">{t('Why this score')}{data.computedAt ? ` · ${t('computed {d}', { d: f.date(data.computedAt, { day: 'numeric', month: 'short', year: 'numeric' }) })}` : ''}</p>
       <div className="list">
         {data.breakdown.map((b) => (

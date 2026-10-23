@@ -64,7 +64,7 @@ function Issues() {
   const open = data?.filter((i) => i.status !== 'RESOLVED').length ?? 0;
   return (
     <div className="panel">
-      <div className="between"><p className="sectiontitle" style={{ margin: 0 }}>{t('Issues register')}</p><span className="small muted">{t('{n} open', { n: open })}</span></div>
+      <div className="between"><p className="sectiontitle m0">{t('Issues register')}</p><span className="small muted">{t('{n} open', { n: open })}</span></div>
       <ErrorBox error={error} />
       {!data ? <Loading /> : !data.length ? <Empty>{t('No issues reported.')}</Empty> : (
         <div className="tablewrap" style={{ marginTop: 12 }}><table className="table">
@@ -103,7 +103,7 @@ function Feedback() {
         <div className="metric"><span>{t('Answers')}</span><strong>{t('{a} of {s}', { a: data.answered, s: data.sent })}</strong></div>
         <div className="metric"><span>{t('Promoters / passives / detractors')}</span><strong>{data.promoters} / {data.passives} / {data.detractors}</strong></div>
       </div>
-      <p className="small muted" style={{ margin: 0 }}>{t('NPS = share of promoters (9–10) minus share of detractors (0–6) among visitors who answered the survey.')}</p>
+      <p className="small muted m0">{t('NPS = share of promoters (9–10) minus share of detractors (0–6) among visitors who answered the survey.')}</p>
 
       <div className="grid2 wide">
         <div className="panel">
@@ -132,7 +132,7 @@ function Feedback() {
           <div key={i.id} className="listrow stackrow">
             <div className="between"><b>{i.org.name ?? t('Institution')}</b><span className="small muted">{f.date(i.createdAt, { day: 'numeric', month: 'short', year: 'numeric' })}</span></div>
             <p className="small muted" style={{ margin: '2px 0 6px' }}>{[i.author, i.visit?.company].filter(Boolean).join(' · ')}</p>
-            <p className="small" style={{ margin: 0 }}>{i.note}</p>
+            <p className="small m0">{i.note}</p>
           </div>))}</div> : <Empty>{t('No feedback from institutions yet.')}</Empty>}
         <InstitutionForm visits={data.visits} onDone={reload} />
       </div>

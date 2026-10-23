@@ -113,7 +113,7 @@ function GridView({ view }: { view: 'week' | 'day' }) {
         <span className="small muted">{t('Times in Vilnius time')}</span>
       </div>
       {!data ? <Loading /> : <Timetable days={days} items={data} today={today} selected={sel ? `${sel.kind}-${sel.id}` : undefined} onSelect={setSelected} tone={blockTone} />}
-      {data && !data.length && <p className="small muted" style={{ margin: 0 }}>{t('Nothing planned in this period.')} <Link href="/events">{t('Browse events')}</Link></p>}
+      {data && !data.length && <p className="small muted m0">{t('Nothing planned in this period.')} <Link href="/events">{t('Browse events')}</Link></p>}
       {sel && <div className="panel list"><ItemRow i={sel} onChange={reload} /></div>}
     </div>
   );

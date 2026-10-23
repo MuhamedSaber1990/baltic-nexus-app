@@ -108,7 +108,7 @@ main:focus { outline: none; }
 /* ---------- surfaces */
 .panel { border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); padding: 24px; box-shadow: 0 8px 24px rgb(var(--shadow-rgb) / .03); }
 .panel + .panel { margin-top: 16px; }
-.stack { display: grid; gap: 16px; }
+.stack { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
 .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
 .split { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 18px; align-items: start; }
 .cols3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
@@ -121,6 +121,8 @@ main:focus { outline: none; }
 .sidebox h4 { font: 700 12px var(--font-head); margin-bottom: 10px; }
 .sectiontitle { font: 700 13px var(--font-head); margin: 0 0 10px; }
 .muted { color: var(--muted); }
+.m0 { margin: 0 !important; }
+.linkreset { color: inherit !important; text-decoration: none !important; }
 .small { font-size: 12px; }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .between { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -187,7 +189,7 @@ textarea.field { min-height: 100px; resize: vertical; }
 .datebox small { font: 500 9px var(--font-mono); letter-spacing: .08em; }
 .datebox b { font: 800 19px var(--font-head); margin-top: 4px; }
 .cards { display: grid; gap: 10px; }
-.ideacards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.ideacards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); }
 .ideacard { display: flex; flex-direction: column; gap: 8px; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); transition: .18s; }
 a:hover > .ideacard { border-color: var(--line-hover); box-shadow: var(--shadow); }
 .ideacards .ideacard { height: 100%; }
@@ -205,7 +207,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13px; min-width
 .listrow { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line-soft); font-size: 13px; }
 .listrow:first-child { border-top: 0; }
 .listrow.stackrow { display: block; }
-.sharegrid { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.sharegrid { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); }
 .slot { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 13px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin-bottom: 8px; }
 .slot .time { font: 500 11px var(--font-mono); line-height: 1.5; }
 .slot.changed { border-color: var(--warn-line); background: var(--warn-surface); }
@@ -279,7 +281,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13px; min-width
 .langswitch button.active { background: var(--accent-bg); color: var(--on-accent); }
 
 /* ---- Go Vilnius: templates, Data Hub, feedback and users ---- */
-.govcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.govcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 14px; }
 .govcards > .panel { margin: 0; }
 .govtile { padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .govday { margin-top: 14px; }

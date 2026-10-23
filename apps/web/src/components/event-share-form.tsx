@@ -30,7 +30,7 @@ function OrganizerPicker({ value, onChange }: { value: Organizer; onChange: (o: 
         </div>
       ) : (
         <div className="stack" style={{ gap: 8 }}>
-          <p className="small muted" style={{ margin: 0 }}>{t('This organizer is not on Baltic Nexus yet. We create a basic page with this name and website; the organization can claim it later.')}</p>
+          <p className="small muted m0">{t('This organizer is not on Baltic Nexus yet. We create a basic page with this name and website; the organization can claim it later.')}</p>
           <div className="formgrid">
             <Field label={t('Organizer name')}><input id="org-name" className="field" required minLength={2} value={value.name} onChange={(e) => onChange({ ...value, name: e.target.value })} /></Field>
             <Field label={t('Organizer website (optional)')}><input id="org-url" className="field" type="url" placeholder="https://" value={value.url} onChange={(e) => onChange({ ...value, url: e.target.value })} /></Field>

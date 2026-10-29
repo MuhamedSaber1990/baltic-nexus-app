@@ -20,6 +20,14 @@ def button(driver, text):
     return driver.find_element(By.XPATH, f"//button[normalize-space()='{text}']")
 
 
+def first_event_title(driver):
+    """Title of the first event card, so searches use whatever is live right now."""
+    return driver.execute_script("""
+        return [...document.querySelectorAll("main a[href^='/events/']")]
+            .map(a => a.textContent.trim())
+            .find(t => t && t !== 'Add an event' && !t.startsWith('Details'));""")
+
+
 def wait_for_events(wait, minimum=0):
     """Wait until the event list has finished loading and shows a counter."""
     wait.until(lambda d: event_count(d) is not None and
@@ -33,7 +41,7 @@ def test_tc01_home_page_loads(open_page, wait, shot):
     d = open_page("/")
     wait.until(EC.visibility_of_element_located((By.TAG_NAME, "h1")))
     assert d.title == "Baltic Nexus"
-    assert h1_text(d) == "Where Vilnius startups, investors and companies meet"
+    assert h1_text(d) == "Where Lithuanian startups, investors and companies meet"
     # the header's Sign in link is rendered after client-side hydration
     sign_in = wait.until(EC.visibility_of_element_located(
         (By.XPATH, "//header//a[normalize-space()='Sign in']")))
@@ -46,7 +54,7 @@ def test_tc02_header_navigation(open_page, wait, shot):
     d = open_page("/")
     link(d, "Events").click()
     wait.until(EC.url_to_be(BASE_URL + "/events"))
-    wait.until(EC.text_to_be_present_in_element((By.TAG_NAME, "h1"), "Vilnius ecosystem events"))
+    wait.until(EC.text_to_be_present_in_element((By.TAG_NAME, "h1"), "Lithuanian ecosystem events"))
     shot("events_page")
     link(d, "Organizations").click()
     wait.until(EC.url_to_be(BASE_URL + "/organizations"))
@@ -63,7 +71,8 @@ def test_tc03_home_shows_live_counters(open_page, wait, shot):
     wait.until(EC.presence_of_element_located((By.TAG_NAME, "dl")))
     terms = [t.text.strip().lower() for t in d.find_elements(By.CSS_SELECTOR, "main dt")]
     values = [v.text.strip() for v in d.find_elements(By.CSS_SELECTOR, "main dd")]
-    assert terms[:3] == ["upcoming events", "organizations", "members"]
+    # the labels follow the number, e.g. "1 organization" / "3 organizations"
+    assert [t.rstrip("s") for t in terms[:3]] == ["upcoming event", "organization", "member"]
     assert all(v.isdigit() for v in values[:3])
     d.execute_script("document.querySelector('main dl').scrollIntoView({block:'center'})")
     shot("counters")
@@ -101,11 +110,12 @@ def test_tc06_search_finds_matching_event(open_page, wait, shot):
     wait_for_events(wait, minimum=1)
     total = event_count(d)
     box = d.find_element(By.CSS_SELECTOR, "input[placeholder^='Search events']")
-    box.send_keys("Marketing")
+    title = first_event_title(d)
+    box.send_keys(title)
     wait.until(lambda drv: event_count(drv) is not None and event_count(drv) < total)
     assert event_count(d) >= 1
-    assert "Marketing" in d.find_element(By.TAG_NAME, "main").text
-    shot("search_marketing")
+    assert title in d.find_element(By.TAG_NAME, "main").text
+    shot("search_by_title")
 
 
 @pytest.mark.events
@@ -247,7 +257,7 @@ def test_tc17_language_switch_en_lt(open_page, wait, shot):
     assert "Renginiai" in d.find_element(By.CSS_SELECTOR, "header nav").text
     shot("lithuanian")
     button(d, "EN").click()
-    wait.until(EC.text_to_be_present_in_element((By.TAG_NAME, "h1"), "Where Vilnius"))
+    wait.until(EC.text_to_be_present_in_element((By.TAG_NAME, "h1"), "Where Lithuanian"))
     assert d.find_element(By.TAG_NAME, "html").get_attribute("lang") == "en"
     shot("english_again")
 
@@ -277,7 +287,7 @@ def test_tc19_event_counter_uses_singular_for_one(open_page, wait, shot):
     """With exactly one result the counter should read '1 event', not '1 events'."""
     d = open_page("/events")
     wait_for_events(wait, minimum=1)
-    d.find_element(By.CSS_SELECTOR, "input[placeholder^='Search events']").send_keys("Marketing")
+    d.find_element(By.CSS_SELECTOR, "input[placeholder^='Search events']").send_keys(first_event_title(d))
     wait.until(lambda drv: event_count(drv) == 1)
     counter = d.execute_script("""
         return [...document.querySelectorAll('main *')]

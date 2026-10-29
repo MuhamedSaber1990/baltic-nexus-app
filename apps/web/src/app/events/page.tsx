@@ -36,7 +36,7 @@ export default function EventsPage() {
         <section style={{ minWidth: 0 }}>
           <input className="field search" style={{ width: '100%', marginBottom: 12 }} placeholder={t('Search events, organizers or venues')} value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} aria-label={t('Search')} />
           <ErrorBox error={error} />
-          <div className="between" style={{ marginBottom: 10 }}><b className="small">{t('{n} events', { n: data?.length ?? 0 })}</b><span className="mono">{t('TIMES IN LITHUANIAN TIME')}</span></div>
+          <div className="between" style={{ marginBottom: 10 }}><b className="small">{t(data?.length === 1 ? '{n} event' : '{n} events', { n: data?.length ?? 0 })}</b><span className="mono">{t('TIMES IN LITHUANIAN TIME')}</span></div>
           {loading && !data ? <Loading /> : data?.length ? <div className="cards">{data.map((e) => <EventCard key={e.id} e={e} onSave={save} />)}</div>
             : <Empty>{filtered ? t('No events match these filters. Try fewer filters or a wider date range.')
                 : <>{t('No upcoming events listed yet.')} <Link href="/events/new">{t('Add an event')}</Link></>}</Empty>}

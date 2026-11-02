@@ -62,7 +62,10 @@ export class IngestionService implements OnModuleInit {
     return { skipped: false as const, counts, stats };
   }
 
-  async processItem(src: EventSource, item: NormalizedEvent, now = new Date()): Promise<Outcome> {
+  async processItem(src: EventSource, read: NormalizedEvent, now = new Date()): Promise<Outcome> {
+    // A date a reader could not make sense of counts as no date: the item is held, and the rest of the run goes on.
+    const real = (d?: Date) => (d && !Number.isNaN(d.getTime()) ? d : undefined);
+    const item: NormalizedEvent = { ...read, startsAt: real(read.startsAt), endsAt: real(read.endsAt) };
     const payloadHash = createHash('sha256').update(JSON.stringify(item)).digest('hex');
     const existing = await this.prisma.rawEventRecord.findUnique({ where: { sourceId_externalId: { sourceId: src.id, externalId: item.externalId } } });
     if (existing && existing.payloadHash === payloadHash && existing.processedAt) {

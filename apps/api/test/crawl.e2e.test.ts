@@ -143,3 +143,20 @@ describe('Crawl adapter', () => {
     expect((await admin.agent.post(`/api/admin/events/sources/${id}/fetch`).expect(201)).body).toEqual({ queued: true });
   });
 });
+
+describe('a date a reader could not make sense of', () => {
+  it('holds that item and still finishes the run', async () => {
+    const { IngestionService } = await import('../dist/events/ingestion.service.js');
+    const ing = app.get(IngestionService);
+    const src = await prisma.eventSource.create({ data: { name: `Bad date ${RUN}`, type: 'CRAWL', adapter: 'crawl', url: 'https://example-events.lt/bad/', status: 'APPROVED' } });
+    const soon = new Date(Date.now() + 10 * 86_400_000);
+    const items = [
+      { externalId: `https://example-events.lt/bad/1-${RUN}`, title: `Founders breakfast ${RUN}`, url: `https://example-events.lt/bad/1-${RUN}`, startsAt: soon, city: 'Vilnius', isOnline: false, text: '' },
+      { externalId: `https://example-events.lt/bad/2-${RUN}`, title: `Discussion ${RUN}`, url: `https://example-events.lt/bad/2-${RUN}`, startsAt: new Date('Invalid Date'), city: 'Vilnius', isOnline: false, text: '' },
+    ];
+    const r = await ing.fetchSource(src.id, { crawl: async () => items });
+    expect(r.counts).toMatchObject({ published: 1, held: 1 });
+    const held = await prisma.rawEventRecord.findFirst({ where: { sourceId: src.id, status: 'HELD' } });
+    expect(held).toMatchObject({ startsAt: null, holdReason: 'No event date found' });
+  });
+});

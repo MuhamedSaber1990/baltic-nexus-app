@@ -129,6 +129,15 @@ describe('dates without a time', () => {
     expect([w.allDay, w.startsAt.toISOString(), w.endsAt!.toISOString()]).toEqual([false, '2026-11-05T08:00:00.000Z', '2026-11-05T14:00:00.000Z']);
     expect(parseLtDate('Data: 2026-11-05 10:00 - 2026-11-06 12:00', ref)!.endsAt!.toISOString()).toBe('2026-11-06T10:00:00.000Z');
   });
+  it('reads times written with a dot and never invents an impossible hour', () => {
+    const w = parseLtDate('Lapkričio 12 d. 14.30 val. kviečiame dalyvauti diskusijoje', ref)!;
+    expect([w.allDay, w.startsAt.toISOString()]).toEqual([false, '2026-11-12T12:30:00.000Z']);
+    const r = parseLtDate('Lapkričio 19 d. 9.30–10.30 val. nuotolinis seminaras', ref)!;
+    expect([r.startsAt.toISOString(), r.endsAt!.toISOString()]).toEqual(['2026-11-19T07:30:00.000Z', '2026-11-19T08:30:00.000Z']);
+    const odd = parseLtDate('Lapkričio 12 d. 30 val. trukmės kursai', ref)!;
+    expect(odd.allDay).toBe(true);
+    expect(Number.isNaN(odd.startsAt.getTime())).toBe(false);
+  });
   it('treats a JSON-LD day from 00:00 to 23:59:59 as all day, whatever the offset says', () => {
     const page = (start: string, end: string) => `<script type="application/ld+json">{"@type":"Event","name":"Partnerystės dienos","startDate":"${start}","endDate":"${end}"}</script>`;
     const e = parseEventPage(page('2026-11-06T00:00:00+00:00', '2026-11-13T23:59:59+00:00'), 'https://infobalt.lt/event/x/');

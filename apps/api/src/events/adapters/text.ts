@@ -126,13 +126,15 @@ export function parseLtDate(text: string, ref = new Date()): ParsedWhen | undefi
       return { startsAt: at(y, mo, d1, hm(range[1]!, range[2]!)), endsAt: at(ey, em, ed, hm(range[6]!, range[7]!)), index: pick.index, allDay: false };
     }
   }
-  // The end hour must not be the start of a year ("10:00 – 2026-…").
-  const tm = /(\d{1,2})(?::(\d{2})| val\.?)(?: ?(?:–|-|iki) ?(\d{1,2})(?!\d)(?::(\d{2})| val\.?)?)?/.exec(t.slice(end, end + 40));
+  // Lithuanian pages write "14:30", "14 val." or "14.30 val.". The end hour must not be the start of a year ("10:00 – 2026-…").
+  const tm = /(\d{1,2})(?:[:.](\d{2})(?: ?val\.?)?| val\.?)(?: ?(?:–|-|iki) ?(\d{1,2})(?!\d)(?:[:.](\d{2})(?: ?val\.?)?| val\.?)?)?/.exec(t.slice(end, end + 40));
+  // A time that cannot exist (an hour of 30 read from a stray number) means no time is known.
+  const real = (h?: string, m?: string) => h !== undefined && Number(h) <= 23 && Number(m ?? 0) <= 59;
   if (tm && Number(tm[1]) === 0 && (tm[2] ?? '00') === '00' && !tm[3]) return { startsAt: at(y, mo, d1, '09:00'), endsAt: undefined, index: pick.index, allDay: true };
-  if (tm) {
+  if (tm && real(tm[1], tm[2])) {
     const hm = (h: string, m?: string) => `${h.padStart(2, '0')}:${(m ?? '00').padStart(2, '0')}`;
     const s = at(y, mo, d1, hm(tm[1]!, tm[2]));
-    const e = tm[3] ? at(y, mo, d2 ?? d1, hm(tm[3], tm[4])) : undefined;
+    const e = tm[3] && real(tm[3], tm[4]) ? at(y, mo, d2 ?? d1, hm(tm[3], tm[4])) : undefined;
     return { startsAt: s, endsAt: e, index: pick.index, allDay: false };
   }
   return { startsAt: at(y, mo, d1, '09:00'), endsAt: d2 ? at(y, mo, d2, '18:00') : undefined, index: pick.index, allDay: true };

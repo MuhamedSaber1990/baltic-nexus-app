@@ -8,11 +8,11 @@ import { PrismaClient } from '../generated/prisma/client.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
-const ASSUMED = 'No terms of use published. Permission assumed for the hackathon pilot; written permission requested. Remove on request.';
+const PUBLIC_FEED = 'No terms of use published (checked 6 Oct 2026; privacy policy and © notice only). Public RSS feed offered by a public agency that promotes ecosystem events. Only title, date, place and a link back are shown, with attribution. Removed on request.';
 
 const SOURCES: Prisma.EventSourceCreateInput[] = [
   { name: 'Startup Lithuania events feed', type: 'RSS', adapter: 'startup-lithuania', url: 'https://www.startuplithuania.com/events/feed/', termsUrl: 'https://www.startuplithuania.com/',
-    status: 'APPROVED', termsCheckedAt: new Date(), approvedAt: new Date(), termsNote: ASSUMED, attributionText: 'Source: Startup Lithuania (Innovation Agency Lithuania)', fetchIntervalMinutes: 720 },
+    status: 'APPROVED', termsCheckedAt: new Date(), approvedAt: new Date(), termsNote: PUBLIC_FEED, attributionText: 'Source: Startup Lithuania (Innovation Agency Lithuania)', fetchIntervalMinutes: 720 },
   { name: 'Organizer submissions', type: 'ORGANIZER_SUBMISSION', status: 'APPROVED', termsCheckedAt: new Date(), approvedAt: new Date(),
     termsNote: 'Organizers confirm they may submit. Every submission is reviewed by an admin.' },
   { name: 'Startup Estonia events feed', type: 'RSS', adapter: 'generic-rss', url: 'https://startupestonia.ee/events/feed/', termsUrl: 'https://startupestonia.ee/',

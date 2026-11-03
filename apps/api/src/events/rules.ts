@@ -44,8 +44,14 @@ const NAMES = [...Object.keys(HUB_CITIES), ...Object.keys(CITY_ALIASES), ...OTHE
 // \b only knows ASCII letters, so "Šiauliai" never matched; look for any letter around the name instead.
 const PATTERNS = NAMES.map((name) => ({ name, re: new RegExp(`(?<![\\p{L}\\p{N}])${name}(?![\\p{L}\\p{N}])`, 'iu') }));
 
+/** A university or college name followed by the name of its branch: academy, faculty or branch campus. */
+const BRANCH_OF = /(?<![\p{L}\p{N}])\p{L}+(?:\s+\p{L}+)?\s+(?:universitet|kolegij)\p{L}*\s+(?=\p{L}+\s+(?:akademij|fakultet|filial)\p{L}*)/giu;
+
 /** Finds the first known city named in a piece of text, in its standard spelling. */
 export function detectCity(text: string): string | undefined {
+  // "Vilniaus universiteto Šiaulių akademija" is in Šiauliai: blank out the university's own city (keeping
+  // the positions) when a branch in another city follows it.
+  text = text.replace(BRANCH_OF, (m) => ' '.repeat(m.length));
   let best: { city: string; idx: number } | undefined;
   for (const { name, re } of PATTERNS) {
     const idx = text.search(re);

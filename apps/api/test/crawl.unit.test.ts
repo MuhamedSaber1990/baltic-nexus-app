@@ -162,6 +162,11 @@ describe('places named in Lithuanian', () => {
     expect(detectCity('Molėtai, Vilniaus g. 1')).toBe('Molėtai');
     expect(evaluate(item('Šakiai'), now)).toEqual({ ok: true });
   });
+  it('takes the city of a university branch, not the city in the university name', () => {
+    expect(detectCity('Vilniaus universiteto Šiaulių akademijos I rūmuose (P. Višinskio g. 25, Šiauliai)')).toBe('Šiauliai');
+    expect(detectCity('Vilniaus universiteto Kauno fakulteto salėje')).toBe('Kaunas');
+    expect(detectCity('Vilniaus universitete, Universiteto g. 3')).toBe('Vilnius');
+  });
   it('does not read street names as towns', () => {
     expect(detectCity('Trakų g. 7, Vilnius')).toBe('Vilnius');
     expect(detectCity('Varšuvos g. 3, Vilnius')).toBe('Vilnius');

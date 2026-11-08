@@ -6,7 +6,7 @@ export async function seedFeedback(prisma: Db, people: Personas) {
   const base = { city: 'Vilnius', country: 'LT', origin: 'NATIVE' as const, status: 'PUBLISHED' as const, publishedAt: day(-20), createdByUserId: people.coordinator.id,
     organizerName: 'Go Vilnius (demo)', topicTags: ['Fundraising and investment'], audienceTags: ['Investors', 'Founders'] };
   const past = await prisma.event.create({ data: { ...base, title: 'Demo Investor Breakfast', summary: 'Fictional demo event: founders meet seed investors over breakfast.',
-    startsAt: day(-3, 8, 30), endsAt: day(-3, 10, 30), venueName: 'Vilnius Tech Park', feedbackRequestedAt: day(-3, 11, 30) } });
+    startsAt: day(-3, 8, 30), endsAt: day(-3, 10, 30), venueName: 'Demo Tech Campus', feedbackRequestedAt: day(-3, 11, 30) } });
   const next = await prisma.event.create({ data: { ...base, title: 'Demo Climate Founders Evening', summary: 'Fictional demo event: climate startups present to investors and corporates.',
     startsAt: day(9, 18), endsAt: day(9, 21), venueName: 'Workland Vilnius', capacity: 80 } });
   const guests = [people.investor, people.founder, people.seeker];
@@ -22,7 +22,7 @@ export async function seedFeedback(prisma: Db, people: Personas) {
     createdAt: day(-3, 11, 30), respondedAt: day(-3, 15), rating: a.rating, usefulContacts: a.usefulContacts, comment: a.comment } });
 
   const held = await prisma.meeting.create({ data: { organizerId: people.investor.id, inviteeId: people.founder.id, eventId: past.id, startsAt: day(-3, 10, 30), endsAt: day(-3, 11),
-    location: 'Café at Vilnius Tech Park', status: 'ACCEPTED', respondedAt: day(-5), feedbackRequestedAt: day(-3, 11, 30) } });
+    location: 'Café at Demo Tech Campus', status: 'ACCEPTED', respondedAt: day(-5), feedbackRequestedAt: day(-3, 11, 30) } });
   await prisma.feedbackRequest.create({ data: { kind: 'MEETING', userId: people.investor.id, meetingId: held.id, tokenHash: hashToken(newToken()), expiresAt: day(27), createdAt: day(-3, 11, 30),
     respondedAt: day(-3, 16), rating: 5, outcome: 'INVESTMENT_TALKS', comment: 'Asked for the data room.' } });
   await prisma.feedbackRequest.create({ data: { kind: 'MEETING', userId: people.founder.id, meetingId: held.id, tokenHash: hashToken(newToken()), expiresAt: day(27), createdAt: day(-3, 11, 30) } });

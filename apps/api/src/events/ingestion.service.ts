@@ -181,7 +181,7 @@ export class IngestionService implements OnModuleInit {
       await tx.event.update({ where: { id: drop.id }, data: { status: 'UNPUBLISHED', mergedIntoId: keep.id } });
       if (keep.status === 'PENDING_REVIEW' && drop.status === 'PUBLISHED') await tx.event.update({ where: { id: keep.id }, data: { status: 'PUBLISHED', publishedAt: new Date() } });
       const moved = { links: links.map((l) => l.id), raws: raws.map((r) => r.id), attendees, bookmarks, dropPreviousStatus: drop.status } as Prisma.InputJsonValue;
-      if (candidateId) await tx.duplicateCandidate.update({ where: { id: candidateId }, data: { status: 'MERGED', reviewedAt: new Date(), reviewedByUserId: actor.startsWith('user:') ? actor.slice(5) : null } });
+      if (candidateId) await tx.duplicateCandidate.update({ where: { id: candidateId }, data: { status: 'MERGED', reviewedAt: new Date(), reviewedByUserId: actor.startsWith('user:') ? actor.slice(5) : null, automatic: !actor.startsWith('user:') } });
       await this.audit.record(actor, 'event.merge', 'Event', keep.id, { dropId: drop.id, candidateId, moved }, tx);
       return { keep: keep.id, dropped: drop.id };
     });

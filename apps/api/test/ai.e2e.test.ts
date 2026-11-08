@@ -97,7 +97,8 @@ describe('Duplicate second opinion', () => {
     reply = () => ok({ same_event: true, confidence: 0.95, reason: 'Same title, time and venue' });
     const strong = await pair(0.84);
     expect(await run(strong.id)).toBe('merged');
-    expect((await prisma.duplicateCandidate.findUnique({ where: { id: strong.id } })).status).toBe('MERGED');
+    // Marked automatic, so the decisions CSV reports it as the second opinion's merge, not an admin's.
+    expect(await prisma.duplicateCandidate.findUnique({ where: { id: strong.id } })).toMatchObject({ status: 'MERGED', automatic: true, reviewedByUserId: null });
 
     const weak = await pair(0.74);
     expect(await run(weak.id)).toBe('recorded');

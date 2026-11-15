@@ -111,6 +111,16 @@ describe('deadlines are not event dates', () => {
     const w = parseLtDate('Renginys vyks 2026 m. rugsėjo 10 d. 10:00 iki 12:00', ref)!;
     expect([w.startsAt.toISOString(), w.endsAt!.toISOString()]).toEqual(['2026-09-10T07:00:00.000Z', '2026-09-10T09:00:00.000Z']);
   });
+  it('reads a day written out as "dieną"', () => {
+    const w = parseLtDate('Lapkričio 4 dieną, nuo 10:00 iki 12:00 val. Kauno prekybos, pramonės ir amatų rūmuose.', new Date('2026-10-20T12:00:00Z'))!;
+    expect([w.startsAt.toISOString(), w.endsAt!.toISOString()]).toEqual(['2026-11-04T08:00:00.000Z', '2026-11-04T10:00:00.000Z']);
+  });
+  it('takes the time from a later mention of the same day', () => {
+    const w = parseLtDate('Lazdijuose lapkričio 20 dieną atidaroma verslo erdvė. Atidarymas vyks lapkričio 20 d. 14.30–17.30 val. Sodų g. 10.', new Date('2026-11-10T12:00:00Z'))!;
+    expect([w.startsAt.toISOString(), w.allDay, w.index]).toEqual(['2026-11-20T12:30:00.000Z', false, 11]);
+    // A later mention of another day does not change the first date.
+    expect(parseLtDate('Paroda veiks lapkričio 3 d. Susitikimas su autore lapkričio 11 d. 16.00 val.', new Date('2026-10-20T12:00:00Z'))!.startsAt.toISOString().slice(0, 10)).toBe('2026-11-03');
+  });
   it('returns nothing when a deadline is the only date', () => {
     expect(parseLtDate('Paraiškos priimamos iki gruodžio 31 d.', ref)).toBeUndefined();
   });
@@ -144,6 +154,27 @@ describe('labelled fields on an event page', () => {
     const { readEventPage } = await import('../src/events/adapters/crawl.js');
     const html = page('', 'Renginys vyks 2026 m. lapkričio 12 d. Kaune.</p><div><span>Vieta:</span></div><div><label>El. pašto adresas*</label></div><p>');
     expect(readEventPage(html, 'https://example.lt/renginiai/4', ref)!.venueName).toBeUndefined();
+  });
+});
+
+describe('events abroad named by their country', () => {
+  const ref = new Date('2026-08-20T12:00:00Z');
+  const now = new Date('2026-10-20T00:00:00Z');
+  const page = (body: string) => `<html><head><title>Renginys</title><meta property="og:title" content="Renginys"></head><body><main><h1>Renginys</h1><p>${body}</p><p>Kviečiame registruotis ir dalyvauti. Daugiau informacijos suteiks organizatoriai, vietų skaičius ribotas.</p></main></body></html>`;
+  const read = async (body: string) => (await import('../src/events/adapters/crawl.js')).readEventPage(page(body), 'https://example.lt/renginiai/9', ref)!;
+  it('holds an event whose labelled venue is in another country', async () => {
+    const e = await read('Renginio data: 2027 m. sausio 26-28 d. Vieta: Logroño (Logronjas), Ispanija');
+    expect(e.city).toBe('Spain');
+    expect(evaluate(e, now)).toEqual({ ok: false, reason: 'Outside the Baltics (Spain)' });
+  });
+  it('holds an event that the text says takes place in another country', async () => {
+    const e = await read('Data: 2026-11-17. Paroda vyks lapkričio 17-19 d. Brėmene, Vokietijoje. Kviesime jungtis iki 8 organizacijų.');
+    expect(evaluate(e, now)).toEqual({ ok: false, reason: 'Outside the Baltics (Germany)' });
+  });
+  it('keeps a Lithuanian event that only mentions another country', async () => {
+    expect((await read('Data: 2026-11-17. Seminaras apie eksportą vyks Kaune. Lektorius dešimt metų dirbo Vokietijoje.')).city).toBe('Kaunas');
+    expect((await read('Data: 2026-11-17. Susitikimas su JAV ambasadoriumi vyks Vilniuje.')).city).toBe('Vilnius');
+    expect((await read('Data: 2026-11-17. Renginys vyks nuotoliu. Pranešėja gyvena Vokietijoje.')).city).not.toBe('Germany');
   });
 });
 

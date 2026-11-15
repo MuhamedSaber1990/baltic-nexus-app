@@ -186,6 +186,7 @@ const lt: Record<string, string> = {
   "No other institutions yet.": "Kitų institucijų dar nėra.",
   "The first delegate is the main contact. Delegates whose email matches a Baltic Nexus account see the agenda when they sign in.": "Pirmasis delegatas yra pagrindinis kontaktas. Delegatai, kurių el. paštas sutampa su Baltic Nexus paskyra, darbotvarkę matys prisijungę.",
   "Create visit": "Sukurti vizitą",
+  "Did you mean {email}?": "Ar turėjote omenyje {email}?",
   "Your level in the visit manager does not include creating visits.": "Jūsų lygis vizitų valdyme neleidžia kurti vizitų.",
   "Fintech": "Finansinės technologijos",
   "Life sciences": "Gyvybės mokslai",

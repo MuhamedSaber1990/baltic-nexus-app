@@ -97,3 +97,17 @@ export function daysBetween(start: string, end: string): string[] {
   return out;
 }
 export const eurAmount = (n: number) => `€${n.toLocaleString('en-US').replace(/,/g, ' ')}`;
+
+const DOMAIN_TYPOS: Record<string, string> = {
+  'gamil.com': 'gmail.com', 'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gnail.com': 'gmail.com', 'gmaill.com': 'gmail.com', 'gmail.co': 'gmail.com', 'gmail.con': 'gmail.com',
+  'hotmial.com': 'hotmail.com', 'hotmai.com': 'hotmail.com', 'hotmail.co': 'hotmail.com', 'hotmail.con': 'hotmail.com',
+  'outlok.com': 'outlook.com', 'outloook.com': 'outlook.com', 'outlook.con': 'outlook.com',
+  'yaho.com': 'yahoo.com', 'yahho.com': 'yahoo.com', 'yahoo.con': 'yahoo.com',
+};
+/** The address with a common mail domain spelt right, when the domain looks misspelt ("gamil.com"); otherwise null. */
+export function emailTypo(email: string): string | null {
+  const at = email.lastIndexOf('@');
+  const fixed = at > 0 ? DOMAIN_TYPOS[email.slice(at + 1).trim().toLowerCase()] : undefined;
+  return fixed ? `${email.slice(0, at + 1).trim()}${fixed}` : null;
+}
+

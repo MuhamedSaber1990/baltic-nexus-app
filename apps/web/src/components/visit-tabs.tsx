@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { api, useApi } from '@/lib/api';
 import { useFormat, useLocale, useT } from '@/lib/i18n';
-import {
+import { emailTypo,
   asDate, BOOKABLE, BOOKING_LABEL, COST_CATEGORIES, COST_LABEL, EMAIL_LABEL, eurAmount, KIND_LABEL, SECTOR_LABEL, SECTORS, STATUS_LABEL, STATUSES, VISITOR_LABEL, VISITOR_TYPES,
   type VisitDetail, type VisitMeta,
 } from '@/lib/visits';
@@ -23,7 +23,7 @@ function DelegateForm({ v, d, onDone }: { v: VisitDetail; d?: VisitDetail['deleg
       : api(`/govilnius/visits/${v.id}/delegates`, { method: 'POST', json: form }), d ? t('Saved') : t('Delegate added')); }}>
       <div className="formgrid">
         <Field label={t('Name')}><input className="field" required maxLength={120} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
-        <Field label={t('Email')} hint={t('Linked to their Baltic Nexus account when the address matches.')}><input className="field" type="email" maxLength={200} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
+        <Field label={t('Email')} hint={emailTypo(form.email) ? t('Did you mean {email}?', { email: emailTypo(form.email)! }) : t('Linked to their Baltic Nexus account when the address matches.')}><input className="field" type="email" maxLength={200} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
         <Field label={t('Title')}><input className="field" maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></Field>
         <Field label={t('Organization')}><input className="field" maxLength={160} value={form.organization} onChange={(e) => setForm({ ...form, organization: e.target.value })} /></Field>
       </div>

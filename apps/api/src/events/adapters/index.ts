@@ -10,7 +10,8 @@ export interface SourceLike { id: string; adapter: string; url: string | null; c
 export type AdapterResult = NormalizedEvent[] | { items: NormalizedEvent[]; stats?: CrawlStats };
 export type Fetcher = (url: string) => Promise<string>;
 
-const UA = 'BalticNexusEventsHub/0.1 (+https://baltic-nexus.example; events@baltic-nexus.example)';
+// The same identity as the crawler, so a site owner sees one reader and can find out who it is.
+const UA = 'BalticNexusEventImport/1.0 (+https://balticnexus.dpdns.org)';
 export const httpFetch: Fetcher = async (url) => {
   const r = await fetch(url, { headers: { 'user-agent': UA, accept: '*/*' }, signal: AbortSignal.timeout(20_000) });
   if (!r.ok) throw new Error(`GET ${url} -> ${r.status}`);

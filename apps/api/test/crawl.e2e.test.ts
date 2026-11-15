@@ -15,7 +15,7 @@ const pages = JSON.parse(readFileSync(new URL('pages.json', dir), 'utf8')) as Re
 const LT_MONTHS = ['sausio', 'vasario', 'kovo', 'balandžio', 'gegužės', 'birželio', 'liepos', 'rugpjūčio', 'rugsėjo', 'spalio', 'lapkričio', 'gruodžio'];
 /** Fixture pages with dates 40 days ahead, so the crawl is "upcoming" whenever the test runs. */
 function fixtures() {
-  // A different day per run, so titles from earlier runs on the same date never look like duplicates.
+  // A different day per run (one of 300), so titles from earlier runs rarely fall on the same date.
   const d1 = new Date(); d1.setUTCDate(d1.getUTCDate() + 40 + (parseInt(RUN.slice(-3), 36) % 300)); d1.setUTCHours(16, 0, 0, 0);
   const d1e = new Date(d1.getTime() + 2 * 3600_000);
   const past = new Date(Date.now() - 10 * 86_400_000);
@@ -118,6 +118,9 @@ describe('Crawl adapter', () => {
     await admin.agent.post(`/api/admin/events/sources/${id}/fetch`).expect(400); // not approved yet
     await admin.agent.post(`/api/admin/events/sources/${id}/status`).send({ status: 'APPROVED', termsChecked: true }).expect(201);
 
+    // The test database keeps the events of earlier runs. One of them can fall on this run's date, and the same titles
+    // on the same day are duplicates to the platform, so earlier runs' copies are taken out of the comparison first.
+    await prisma.event.updateMany({ where: { canonicalUrl: { startsWith: 'https://example-events.lt/' }, NOT: { title: { endsWith: RUN } } }, data: { status: 'UNPUBLISHED' } });
     const web = fakeWeb();
     const r = await ing.fetchSource(id, { crawl: (s: any) => crawlSite(s, web.deps) });
     expect(r.skipped).toBe(false);

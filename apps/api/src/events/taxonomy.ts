@@ -111,3 +111,32 @@ export function suggestTags(text: string) {
   const audiences = AUDIENCE_HINTS.filter(([, r]) => r.test(text)).map(([a]) => a).slice(0, 3);
   return { topics: topics.length ? topics : ['Community and networking'], audiences: audiences.length ? audiences : ['Startups'] };
 }
+
+/**
+ * Countries outside Lithuania as event pages name them: `place` forms say where something is (Lithuanian nominative
+ * and locative, and the English name), so "Vokietijoje" counts and "Vokietijos ambasadorius" does not.
+ */
+const COUNTRIES: Record<string, string[]> = {
+  Germany: ['Vokietija', 'Vokietijoje', 'Germany'], Spain: ['Ispanija', 'Ispanijoje', 'Spain'], Greece: ['Graikija', 'Graikijoje', 'Greece'],
+  Poland: ['Lenkija', 'Lenkijoje', 'Poland'], France: ['Prancūzija', 'Prancūzijoje', 'France'], Italy: ['Italija', 'Italijoje', 'Italy'],
+  'United Kingdom': ['Jungtinė Karalystė', 'Jungtinėje Karalystėje', 'Didžioji Britanija', 'Didžiojoje Britanijoje', 'United Kingdom'],
+  'United States': ['Jungtinės Amerikos Valstijos', 'Jungtinėse Amerikos Valstijose', 'United States'],
+  Sweden: ['Švedija', 'Švedijoje', 'Sweden'], Finland: ['Suomija', 'Suomijoje', 'Finland'], Denmark: ['Danija', 'Danijoje', 'Denmark'],
+  Norway: ['Norvegija', 'Norvegijoje', 'Norway'], Netherlands: ['Nyderlandai', 'Nyderlanduose', 'Olandija', 'Olandijoje', 'Netherlands'],
+  Belgium: ['Belgija', 'Belgijoje', 'Belgium'], Austria: ['Austrija', 'Austrijoje', 'Austria'], Switzerland: ['Šveicarija', 'Šveicarijoje', 'Switzerland'],
+  Czechia: ['Čekija', 'Čekijoje', 'Czechia', 'Czech Republic'], Portugal: ['Portugalija', 'Portugalijoje', 'Portugal'], Ireland: ['Airija', 'Airijoje', 'Ireland'],
+  Ukraine: ['Ukraina', 'Ukrainoje', 'Ukraine'], Japan: ['Japonija', 'Japonijoje', 'Japan'], China: ['Kinija', 'Kinijoje', 'China'],
+  'United Arab Emirates': ['Jungtiniai Arabų Emyratai', 'Jungtiniuose Arabų Emyratuose', 'United Arab Emirates'],
+  Latvia: ['Latvija', 'Latvijoje', 'Latvia'], Estonia: ['Estija', 'Estijoje', 'Estonia'],
+};
+export const OTHER_BALTIC_COUNTRIES = ['Latvia', 'Estonia'];
+export const ABROAD_COUNTRIES = Object.keys(COUNTRIES).filter((c) => !OTHER_BALTIC_COUNTRIES.includes(c));
+const COUNTRY_PATTERNS = Object.entries(COUNTRIES).flatMap(([country, forms]) => forms.map((f) => ({ country, re: new RegExp(`(?<![\\p{L}\\p{N}])${f}(?![\\p{L}\\p{N}])`, 'iu') })));
+
+/** The first country outside Lithuania that a piece of text names as a place, in English. */
+export function countryIn(text: string): string | undefined {
+  let best: { country: string; idx: number } | undefined;
+  for (const { country, re } of COUNTRY_PATTERNS) { const idx = text.search(re); if (idx >= 0 && (!best || idx < best.idx)) best = { country, idx }; }
+  return best?.country;
+}
+

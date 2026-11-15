@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { contentHtml, decodeEntities, parseEventPage, parseListingEvents, publishedAt, safeFetch, type ImportedEvent } from '../page-reader.js';
 import { linkKey } from '../dedup.js';
 import { detectCity, type NormalizedEvent } from '../rules.js';
-import { ONLINE_CITY } from '../taxonomy.js';
+import { HUB_CITIES, ONLINE_CITY, countryIn } from '../taxonomy.js';
 import type { SourceLike } from './index.js';
 import { ALLOW_ALL, parseRobots, type RobotsRules } from './robots.js';
 import { htmlToText, parseLtDate, parseOrganizer, parsePlace, parseProseDate, plainLetters, type ParsedWhen } from './text.js';
@@ -170,7 +170,15 @@ export function toNormalized(e: ImportedEvent, pageUrl: string, body: string, re
   // Only a city we know: a page may give "Lithuania" or a street as its locality.
   const known = (c: string | null | undefined) => (c ? (c === ONLINE_CITY ? c : detectCity(c)) : undefined);
   // A venue the page labels itself says where the event is; a city from meta tags may be the organizer's own.
-  const city = (e.source === 'jsonld' ? known(e.city) : undefined) ?? known(labelled.venue) ?? known(e.city) ?? known(venueName) ?? known(e.address) ?? place?.city;
+  const lithuanian = (c: string | undefined) => !!c && !!HUB_CITIES[c];
+  const venueCity = known(labelled.venue);
+  // A country in the labelled venue ("Logroño, Ispanija"), or where the text says the event takes place
+  // ("vyks ... Brėmene, Vokietijoje"), means an event abroad, unless a Lithuanian place is named there too.
+  const abroadVenue = labelled.venue && !lithuanian(venueCity) ? countryIn(labelled.venue) : undefined;
+  const takesPlace = body ? /(?<![\p{L}])vyks(?![\p{L}]).{0,160}/su.exec(body)?.[0] : undefined;
+  const placeInText = takesPlace && !/nuotol|online|internetu/i.test(takesPlace) ? detectCity(takesPlace) : undefined;
+  const abroadText = takesPlace && !/nuotol|online|internetu/i.test(takesPlace) && !lithuanian(placeInText) ? placeInText ?? countryIn(takesPlace) : undefined;
+  const city = (e.source === 'jsonld' ? known(e.city) : undefined) ?? abroadVenue ?? venueCity ?? abroadText ?? known(e.city) ?? known(venueName) ?? known(e.address) ?? place?.city;
   // A venue named "Online" is an online event even when the page calls its format in person.
   const isOnline = city === ONLINE_CITY || e.format === 'ONLINE' || e.format === 'HYBRID' || (e.format == null && !!place?.isOnline && !venueName);
   const url = cleanUrl(new URL(e.canonicalUrl ?? pageUrl));

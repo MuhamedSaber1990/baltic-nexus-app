@@ -3,7 +3,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { api, useApi } from '@/lib/api';
 import { useT } from '@/lib/i18n';
-import { SECTOR_LABEL, SECTORS, VISITOR_LABEL, VISITOR_TYPES, type VisitDetail, type VisitMeta } from '@/lib/visits';
+import { emailTypo, SECTOR_LABEL, SECTORS, VISITOR_LABEL, VISITOR_TYPES, type VisitDetail, type VisitMeta } from '@/lib/visits';
 import { useGovCan, useToast } from '@/components/providers';
 import { VisitGate } from '@/components/visit-ui';
 import { Empty, ErrorBox, Field, Loading, PageHead } from '@/components/ui';
@@ -86,7 +86,7 @@ function NewVisit() {
         {delegates.map((d, i) => (
           <div key={i} className="formgrid visit-delegate">
             <Field label={t('Name')}><input className="field" maxLength={120} value={d.name} onChange={(e) => setDelegates((s) => s.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} /></Field>
-            <Field label={t('Email')}><input className="field" type="email" maxLength={200} value={d.email} onChange={(e) => setDelegates((s) => s.map((x, j) => j === i ? { ...x, email: e.target.value } : x))} /></Field>
+            <Field label={t('Email')} hint={emailTypo(d.email) ? t('Did you mean {email}?', { email: emailTypo(d.email)! }) : undefined}><input className="field" type="email" maxLength={200} value={d.email} onChange={(e) => setDelegates((s) => s.map((x, j) => j === i ? { ...x, email: e.target.value } : x))} /></Field>
             <Field label={t('Title')}><input className="field" maxLength={120} value={d.title} onChange={(e) => setDelegates((s) => s.map((x, j) => j === i ? { ...x, title: e.target.value } : x))} /></Field>
             <Field label={t('Organization')}><input className="field" maxLength={160} value={d.organization} onChange={(e) => setDelegates((s) => s.map((x, j) => j === i ? { ...x, organization: e.target.value } : x))} /></Field>
             {delegates.length > 1 && <button type="button" className="textbtn danger" onClick={() => setDelegates((s) => s.filter((_, j) => j !== i))}>{t('Remove')}</button>}

@@ -96,13 +96,29 @@ const LT_MONTH_RE = `(${LT_MONTHS.join('|')})`;
  */
 export function parseLtDate(text: string, ref = new Date()): ParsedWhen | undefined {
   const t = text.replace(/\s+/g, ' ');
+  const first = firstLtDate(t, ref);
+  if (!first || !first.allDay) return first;
+  // The first mention may give only the day ("lapkričio 20 dieną atidaroma ...") while a later one adds the hour.
+  const day = (w: ParsedWhen) => w.startsAt.toLocaleDateString('sv-SE', { timeZone: 'Europe/Vilnius' });
+  for (let from = first.index + 1, i = 0; i < 5; i++) {
+    const next = firstLtDate(t.slice(from), ref);
+    if (!next) break;
+    if (!next.allDay && day(next) === day(first)) return { ...next, endsAt: next.endsAt ?? first.endsAt, index: first.index };
+    from += next.index + 1;
+  }
+  return first;
+}
+
+/** The first date in the text that is not a deadline, with the time written right after it, if any. */
+function firstLtDate(text: string, ref: Date): ParsedWhen | undefined {
+  const t = text.replace(/\s+/g, ' ');
   // A date after "iki" (until) is a deadline, for registration or applications, not the day of the event.
   const first = (re: RegExp) => {
     for (const m of t.matchAll(re)) if (!/\biki (?:\d{4} m\. ?)?$/i.test(t.slice(Math.max(0, m.index - 16), m.index))) return m as RegExpExecArray;
     return undefined;
   };
-  const full = first(new RegExp(`\\b(\\d{4}) m\\. ?${LT_MONTH_RE} (\\d{1,2})(?: ?[–-] ?(\\d{1,2}))? d\\.`, 'gi'));
-  const short = first(new RegExp(`\\b${LT_MONTH_RE} (\\d{1,2})(?: ?[–-] ?(\\d{1,2}))? d\\.`, 'gi'));
+  const full = first(new RegExp(`\\b(\\d{4}) m\\. ?${LT_MONTH_RE} (\\d{1,2})(?: ?[–-] ?(\\d{1,2}))? (?:d\\.|dien[ąa](?![\\p{L}]))`, 'giu'));
+  const short = first(new RegExp(`\\b${LT_MONTH_RE} (\\d{1,2})(?: ?[–-] ?(\\d{1,2}))? (?:d\\.|dien[ąa](?![\\p{L}]))`, 'giu'));
   const isoDate = first(/\b(\d{4})-(\d{2})-(\d{2})\b/g);
   const dotted = first(/\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b/g);
   const picks = [full, short, isoDate, dotted].filter((m): m is RegExpExecArray => !!m).sort((a, b) => a.index - b.index);

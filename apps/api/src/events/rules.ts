@@ -1,4 +1,4 @@
-import { ABROAD_ALIASES, ABROAD_CITIES, CITY_ALIASES, HUB_CITIES, ONLINE_CITY, OTHER_BALTIC_CITIES, TOWN_ALIASES } from './taxonomy.js';
+import { ABROAD_ALIASES, ABROAD_CITIES, CITY_ALIASES, HUB_CITIES, ONLINE_CITY, OTHER_BALTIC_CITIES, TOWN_ALIASES, ABROAD_COUNTRIES, OTHER_BALTIC_COUNTRIES } from './taxonomy.js';
 
 export interface NormalizedEvent {
   externalId: string;
@@ -31,7 +31,8 @@ export function evaluate(e: NormalizedEvent, now = new Date()): Verdict {
   if (!e.city) return { ok: false, reason: 'No location found' };
   if (HUB_CITIES[e.city]) return { ok: true };
   if (OTHER_BALTIC_CITIES.includes(e.city)) return { ok: false, reason: `Outside Lithuania (${e.city})` };
-  if (ABROAD_CITIES.includes(e.city)) return { ok: false, reason: `Outside the Baltics (${e.city})` };
+  if (OTHER_BALTIC_COUNTRIES.includes(e.city)) return { ok: false, reason: `Outside Lithuania (${e.city})` };
+  if (ABROAD_CITIES.includes(e.city) || ABROAD_COUNTRIES.includes(e.city)) return { ok: false, reason: `Outside the Baltics (${e.city})` };
   return { ok: false, reason: `Unrecognized city (${e.city})` };
 }
 

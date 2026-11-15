@@ -25,9 +25,9 @@ export const SAMPLE_ACTOR = 'system:sample';
 export const SAMPLE_INSTITUTIONS = [
   { key: 'gv', slug: 'visit-host', name: 'Vilnius Investment Office (sample)', city: 'Vilnius' },
   { key: 'il', slug: 'siaures-investiciju-agentura-sample', name: 'Šiaurės investicijų agentūra (pavyzdys)', city: 'Vilnius' },
-  { key: 'kaunas', slug: 'kaunas-in', name: 'Kaunas IN', city: 'Kaunas' },
-  { key: 'klaipeda', slug: 'klaipedos-lez', name: 'Klaipėdos LEZ', city: 'Klaipėda' },
-  { key: 'panevezys', slug: 'panevezys-now', name: 'Panevėžys NOW', city: 'Panevėžys' },
+  { key: 'kaunas', slug: 'kauno-regiono-agentura-sample', name: 'Kauno regiono agentūra (pavyzdys)', city: 'Kaunas' },
+  { key: 'klaipeda', slug: 'klaipedos-regiono-agentura-sample', name: 'Klaipėdos regiono agentūra (pavyzdys)', city: 'Klaipėda' },
+  { key: 'panevezys', slug: 'panevezio-regiono-agentura-sample', name: 'Panevėžio regiono agentūra (pavyzdys)', city: 'Panevėžys' },
 ] as const;
 type InstKey = (typeof SAMPLE_INSTITUTIONS)[number]['key'];
 /** Used when the plain slug already belongs to an organization that is not a government agency. */
@@ -76,7 +76,7 @@ const SAMPLE_VISITS: { n: number; company: string; sector: Sector; consultant: s
   { n: 2, company: 'BioNordic Labs', sector: 'LIFESCI', consultant: 'M. Novak', firm: TOCHI, inst: ['gv', 'il'], start: 9, end: 11, location: 'Gyvybės mokslų centras (pavyzdys), Mokslo g. 1', status: 'PLANNED', rfi: '052' },
   { n: 3, company: 'Meridian Fintech Partners', sector: 'FINTECH', consultant: 'D. Keller', firm: TOCHI, inst: ['gv', 'il'], start: 22, end: 23, location: GV_OFFICE, status: 'PLANNED', rfi: '058' },
   { n: 4, company: 'Atlas GBS Sourcing', sector: 'GBS', consultant: 'S. Moreau', firm: PLI, inst: ['gv'], start: -8, end: -7, location: GV_OFFICE, status: 'AWAITING_FEEDBACK', rfi: '037', scores: [null, null] },
-  { n: 5, company: 'Helix Venture Partners', sector: 'VC', consultant: 'R. Bauer', firm: TOCHI, inst: ['gv', 'kaunas', 'klaipeda'], start: -33, end: -31, location: 'Kaunas IN inovacijų centras, K. Donelaičio g. 33', status: 'COMPLETED', rfi: '021', scores: [9, 10, 6] },
+  { n: 5, company: 'Helix Venture Partners', sector: 'VC', consultant: 'R. Bauer', firm: TOCHI, inst: ['gv', 'kaunas', 'klaipeda'], start: -33, end: -31, location: 'Regiono inovacijų centras (pavyzdys), Kaunas', status: 'COMPLETED', rfi: '021', scores: [9, 10, 6] },
   { n: 6, company: 'Northbridge Capital Partners', sector: 'VC', consultant: 'A. Kovač', firm: PLI, inst: ['gv'], start: 43, end: 44, location: GV_OFFICE, status: 'PLANNED', rfi: '063' },
   { n: 7, company: 'Cascade Life Sciences Fund', sector: 'LIFESCI', consultant: 'E. Larsen', firm: TOCHI, inst: ['gv', 'il'], start: -75, end: -74, location: 'VU Gyvybės mokslų centras, Saulėtekio al. 7', status: 'COMPLETED', rfi: '014', scores: [7, 9, null] },
   { n: 8, company: 'Vantage GBS Partners', sector: 'GBS', consultant: 'T. Aksoy', firm: PLI, inst: ['gv', 'panevezys'], start: 36, end: 37, location: GV_OFFICE, status: 'PLANNED', rfi: '060' },
@@ -115,7 +115,7 @@ const GAPS: { need: string; coverage: 'YES' | 'PARTIAL' | 'NO'; priority: string
 const ISSUES: { title: string; area: string; reportedBy: string; status: 'NEW' | 'IN_PROGRESS' | 'RESOLVED' }[] = [
   { title: 'Atlyginimų intervalai pasenę (pavyzdys)', area: 'Talent & Workforce', reportedBy: 'Vizitų komanda', status: 'IN_PROGRESS' },
   { title: 'Real Estate Class B kainos nepatvirtintos (pavyzdys)', area: 'Real Estate', reportedBy: 'Šiaurės investicijų agentūra (pavyzdys)', status: 'NEW' },
-  { title: 'Kaunas IN kontaktinis asmuo pasikeitė (pavyzdys)', area: 'Institucijų kontaktai', reportedBy: 'Sistema', status: 'RESOLVED' },
+  { title: 'Regiono agentūros kontaktinis asmuo pasikeitė (pavyzdys)', area: 'Institucijų kontaktai', reportedBy: 'Sistema', status: 'RESOLVED' },
   { title: 'STEM absolventų statistika reikalauja atnaujinimo (pavyzdys)', area: 'Talent & Workforce', reportedBy: 'Vizitų komanda', status: 'NEW' },
 ];
 const INSTITUTION_NOTES: { org: InstKey; visit?: number; note: string }[] = [
@@ -229,7 +229,7 @@ export async function seedGovilnius(db: GovDb, opts: { now?: Date } = {}) {
         let owner: InstKey = OWNER[it.owner] === 'il' ? partner : 'gv';
         if (v.n === 1 && td.day === 1 && ix === 0) title = `Sutikimas: ${company} delegacija`;
         if (v.n === 2 && td.day === 2 && ix === 1) title = `Talentų ir atlyginimų apžvalga pagal ${company} poreikį`;
-        if (v.n === 5 && td.day === 2 && ix === 0) { title = 'Vizitas į pramoninę zoną su Kaunas IN / Klaipėdos LEZ'; owner = 'kaunas'; }
+        if (v.n === 5 && td.day === 2 && ix === 0) { title = 'Vizitas į pramoninę zoną su regionų agentūromis (pavyzdys)'; owner = 'kaunas'; }
         await db.agendaItem.create({ data: { visitId: visit.id, date: d(v.start + td.day - 1), startTime: it.startTime, kind: it.kind, title, location: v.location,
           ownerOrgId: org[owner], sortOrder: sort++ } });
       }

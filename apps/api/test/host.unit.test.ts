@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { placeOf, signature } from '../src/govilnius/host.js';
 import { templateSubject, templateText } from '../src/govilnius/visit-mail.js';
 
-const host = (city: string | null) => ({ id: 'h', name: 'Kaunas IN', city });
+const host = (city: string | null) => ({ id: 'h', name: 'Sample Host', city });
 
 describe('visit host', () => {
   it('names the place in English and in the Lithuanian cases emails need', () => {
@@ -16,7 +16,7 @@ describe('visit host', () => {
     expect(templateSubject('reminder', c, 'en')).toBe('Reminder: Acme visit to Kaunas');
     expect(templateSubject('reminder', c, 'lt')).toBe('Priminimas: Acme vizitas į Kauną');
     expect(templateText('thank_you', c, 'Ann', 'en')).toContain('Thank you for visiting Kaunas.');
-    expect(templateText('thank_you', c, 'Ann', 'lt')).toMatch(/Pagarbiai\n„Kaunas IN“/);
-    expect(signature(c.host, 'en')).toBe('Kaunas IN');
+    expect(templateText('thank_you', c, 'Ann', 'lt')).toMatch(/Pagarbiai\n„Sample Host“/);
+    expect(signature(c.host, 'en')).toBe('Sample Host');
   });
 });

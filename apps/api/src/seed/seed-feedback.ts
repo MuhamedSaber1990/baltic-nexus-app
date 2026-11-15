@@ -4,7 +4,7 @@ import { day, type Db, type Personas } from './seed.js';
 /** A past native event with checked-in guests and their answers, an upcoming one, and two meetings, for the feedback and investor report pages. */
 export async function seedFeedback(prisma: Db, people: Personas) {
   const base = { city: 'Vilnius', country: 'LT', origin: 'NATIVE' as const, status: 'PUBLISHED' as const, publishedAt: day(-20), createdByUserId: people.coordinator.id,
-    organizerName: 'Go Vilnius (demo)', topicTags: ['Fundraising and investment'], audienceTags: ['Investors', 'Founders'] };
+    organizerName: 'Demo Founders Club', topicTags: ['Fundraising and investment'], audienceTags: ['Investors', 'Founders'] };
   const past = await prisma.event.create({ data: { ...base, title: 'Demo Investor Breakfast', summary: 'Fictional demo event: founders meet seed investors over breakfast.',
     startsAt: day(-3, 8, 30), endsAt: day(-3, 10, 30), venueName: 'Demo Tech Campus', feedbackRequestedAt: day(-3, 11, 30) } });
   const next = await prisma.event.create({ data: { ...base, title: 'Demo Climate Founders Evening', summary: 'Fictional demo event: climate startups present to investors and corporates.',

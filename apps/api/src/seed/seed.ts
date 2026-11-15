@@ -42,7 +42,7 @@ async function personas() {
     profile: { create: { city: 'Vilnius', country: 'Lithuania', ...profiles[key]! } } } });
   return {
     admin: await p('admin', 'Rasa (Baltic Nexus admin)', 'admin@demo.baltic-nexus.local', true),
-    coordinator: await p('coordinator', 'Lina (Go Vilnius coordinator)', 'coordinator@demo.baltic-nexus.local'),
+    coordinator: await p('coordinator', 'Lina (partner institution coordinator)', 'coordinator@demo.baltic-nexus.local'),
     founder: await p('founder', 'Tomas (founder, Demo GridFlex)', 'founder@demo.baltic-nexus.local'),
     investor: await p('investor', 'Morgan Lee (North Shore Ventures)', 'morgan@demo.baltic-nexus.local'),
     seeker: await p('seeker', 'Event seeker', 'seeker@demo.baltic-nexus.local'),

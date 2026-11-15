@@ -30,13 +30,20 @@ export function venueOrOrganizerMatch(a: { venueName?: string | null; organizerN
   return 0;
 }
 
-export interface ScoreInput { titleSimilarity: number; a: { startsAt: Date; venueName?: string | null; organizerName?: string | null }; b: { startsAt: Date; venueName?: string | null; organizerName?: string | null } }
+/** What the score needs to know about each event. `allDay`: the source gave a date but no time. */
+export interface ScoredEvent { startsAt: Date; allDay?: boolean | null; venueName?: string | null; organizerName?: string | null }
+export interface ScoreInput { titleSimilarity: number; a: ScoredEvent; b: ScoredEvent; /** One event's page links to the other's page. */ linked?: boolean }
+
+/** A link from one event page to the other counts as a title match of at least this much. */
+export const LINK_TITLE_FLOOR = 0.8;
 
 export function score(i: ScoreInput) {
-  const time = timeProximity(i.a.startsAt, i.b.startsAt);
+  // A page without a time says nothing about the hour, so the hour cannot count against the pair.
+  const time = i.a.allDay || i.b.allDay ? 1 : timeProximity(i.a.startsAt, i.b.startsAt);
   const place = venueOrOrganizerMatch(i.a, i.b);
-  const total = Math.round((0.5 * i.titleSimilarity + 0.3 * time + 0.2 * place) * 100) / 100;
-  return { total, reasons: { titleSimilarity: Math.round(i.titleSimilarity * 100) / 100, timeProximity: Math.round(time * 100) / 100, venueOrOrganizerMatch: place } };
+  const title = i.linked ? Math.max(i.titleSimilarity, LINK_TITLE_FLOOR) : i.titleSimilarity;
+  const total = Math.round((0.5 * title + 0.3 * time + 0.2 * place) * 100) / 100;
+  return { total, reasons: { titleSimilarity: Math.round(title * 100) / 100, timeProximity: Math.round(time * 100) / 100, venueOrOrganizerMatch: place, ...(i.linked ? { linked: true } : {}) } };
 }
 
 export function decide(total: number): 'MERGE' | 'REVIEW' | 'DISTINCT' {
@@ -58,3 +65,56 @@ export function titleSimilarity(a: string, b: string): number {
   let inter = 0; for (const t of A) if (B.has(t)) inter++;
   return inter / (A.size + B.size - inter);
 }
+
+/** Names written in quotation marks in a title, normalized; one-word names (a venue or a brand) are left out. */
+export function quotedNames(title: string): string[] {
+  return [...title.matchAll(/[„“"«]([^„“”"«»]{3,160})[“”"»]/g)].map((m) => normalizeTitle(m[1]!)).filter((q) => q.split(' ').length >= 2);
+}
+
+const STOP = new Set(['the', 'and', 'for', 'with', 'from', 'del', 'apie', 'kaip']);
+const words = (title: string) => new Set(normalizeTitle(title).split(' ').filter((w) => w.length >= 3 && !STOP.has(w)));
+
+/**
+ * How strongly two titles name the same event, 0 to 1. Different sites word the same event differently, so besides
+ * the overall similarity of the letters two more signs count:
+ *  - a quoted event name of one title appears in the other (0.9): „Stiprus regionas“ inside different wording;
+ *  - the shorter title's words are nearly all in the longer one, at least three of them (0.85).
+ */
+export function titleMatch(a: string, b: string): number {
+  let best = titleSimilarity(a, b);
+  const na = ` ${normalizeTitle(a)} `, nb = ` ${normalizeTitle(b)} `;
+  if (quotedNames(a).some((q) => nb.includes(` ${q} `)) || quotedNames(b).some((q) => na.includes(` ${q} `))) best = Math.max(best, 0.9);
+  const wa = words(a), wb = words(b);
+  let shared = 0; for (const w of wa) if (wb.has(w)) shared++;
+  if (shared >= 3 && shared / Math.min(wa.size, wb.size) >= 0.8) best = Math.max(best, 0.85);
+  return best;
+}
+
+/** A web address reduced to site and path, so the same page compares equal however the link was written. */
+export function linkKey(url: string): string | undefined {
+  try {
+    const u = new URL(url);
+    let path = u.pathname; try { path = decodeURIComponent(path); } catch { /* keep the raw path */ }
+    return (u.hostname.replace(/^www\./, '') + path.replace(/\/+$/, '')).toLowerCase();
+  } catch { return undefined; }
+}
+
+export interface PairEvent extends ScoredEvent { title: string; city?: string | null; url?: string | null; /** linkKey of each page on another site that this event's page links to. */ links?: string[] | null }
+
+const localDay = (d: Date) => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Vilnius' });
+const linksTo = (from: PairEvent, to: PairEvent) => { const k = to.url ? linkKey(to.url) : undefined; return !!k && !!from.links?.includes(k); };
+
+/**
+ * The whole duplicate decision for two events. They are compared only when they fall on the same local date and are
+ * in the same city, or when one page links to the other (a registration page often names no city).
+ */
+export function judgePair(a: PairEvent, b: PairEvent) {
+  const linked = linksTo(a, b) || linksTo(b, a);
+  const sameDay = localDay(a.startsAt) === localDay(b.startsAt);
+  const sameCity = !!a.city && a.city === b.city;
+  const s = score({ titleSimilarity: titleMatch(a.title, b.title), a, b, linked });
+  const compared = sameDay && (sameCity || linked);
+  const why = compared ? '' : [sameDay ? '' : 'different date', sameCity || linked ? '' : 'different or missing city'].filter(Boolean).join(', ');
+  return { ...s, linked, compared, decision: compared ? decide(s.total) : ('NOT COMPARED' as const), why };
+}
+

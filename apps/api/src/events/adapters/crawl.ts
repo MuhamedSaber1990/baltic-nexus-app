@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { contentHtml, decodeEntities, parseEventPage, parseListingEvents, publishedAt, safeFetch, type ImportedEvent } from '../page-reader.js';
+import { linkKey } from '../dedup.js';
 import { detectCity, type NormalizedEvent } from '../rules.js';
 import { ONLINE_CITY } from '../taxonomy.js';
 import type { SourceLike } from './index.js';
@@ -64,6 +65,27 @@ export function cleanUrl(u: URL): string {
   return c.toString();
 }
 
+const NOT_EVENT_HOSTS = /(^|\.)(facebook|instagram|linkedin|twitter|x|youtube|youtu|tiktok|google|goo|apple|microsoft|whatsapp|t|telegram|wa)\.[a-z.]+$/;
+
+/**
+ * Pages on other sites that an event page links to, as linkKey values, in page order, each once (at most 40).
+ * A registration page or the organizer's own page of the event is usually among them. Social networks, home pages
+ * and the page's own site are left out.
+ */
+export function outLinks(html: string, pageUrl: string): string[] {
+  const own = new URL(pageUrl).hostname.replace(/^www\./, '');
+  const out: string[] = [];
+  for (const m of contentHtml(html).matchAll(/<a\b[^>]*\bhref="(https?:\/\/[^"]+)"/gi)) {
+    let u: URL; try { u = new URL(decodeEntities(m[1]!)); } catch { continue; }
+    const host = u.hostname.replace(/^www\./, '');
+    if (host === own || host.endsWith(`.${own}`) || NOT_EVENT_HOSTS.test(host) || u.pathname.replace(/\/+$/, '') === '') continue;
+    const key = linkKey(u.toString());
+    if (key && !out.includes(key)) out.push(key);
+    if (out.length >= 40) break;
+  }
+  return out;
+}
+
 /** Links on a listing that look like event pages on the same site, in page order, each once. */
 export function collectLinks(html: string, baseUrl: string, linkPattern?: RegExp, exclude?: RegExp): string[] {
   const base = new URL(baseUrl);
@@ -100,21 +122,55 @@ const iso = (s: string | null) => { if (!s) return undefined; const d = new Date
 /** The text of a page's own content block, with entities decoded, for the prose fallbacks. */
 export const pageText = (html: string) => plainLetters(decodeEntities(htmlToText(contentHtml(html))));
 
+/** Values that follow a label on a page ("Pradžia: 2026-09-10 09:00", "Vieta: Šiaulių arena"), whether in the same element or the next. */
+function labelledValues(html: string, labels: string): string[] {
+  // Only text counts: scripts, styles, the head and what is written inside tags (a meta description, a title attribute) are left out.
+  const h = html.replace(/<(script|style|head)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<([a-z][a-z0-9]*)\b[^>]*>/gi, '<$1>');
+  const re = new RegExp(`(?<![\\p{L}])(?:${labels})\\s*:\\s*(?:<[^>]+>\\s*)*([^<]{3,200})`, 'gu');
+  return [...h.matchAll(re)].map((m) => plainLetters(decodeEntities(m[1]!)).replace(/\s+/g, ' ').trim()).filter((v) => /\p{L}|\d/u.test(v));
+}
+
+/** The event's start from a labelled field. A value with a time is preferred to one that gives only the day. */
+function labelledWhen(html: string, ref: Date): ParsedWhen | undefined {
+  const found = labelledValues(html, 'Pradžia|Renginio data|Data|Kada').map((v) => parseLtDate(v, ref) ?? parseProseDate(v)).filter((w): w is ParsedWhen => !!w);
+  return found.find((w) => !w.allDay) ?? found[0];
+}
+
+/** The venue from a labelled field: the first value that reads as a place, not as another label or a link. */
+function labelledVenue(html: string): string | undefined {
+  return labelledValues(html, 'Renginio vieta|Konferencijos vieta|Vieta').map((v) => v.replace(/[\s.;,]+$/, '')).find((v) => v.length >= 3 && v.length <= 140 && !/[:*]$/.test(v) && !/^(https?:|www\.)/i.test(v));
+}
+
+/** One event page as a feed item: structured data first, then labelled fields, then the page's own text. */
+export function readEventPage(html: string, pageUrl: string, ref: Date): NormalizedEvent | undefined {
+  const page = toNormalized(parseEventPage(html, pageUrl), pageUrl, pageText(html), ref, { when: labelledWhen(html, ref), venue: labelledVenue(html) });
+  const links = outLinks(html, pageUrl);
+  if (page && links.length) page.links = links;
+  return page;
+}
+
 /**
  * An imported page as a feed item. `body` is the page's own text, used when the structured data lacks a date,
  * place or organizer; a listing passes an empty body because its text describes every event at once. `ref` is
  * when the page was published: a date written without a year ("gegužės 9 d.") is the next one after it.
  */
-export function toNormalized(e: ImportedEvent, pageUrl: string, body: string, ref: Date): NormalizedEvent | undefined {
+export function toNormalized(e: ImportedEvent, pageUrl: string, body: string, ref: Date, labelled: { when?: ParsedWhen; venue?: string } = {}): NormalizedEvent | undefined {
   let when: ParsedWhen | undefined;
   let startsAt = iso(e.startsAt), endsAt = iso(e.endsAt);
-  if (!startsAt && body) { when = parseProseDate(body) ?? parseLtDate(body, ref); startsAt = when?.startsAt; endsAt = when?.endsAt; }
+  if (!startsAt && (body || labelled.when)) {
+    const prose = body ? parseProseDate(body) ?? parseLtDate(body, ref) : undefined;
+    const day = (w: ParsedWhen) => w.startsAt.toLocaleDateString('sv-SE', { timeZone: 'Europe/Vilnius' });
+    // A labelled field wins, except that a field giving only the day takes the time from the text when the text agrees on the day.
+    when = !labelled.when ? prose : labelled.when.allDay && prose && !prose.allDay && day(prose) === day(labelled.when) ? prose : labelled.when;
+    startsAt = when?.startsAt; endsAt = when?.endsAt;
+  }
   if (!startsAt) return undefined;
-  const place = !e.city && !e.venueName && body ? parsePlace(body, when?.index) : undefined;
-  const venueName = e.venueName ?? place?.venueName;
+  const place = !e.city && !e.venueName && body ? parsePlace(body, when === labelled.when ? undefined : when?.index) : undefined;
+  const venueName = e.venueName ?? labelled.venue ?? place?.venueName;
   // Only a city we know: a page may give "Lithuania" or a street as its locality.
   const known = (c: string | null | undefined) => (c ? (c === ONLINE_CITY ? c : detectCity(c)) : undefined);
-  const city = known(e.city) ?? known(venueName) ?? known(e.address) ?? place?.city;
+  // A venue the page labels itself says where the event is; a city from meta tags may be the organizer's own.
+  const city = (e.source === 'jsonld' ? known(e.city) : undefined) ?? known(labelled.venue) ?? known(e.city) ?? known(venueName) ?? known(e.address) ?? place?.city;
   // A venue named "Online" is an online event even when the page calls its format in person.
   const isOnline = city === ONLINE_CITY || e.format === 'ONLINE' || e.format === 'HYBRID' || (e.format == null && !!place?.isOnline && !venueName);
   const url = cleanUrl(new URL(e.canonicalUrl ?? pageUrl));
@@ -223,12 +279,12 @@ export async function crawlSite(src: SourceLike, deps: CrawlDeps = {}): Promise<
       }
       if (!res) { if (base) keep(base); continue; }
       if (!base && collectLinks(res.html, res.url, linkRe).length >= LISTING_LINKS) { stats.noDate++; continue; }
-      let parsed: ImportedEvent;
-      try { parsed = parseEventPage(res.html, res.url); } catch { stats.parseFailures++; if (base) keep(base); continue; }
-      const page = toNormalized(parsed, res.url, pageText(res.html), publishedAt(res.html) ?? new Date(now()));
+      let page: NormalizedEvent | undefined;
+      try { page = readEventPage(res.html, res.url, publishedAt(res.html) ?? new Date(now())); } catch { stats.parseFailures++; if (base) keep(base); continue; }
+      const links = page?.links ?? [];
       // The listing's date and title stand; the page adds what the listing lacked.
       keep(base ? { ...base, venueName: base.venueName ?? page?.venueName, city: base.city ?? page?.city, isOnline: base.isOnline || !!page?.isOnline,
-        organizerName: base.organizerName ?? page?.organizerName, text: base.text || page?.text || '' } : page);
+        organizerName: base.organizerName ?? page?.organizerName, text: base.text || page?.text || '', ...(links.length ? { links } : {}) } : page);
     }
   } catch (e) {
     if (!(e instanceof BudgetExceeded)) throw e;

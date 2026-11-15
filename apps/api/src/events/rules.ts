@@ -14,6 +14,8 @@ export interface NormalizedEvent {
   organizerName?: string;
   isOnline: boolean;
   text: string;
+  /** Pages on other sites that the event's page links to (see linkKey), as evidence for duplicate detection. */
+  links?: string[];
 }
 
 export type Verdict = { ok: true } | { ok: false; reason: string };

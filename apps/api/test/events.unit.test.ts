@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { icalFeed, startupLithuania } from '../src/events/adapters/index.js';
 import { parseHeaderDate, parseProseDate, plainLetters } from '../src/events/adapters/text.js';
 import { detectCity, evaluate, placeOf } from '../src/events/rules.js';
-import { decide, normalizeTitle, score, timeProximity } from '../src/events/dedup.js';
+import { decide, judgePair, linkKey, normalizeTitle, score, timeProximity, titleMatch, titleSimilarity } from '../src/events/dedup.js';
 
 const dir = new URL('./fixtures/startup-lithuania/', import.meta.url);
 const pages = JSON.parse(readFileSync(new URL('pages.json', dir), 'utf8')) as Record<string, string>;
@@ -124,3 +124,47 @@ describe('duplicate rule (0.5 title + 0.3 time + 0.2 venue/organizer)', () => {
     expect(decide(score({ titleSimilarity: 0.2, a, b: { startsAt: new Date(t.getTime() + 5 * 3600_000) } }).total)).toBe('DISTINCT');
   });
 });
+
+describe('duplicate rule across websites', () => {
+  const at = (iso: string) => new Date(iso);
+  it('recognises the same quoted event name inside different wording', () => {
+    const a = 'Elektrėnuose – karjeros diena ir konferencija „Stiprus regionas – vietinių kūrinys“';
+    const b = 'EPMC KARJEROS DIENA „STIPRUS REGIONAS - VIETINIŲ KŪRINYS“ 2026!';
+    expect(titleSimilarity(a, b)).toBeLessThan(0.7);
+    expect(titleMatch(a, b)).toBe(0.9);
+    // A longer quoted name that starts with the shorter one is the same name.
+    expect(titleMatch('Konferencija „Versli ir laiminga. 10 metų formulė: kas toliau?“', 'Konferencija „Versli ir laiminga“ mini 10 metų sukaktį')).toBe(0.9);
+  });
+  it('does not treat a one-word quoted name as an event name', () => {
+    // „Spiečius“ is a venue brand shared by many different events.
+    const a = 'DI verslo efektyvumui „Spiečius“ erdvėje', b = 'Mokesčių naujovės „Spiečius“ lankytojams';
+    expect(titleMatch(a, b)).toBe(titleSimilarity(a, b));
+  });
+  it('recognises a title contained in a longer one, but needs three shared words', () => {
+    expect(titleMatch('Berkeley Innovation Forum, Europe 2026', 'European Alumni: Berkeley Innovation Forum Europe 2026')).toBe(0.85);
+    expect(titleMatch('Eksportuotojų klubo susitikimas „Parduoti VS Padėti nusipirkti“', 'Teisininkų klubo susitikimas „Ar žinotumėte, ką daryti?“')).toBeLessThan(0.5);
+    expect(titleMatch('Bio-Europe 2026', 'Gyvybės mokslų tarptautinė paroda Bio Europe 2026')).toBeLessThan(0.7);
+  });
+  it('does not count the clock time against an event whose page gives no time', () => {
+    const timed = { startsAt: at('2026-11-17T17:00:00Z') }, allDay = { startsAt: at('2026-11-17T07:00:00Z'), allDay: true };
+    expect(score({ titleSimilarity: 1, a: timed, b: allDay }).reasons.timeProximity).toBe(1);
+    expect(score({ titleSimilarity: 1, a: timed, b: { startsAt: at('2026-11-17T07:00:00Z') } }).reasons.timeProximity).toBe(0);
+  });
+  it('treats a link from one event page to the other as strong evidence of the same event', () => {
+    expect(linkKey('https://www.b2match.com/e/riojawinemission2027/?utm_source=x#top')).toBe('b2match.com/e/riojawinemission2027');
+    const a = { title: 'Tarptautinis verslo kontaktų renginys „Rioja Wine Trade Mission 2027“', startsAt: at('2027-01-26T07:00:00Z'), allDay: true, city: 'Kaunas', url: 'https://chamber.lt/renginiai/rioja/', links: ['b2match.com/e/riojawinemission2027'] };
+    const b = { title: 'RIOJA WINE TRADE MISSION 2027', startsAt: at('2027-01-26T07:00:00Z'), allDay: true, city: null, url: 'https://www.b2match.com/e/riojawinemission2027' };
+    const linked = judgePair(a, b);
+    expect(linked).toMatchObject({ compared: true, linked: true, decision: 'REVIEW' });
+    // Without the link the pair is not even compared, because the second page names no city.
+    expect(judgePair({ ...a, links: [] }, b)).toMatchObject({ compared: false, decision: 'NOT COMPARED' });
+    // A link never joins events on different days.
+    expect(judgePair(a, { ...b, startsAt: at('2027-01-27T07:00:00Z') })).toMatchObject({ compared: false });
+  });
+  it('still keeps different events in the same city on the same day apart', () => {
+    const a = { title: 'Marketingo klubo susitikimas „Kiek CO₂ slepiasi už vieno paspaudimo“', startsAt: at('2026-11-18T13:00:00Z'), city: 'Kaunas' };
+    const b = { title: 'Kauno personalo vadovų klubo susitikimas „Žmonės kainuoja. Sprendimai kainuoja daugiau“', startsAt: at('2026-11-18T14:00:00Z'), city: 'Kaunas' };
+    expect(judgePair(a, b)).toMatchObject({ compared: true, decision: 'DISTINCT' });
+  });
+});
+

@@ -96,6 +96,66 @@ describe('Lithuanian dates', () => {
   });
 });
 
+describe('deadlines are not event dates', () => {
+  const ref = new Date('2026-08-20T12:00:00Z');
+  it('skips a date that follows "iki" (until) and takes the event date', () => {
+    const w = parseLtDate('Registracija į konferenciją iki rugsėjo 9 d. 17.00 val. Konferencija vyks 2026-09-10 09:00 – 13:00.', ref)!;
+    expect(w.startsAt.toISOString()).toBe('2026-09-10T06:00:00.000Z');
+  });
+  it('does not borrow the time of a later deadline', () => {
+    const w = parseLtDate('Konferencija vyks 2026 m. rugsėjo 10 d. Registracija iki rugsėjo 9 d. 17.00 val.', ref)!;
+    expect(w).toMatchObject({ allDay: true });
+    expect(w.startsAt.toISOString().slice(0, 10)).toBe('2026-09-10');
+  });
+  it('still reads a time range written with "iki"', () => {
+    const w = parseLtDate('Renginys vyks 2026 m. rugsėjo 10 d. 10:00 iki 12:00', ref)!;
+    expect([w.startsAt.toISOString(), w.endsAt!.toISOString()]).toEqual(['2026-09-10T07:00:00.000Z', '2026-09-10T09:00:00.000Z']);
+  });
+  it('returns nothing when a deadline is the only date', () => {
+    expect(parseLtDate('Paraiškos priimamos iki gruodžio 31 d.', ref)).toBeUndefined();
+  });
+});
+
+describe('labelled fields on an event page', () => {
+  const ref = new Date('2026-08-20T12:00:00Z');
+  const page = (extra: string, body: string) => `<html><head><title>Konferencija</title><meta property="og:title" content="Konferencija"></head><body>${extra}<main><h1>Konferencija</h1><p>${body}</p></main></body></html>`;
+  it('takes the start from a labelled field outside the text, not from a registration deadline', async () => {
+    const { readEventPage } = await import('../src/events/adapters/crawl.js');
+    const html = page('<dl><dd><span class="field-label">Pradžia: </span><span class="field-value">2026-09-10 09:00</span></dd></dl>', 'Registracija į konferenciją iki rugsėjo 9 d. 17.00 val.');
+    expect(readEventPage(html, 'https://example.lt/renginiai/1', ref)).toMatchObject({ startsAt: new Date('2026-09-10T06:00:00Z'), allDay: false });
+  });
+  it('prefers a labelled date that has a time', async () => {
+    const { readEventPage } = await import('../src/events/adapters/crawl.js');
+    const html = page('<div><b>Data:</b> <span>2026-11-19, nuo 15:00 iki 17:00</span></div>', 'Data: 2026 m. lapkričio 19 d. (ketvirtadienis). Kviečiame visus narius.');
+    expect(readEventPage(html, 'https://example.lt/renginiai/2', ref)!.startsAt!.toISOString()).toBe('2026-11-19T13:00:00.000Z');
+  });
+  it('takes the venue from a labelled field, and the city from that venue', async () => {
+    const { readEventPage } = await import('../src/events/adapters/crawl.js');
+    const html = page('', 'Data: 2026 m. lapkričio 12 d. Vieta: Jonavos kultūros centras (Žeimių g. 15, Jonava)</p><p>Kauno prekybos, pramonės ir amatų rūmai, Kaunas');
+    expect(readEventPage(html, 'https://example.lt/renginiai/3', ref)).toMatchObject({ venueName: 'Jonavos kultūros centras (Žeimių g. 15, Jonava)', city: 'Jonava' });
+  });
+  it('keeps the time from the text when the labelled field gives only the day, and ignores labels inside tags', async () => {
+    const { readEventPage } = await import('../src/events/adapters/crawl.js');
+    const html = page('<meta name="d" content="Vieta: Senoji salė […]" /><div>Data: 2026-10-30</div>', 'Renginys vyks 2026 m. spalio 30 d. 19:00 val. biure. Kviečiame visus bendruomenės narius ir jų svečius dalyvauti vakaro programoje.');
+    const e = readEventPage(html, 'https://example.lt/renginiai/5', ref)!;
+    expect([e.startsAt!.toISOString(), e.allDay, e.venueName]).toEqual(['2026-10-30T17:00:00.000Z', false, undefined]);
+  });
+  it('ignores a label with no value after it', async () => {
+    const { readEventPage } = await import('../src/events/adapters/crawl.js');
+    const html = page('', 'Renginys vyks 2026 m. lapkričio 12 d. Kaune.</p><div><span>Vieta:</span></div><div><label>El. pašto adresas*</label></div><p>');
+    expect(readEventPage(html, 'https://example.lt/renginiai/4', ref)!.venueName).toBeUndefined();
+  });
+});
+
+describe('links to other sites on an event page', () => {
+  it('keeps links to pages on other sites, without social networks, home pages and the page\'s own site', async () => {
+    const { outLinks } = await import('../src/events/adapters/crawl.js');
+    const html = '<a href="https://luma.com/abc123?utm_source=x">Register</a><a href="/kontaktai">Kontaktai</a><a href="https://www.facebook.com/events/1">FB</a>'
+      + '<a href="https://example.org/">Home</a><a href="https://chamber.lt/renginiai/kitas/">Kitas</a><a href="https://www.b2match.com/e/rioja/">B2B</a>';
+    expect(outLinks(html, 'https://chamber.lt/renginiai/rioja/')).toEqual(['luma.com/abc123', 'b2match.com/e/rioja']);
+  });
+});
+
 describe('event page details', () => {
   const page = readFileSync(new URL('./fixtures/crawl/event-tribe.html', import.meta.url), 'utf8');
   it('reads the venue block of The Events Calendar', () => {

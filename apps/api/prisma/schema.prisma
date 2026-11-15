@@ -783,6 +783,8 @@ model Event {
   topicTags            String[]
   organizerName        String?
   canonicalUrl         String?
+  /// Pages on other sites that the event's page links to (site and path), used as evidence when looking for duplicates.
+  outLinks         String[]   @default([])
   status               EventStatus         @default(PENDING_REVIEW)
   publishedAt          DateTime?
   lastCheckedAt        DateTime            @default(now())

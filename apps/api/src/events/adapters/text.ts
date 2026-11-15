@@ -96,10 +96,15 @@ const LT_MONTH_RE = `(${LT_MONTHS.join('|')})`;
  */
 export function parseLtDate(text: string, ref = new Date()): ParsedWhen | undefined {
   const t = text.replace(/\s+/g, ' ');
-  const full = new RegExp(`\\b(\\d{4}) m\\. ?${LT_MONTH_RE} (\\d{1,2})(?: ?[–-] ?(\\d{1,2}))? d\\.`, 'i').exec(t);
-  const short = new RegExp(`\\b${LT_MONTH_RE} (\\d{1,2})(?: ?[–-] ?(\\d{1,2}))? d\\.`, 'i').exec(t);
-  const isoDate = /\b(\d{4})-(\d{2})-(\d{2})\b/.exec(t);
-  const dotted = /\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b/.exec(t);
+  // A date after "iki" (until) is a deadline, for registration or applications, not the day of the event.
+  const first = (re: RegExp) => {
+    for (const m of t.matchAll(re)) if (!/\biki (?:\d{4} m\. ?)?$/i.test(t.slice(Math.max(0, m.index - 16), m.index))) return m as RegExpExecArray;
+    return undefined;
+  };
+  const full = first(new RegExp(`\\b(\\d{4}) m\\. ?${LT_MONTH_RE} (\\d{1,2})(?: ?[–-] ?(\\d{1,2}))? d\\.`, 'gi'));
+  const short = first(new RegExp(`\\b${LT_MONTH_RE} (\\d{1,2})(?: ?[–-] ?(\\d{1,2}))? d\\.`, 'gi'));
+  const isoDate = first(/\b(\d{4})-(\d{2})-(\d{2})\b/g);
+  const dotted = first(/\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b/g);
   const picks = [full, short, isoDate, dotted].filter((m): m is RegExpExecArray => !!m).sort((a, b) => a.index - b.index);
   const pick = picks[0];
   if (!pick) return undefined;
@@ -127,7 +132,9 @@ export function parseLtDate(text: string, ref = new Date()): ParsedWhen | undefi
     }
   }
   // Lithuanian pages write "14:30", "14 val." or "14.30 val.". The end hour must not be the start of a year ("10:00 – 2026-…").
-  const tm = /(\d{1,2})(?:[:.](\d{2})(?: ?val\.?)?| val\.?)(?: ?(?:–|-|iki) ?(\d{1,2})(?!\d)(?:[:.](\d{2})(?: ?val\.?)?| val\.?)?)?/.exec(t.slice(end, end + 40));
+  // The time is looked for right after the date, but not past another date: "... rugsėjo 10 d. Registracija iki rugsėjo 9 d. 17.00 val."
+  const after = t.slice(end, end + 40).split(new RegExp(`(?:\\biki )?\\b${LT_MONTH_RE}\\b`, 'i'))[0]!;
+  const tm = /(\d{1,2})(?:[:.](\d{2})(?: ?val\.?)?| val\.?)(?: ?(?:–|-|iki) ?(\d{1,2})(?!\d)(?:[:.](\d{2})(?: ?val\.?)?| val\.?)?)?/.exec(after);
   // A time that cannot exist (an hour of 30 read from a stray number) means no time is known.
   const real = (h?: string, m?: string) => h !== undefined && Number(h) <= 23 && Number(m ?? 0) <= 59;
   if (tm && Number(tm[1]) === 0 && (tm[2] ?? '00') === '00' && !tm[3]) return { startsAt: at(y, mo, d1, '09:00'), endsAt: undefined, index: pick.index, allDay: true };

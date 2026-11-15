@@ -8,7 +8,7 @@ import { MailService } from '../mail/mail.service.js';
 import { ADAPTERS } from './adapters/index.js';
 import type { CrawlStats } from './adapters/crawl.js';
 import { evaluate, placeOf, type NormalizedEvent } from './rules.js';
-import { decide, score, titleSimilarity } from './dedup.js';
+import { decide, judgePair } from './dedup.js';
 import { suggestTags } from './taxonomy.js';
 import type { Event, EventSource, Prisma } from '../generated/prisma/client.js';
 
@@ -99,13 +99,13 @@ export class IngestionService implements OnModuleInit {
     // Known event whose source details changed: update it in place.
     if (raw.canonicalEventId) {
       await this.prisma.event.update({ where: { id: raw.canonicalEventId }, data: {
-        title: item.title, startsAt: item.startsAt!, endsAt: item.endsAt ?? null, allDay: item.allDay ?? false, venueName: item.venueName ?? null, city: city!, country: country!, lastCheckedAt: now,
+        title: item.title, startsAt: item.startsAt!, endsAt: item.endsAt ?? null, allDay: item.allDay ?? false, venueName: item.venueName ?? null, city: city!, country: country!, lastCheckedAt: now, outLinks: item.links ?? [],
       } });
       await this.prisma.rawEventRecord.update({ where: { id: raw.id }, data: { holdReason: null } });
       return 'updated';
     }
 
-    const probe = { title: item.title, startsAt: item.startsAt!, city, venueName: item.venueName, organizerName: item.organizerName };
+    const probe = { title: item.title, startsAt: item.startsAt!, allDay: item.allDay, city, venueName: item.venueName, organizerName: item.organizerName, url: item.url, links: item.links };
     const best = (await this.duplicateCandidates(probe))[0];
     if (best && decide(best.total) === 'MERGE') {
       await this.prisma.$transaction(async (tx) => {
@@ -122,7 +122,7 @@ export class IngestionService implements OnModuleInit {
     const event = await this.prisma.$transaction(async (tx) => {
       const ev = await tx.event.create({ data: {
         title: item.title, summary: summarize(item.text), startsAt: item.startsAt!, endsAt: item.endsAt ?? null, allDay: item.allDay ?? false, city: city!, country: country!,
-        venueName: item.venueName ?? null, format: place.format, organizerName: item.organizerName ?? null, canonicalUrl: item.url ?? null,
+        venueName: item.venueName ?? null, format: place.format, organizerName: item.organizerName ?? null, canonicalUrl: item.url ?? null, outLinks: item.links ?? [],
         audienceTags: tags.audiences, topicTags: tags.topics, language: guessLanguage(item.title + ' ' + item.text),
         status: review ? 'PENDING_REVIEW' : 'PUBLISHED', publishedAt: review ? null : now, lastCheckedAt: now,
       } });
@@ -145,18 +145,19 @@ export class IngestionService implements OnModuleInit {
    * Same-local-date events in the same city scored against a probe, best first. Pairs already marked "not duplicate" are skipped.
    * A probe without a city (older callers) is compared with every city.
    */
-  async duplicateCandidates(probe: { title: string; startsAt: Date; city?: string | null; venueName?: string | null; organizerName?: string | null }, excludeId?: string) {
-    const day = formatInTimeZone(probe.startsAt, 'Europe/Vilnius', 'yyyy-MM-dd');
+  async duplicateCandidates(probe: { title: string; startsAt: Date; allDay?: boolean | null; city?: string | null; venueName?: string | null; organizerName?: string | null; url?: string | null; links?: string[] | null }, excludeId?: string) {
     const from = new Date(probe.startsAt.getTime() - 36 * 3600_000), to = new Date(probe.startsAt.getTime() + 36 * 3600_000);
-    const sameWindow = await this.prisma.event.findMany({ where: { status: { in: ['PUBLISHED', 'PENDING_REVIEW'] }, mergedIntoId: null, startsAt: { gte: from, lte: to }, ...(probe.city ? { city: probe.city } : {}), ...(excludeId ? { id: { not: excludeId } } : {}) } });
+    // The city is checked by judgePair, not here: a page that links to the probe's page is compared even when it names no city.
+    const sameWindow = await this.prisma.event.findMany({ where: { status: { in: ['PUBLISHED', 'PENDING_REVIEW'] }, mergedIntoId: null, startsAt: { gte: from, lte: to }, ...(excludeId ? { id: { not: excludeId } } : {}) } });
     let rejected = new Set<string>();
     if (excludeId) {
       const nd = await this.prisma.duplicateCandidate.findMany({ where: { status: 'NOT_DUPLICATE', OR: [{ eventAId: excludeId }, { eventBId: excludeId }] } });
       rejected = new Set(nd.map((d) => (d.eventAId === excludeId ? d.eventBId : d.eventAId)));
     }
     return sameWindow
-      .filter((e) => formatInTimeZone(e.startsAt, 'Europe/Vilnius', 'yyyy-MM-dd') === day && !rejected.has(e.id))
-      .map((e) => ({ event: e, ...score({ titleSimilarity: titleSimilarity(probe.title, e.title), a: probe, b: e }) }))
+      .filter((e) => !rejected.has(e.id))
+      .map((e) => ({ event: e, ...judgePair({ ...probe, city: probe.city ?? e.city }, { title: e.title, startsAt: e.startsAt, allDay: e.allDay, city: e.city, venueName: e.venueName, organizerName: e.organizerName, url: e.canonicalUrl, links: e.outLinks }) }))
+      .filter((c) => c.compared)
       .sort((x, y) => y.total - x.total);
   }
 

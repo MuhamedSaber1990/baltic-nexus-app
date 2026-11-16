@@ -45,10 +45,12 @@ function Item({ item }: { item: VisitorItem }) {
 }
 
 /** The visitor's agenda: used on the secret link page and for signed-in delegates. */
-export function AgendaView({ agenda, pdfHref, signIn }: { agenda: VisitorAgenda; pdfHref: (lang: string) => string; signIn?: boolean }) {
+export function AgendaView({ agenda, pdfHref, calendarHref, signIn }: { agenda: VisitorAgenda; pdfHref: (lang: string) => string; calendarHref?: string; signIn?: boolean }) {
   const { t, locale } = useLocale();
   const f = useFormat();
   const long = (d: string) => f.date(asDate(d), { weekday: 'long', day: 'numeric', month: 'long' });
+  // Calendar apps subscribe to the address, so it has to be absolute; webcal: opens the calendar app of the device.
+  const webcal = calendarHref && typeof window !== 'undefined' ? new URL(calendarHref, window.location.origin).toString().replace(/^https?:/, 'webcal:') : null;
   return (
     <div className="agenda-doc">
       <div className="panel agenda-head">
@@ -64,6 +66,15 @@ export function AgendaView({ agenda, pdfHref, signIn }: { agenda: VisitorAgenda;
             {signIn && <Link className="btn secondary" href="/login">{t('Sign in')}</Link>}
           </div>
         </div>
+        {webcal && (
+          <div className="row noprint agenda-calendar">
+            <span className="small muted">{t('Add the agenda to your calendar:')}</span>
+            <a className="btn small secondary" href={webcal}>{t('Apple or Outlook')}</a>
+            <a className="btn small secondary" href={`https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal)}`} target="_blank" rel="noreferrer">{t('Google Calendar')}</a>
+            <a className="btn small secondary" href={calendarHref}>{t('Download file')}</a>
+            <span className="small muted">{t('Later changes of the agenda appear in your calendar by themselves.')}</span>
+          </div>
+        )}
         <div className="metrics facts agenda-meta">
           <div className="metric"><span>{t('Dates')}</span><strong>{f.date(asDate(agenda.startDate), { day: 'numeric', month: 'short' })} – {f.date(asDate(agenda.endDate), { day: 'numeric', month: 'short', year: 'numeric' })}</strong></div>
           {agenda.location && <div className="metric"><span>{t('Place')}</span><strong>{agenda.location}</strong></div>}

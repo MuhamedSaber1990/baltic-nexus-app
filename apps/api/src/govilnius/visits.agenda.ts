@@ -1,4 +1,6 @@
+import { fromZonedTime } from 'date-fns-tz';
 import type { PrismaService } from '../prisma.service.js';
+import type { IcsItem } from '../calendar/ics.js';
 import { ymd } from './visit-access.js';
 import { loadHost, placeOf } from './host.js';
 
@@ -81,4 +83,17 @@ export async function visitorAgenda(prisma: PrismaService, visitId: string): Pro
   return { refNo: v.refNo, company: v.company, visitorType: v.visitorType, location: v.location, startDate: ymd(v.startDate), endDate: ymd(v.endDate),
     finalAt: v.agendaFinalAt, delegates: v.delegates, days: [...days].map(([date, items]) => ({ date, items })),
     host: { name: host.name, place: placeOf(host).en, placeLt: placeOf(host).ltAcc } };
+}
+
+/**
+ * The visitor's agenda as calendar entries. Items without a start time are left out; an item without an end time
+ * takes one hour. The ids match the personal calendar feed, so a calendar that has both shows each item once.
+ */
+export function agendaIcsItems(a: VisitorAgenda, link: string): IcsItem[] {
+  return a.days.flatMap((d) => d.items.filter((i) => i.startTime).map((i) => {
+    const at = (hhmm: string) => fromZonedTime(`${d.date}T${hhmm}:00`, 'Europe/Vilnius');
+    const start = at(i.startTime!);
+    const end = i.endTime && at(i.endTime) > start ? at(i.endTime) : new Date(start.getTime() + 3600_000);
+    return { uid: `visit-item-${i.id}@baltic-nexus`, start, end, title: i.title, location: i.location, description: i.note, url: link };
+  }));
 }

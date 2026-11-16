@@ -157,9 +157,19 @@ describe('Go Vilnius visits', () => {
     expect((pdf.body as Buffer).subarray(0, 5).toString('latin1')).toBe('%PDF-');
     expect((pdf.body as Buffer).length).toBeGreaterThan(5000);
 
+    // The same link gives a calendar: timed visible items only, in Vilnius time.
+    const cal = await anon().get(`/api/vip/${token1}/agenda.ics`).expect(200);
+    expect(cal.headers['content-type']).toContain('text/calendar');
+    expect(cal.text).toContain('SUMMARY:Meeting at Šiaulių bankas');
+    expect(cal.text).toContain('DTSTART:20261102T080000Z');
+    expect(cal.text).toContain('DTEND:20261102T090000Z');
+    expect(cal.text.match(/BEGIN:VEVENT/g)).toHaveLength(1);
+    for (const secret of ['SECRET', 'Hidden prep', 'Flight home', '@test.local']) expect(cal.text).not.toContain(secret);
+
     const second = (await lead.post(`/api/govilnius/visits/${v.id}/share`).expect(201)).body;
     expect(second.link).not.toBe(first.link);
     expect((await anon().get(`/api/vip/${token1}`)).status).toBe(404);
+    expect((await anon().get(`/api/vip/${token1}/agenda.ics`)).status).toBe(404);
     await anon().get(`/api/vip/${second.link.split('/v/')[1]}`).expect(200);
 
     // The signed-in delegate sees the visit, and its timed items appear in their calendar feed.

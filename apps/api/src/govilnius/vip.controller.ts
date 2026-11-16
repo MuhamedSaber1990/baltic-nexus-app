@@ -9,7 +9,9 @@ import { Limit } from '../common/rate-limit.js';
 import { hashToken } from '../common/tokens.js';
 import { AuditService } from '../common/audit.service.js';
 import { ymd } from './visit-access.js';
-import { visitorAgenda, type VisitorAgenda } from './visits.agenda.js';
+import { agendaIcsItems, visitorAgenda, type VisitorAgenda } from './visits.agenda.js';
+import { buildCalendar } from '../calendar/ics.js';
+import { config } from '../config.js';
 import { agendaPdf } from './agenda-pdf.js';
 import { nps } from './visits.service.js';
 import { surveyBody } from './visits.schemas.js';
@@ -73,6 +75,17 @@ export class VipController {
   @Limit.tokenLink()
   async pdf(@Param('token') token: string, @Query('lang') lang: string | undefined, @Res() res: Response) {
     await sendPdf(res, await this.byToken(token), lang);
+  }
+
+  /** The agenda as a calendar that Apple, Google and Outlook can subscribe to. It stops when the link is replaced. */
+  @Get(':token/agenda.ics')
+  @Limit.tokenLink()
+  async calendar(@Param('token') token: string, @Res() res: Response) {
+    const a = await this.byToken(token);
+    res.setHeader('content-type', 'text/calendar; charset=utf-8');
+    res.setHeader('content-disposition', 'inline; filename="agenda.ics"');
+    res.setHeader('cache-control', 'private, max-age=300');
+    res.send(buildCalendar(`${a.company} (${a.host.name})`, agendaIcsItems(a, `${config().WEB_ORIGIN}/v/${token}`)));
   }
 }
 

@@ -16,7 +16,7 @@ export default function Page() {
   return (
     <div className="agenda-page">
       {error ? <Empty>{t('This agenda link is not valid any more. Ask the visit team for a new one.')}</Empty> : !data ? <Loading />
-        : <AgendaView agenda={data} signIn={!me?.user} pdfHref={(lang) => apiUrl(`/vip/${token}/pdf?lang=${lang}`)} />}
+        : <AgendaView agenda={data} signIn={!me?.user} pdfHref={(lang) => apiUrl(`/vip/${token}/pdf?lang=${lang}`)} calendarHref={apiUrl(`/vip/${token}/agenda.ics`)} />}
     </div>
   );
 }

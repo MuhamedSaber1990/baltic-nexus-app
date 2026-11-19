@@ -17,5 +17,10 @@
   },
   "devDependencies": {
     "embedded-postgres": "18.4.0-beta.17"
+  },
+  "pnpm": {
+    "overrides": {
+      "@nestjs/platform-express>multer": "^2.5.0"
+    }
   }
 }

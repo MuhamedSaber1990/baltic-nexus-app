@@ -11,6 +11,8 @@ import { chunkText, KnowledgeIndex, parseArticle, type Chunk } from './knowledge
 /** apps/api/knowledge, from both src/chat (tests) and dist/chat (build). */
 export const KNOWLEDGE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../knowledge');
 const EMBEDDING_MODEL = 'Xenova/multilingual-e5-small';
+/** The order a new person reads the help page in. Articles not listed here come last. */
+const HELP_ORDER = ['getting-started', 'roles-and-approvals', 'events', 'organizations-and-trust', 'network-meetings-calendar', 'idea-panel', 'go-vilnius-visits', 'privacy-and-data', 'support'];
 
 type Extractor = (texts: string[], opts: { pooling: 'mean'; normalize: boolean }) => Promise<{ tolist(): number[][] }>;
 
@@ -100,6 +102,15 @@ export class KnowledgeService implements OnModuleInit, OnApplicationBootstrap {
     const rows = await this.prisma.knowledgeChunk.findMany({ include: { document: true }, orderBy: [{ documentId: 'asc' }, { ordinal: 'asc' }] });
     this.index = new KnowledgeIndex(rows.map((r): Chunk => ({ id: r.id, slug: r.document.slug, locale: r.document.locale, title: r.document.title, url: r.document.url,
       ordinal: r.ordinal, heading: r.heading, text: r.text, embedding: r.embedding })));
+  }
+
+  /** The articles of one language as they are written, in reading order, for the public help page. */
+  articles(locale: string) {
+    const dir = path.join(KNOWLEDGE_DIR, locale);
+    if (!/^[a-z]{2}$/.test(locale) || !existsSync(dir)) return [];
+    const order = (slug: string) => { const i = HELP_ORDER.indexOf(slug); return i < 0 ? HELP_ORDER.length : i; };
+    return readdirSync(dir).filter((f) => f.endsWith('.md')).map((f) => parseArticle(f.slice(0, -3), locale, readFileSync(path.join(dir, f), 'utf8')))
+      .sort((a, b) => order(a.slug) - order(b.slug) || a.slug.localeCompare(b.slug)).map(({ slug, title, url, sections }) => ({ slug, title, url, sections }));
   }
 
   async search(query: string, locale: string, limit = 4): Promise<Chunk[]> {

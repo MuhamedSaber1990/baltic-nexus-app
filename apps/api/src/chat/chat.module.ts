@@ -19,6 +19,18 @@ const startBody = z.object({ locale: z.enum(['en', 'lt']).default('en') });
 const askBody = z.object({ text: z.string().trim().min(1).max(1000) });
 const rateBody = z.object({ rating: z.union([z.literal(1), z.literal(-1)]) });
 
+/** The help articles the assistant answers from, as a page anyone can read. */
+@Controller('help')
+export class HelpController {
+  constructor(private readonly knowledge: KnowledgeService) {}
+
+  @Get()
+  articles(@Query('locale') locale: string | undefined, @Res({ passthrough: true }) res: Response) {
+    res.setHeader('cache-control', 'public, max-age=300');
+    return this.knowledge.articles(locale === 'lt' ? 'lt' : 'en');
+  }
+}
+
 @Controller('chat')
 export class ChatController {
   constructor(private readonly chat: ChatService) {}
@@ -219,7 +231,7 @@ export class AdminSupportController {
 }
 
 @Module({
-  controllers: [ChatController, SupportController, AdminSupportController],
+  controllers: [HelpController, ChatController, SupportController, AdminSupportController],
   providers: [ChatService, ChatLlmService, KnowledgeService, EmbeddingService, AssistantTools, SupportService],
   exports: [KnowledgeService],
 })

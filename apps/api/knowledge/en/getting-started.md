@@ -5,7 +5,7 @@ audience: everyone
 ---
 
 ## What is Baltic Nexus?
-Baltic Nexus is a free pilot platform where Vilnius startups, investors and companies meet. It collects Vilnius startup, tech and investor events in one place, lets people connect, message and book meetings, shows organizations with a trust score, hosts an anonymous Idea Panel, and gives Go Vilnius a manager for foreign investor visits. The whole site works in English and Lithuanian.
+Baltic Nexus is a free pilot platform where startups, investors and companies in Lithuania meet. It collects business and innovation events from all of Lithuania in one place, lets people connect, message and book meetings, shows organizations with a trust score, hosts an anonymous Idea Panel, and gives host institutions a manager for the visits of foreign investors. The whole site works in English and Lithuanian.
 
 ## How do I create an account?
 Open Sign in, enter your email address and press Email me a code. We email you a 6-digit code; type it in to sign in. Your first sign-in creates a General account and starts a short setup wizard that asks for your name, interests, goals and a password. There is no separate registration form and no Google or LinkedIn sign-in.

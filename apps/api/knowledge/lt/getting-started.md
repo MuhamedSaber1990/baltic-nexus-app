@@ -5,7 +5,7 @@ audience: visi
 ---
 
 ## Kas yra Baltic Nexus?
-Baltic Nexus yra nemokama bandomoji platforma, kurioje susitinka Vilniaus startuoliai, investuotojai ir įmonės. Joje vienoje vietoje surinkti Vilniaus startuolių, technologijų ir investuotojų renginiai, galima užmegzti ryšius, rašyti žinutes ir susitarti dėl susitikimų, matyti organizacijas su pasitikėjimo balu, skelbti anonimines idėjas Idėjų panelėje, o Go Vilnius turi užsienio investuotojų vizitų tvarkyklę. Visa svetainė veikia anglų ir lietuvių kalbomis.
+Baltic Nexus yra nemokama bandomoji platforma, kurioje susitinka Lietuvos startuoliai, investuotojai ir įmonės. Joje vienoje vietoje surinkti verslo ir inovacijų renginiai iš visos Lietuvos, galima užmegzti ryšius, rašyti žinutes ir susitarti dėl susitikimų, matyti organizacijas su pasitikėjimo balu, skelbti anonimines idėjas Idėjų panelėje, o priimančios institucijos turi užsienio investuotojų vizitų tvarkyklę. Visa svetainė veikia anglų ir lietuvių kalbomis.
 
 ## Kaip susikurti paskyrą?
 Atidarykite „Prisijungti“, įveskite el. pašto adresą ir paspauskite „Atsiųsti kodą el. paštu“. Atsiųsime 6 skaitmenų kodą; įveskite jį ir būsite prisijungę. Pirmą kartą prisijungus sukuriama bendroji (General) paskyra ir paleidžiamas trumpas vedlys, kuriame nurodote vardą, interesus, tikslus ir slaptažodį. Atskiros registracijos formos ir prisijungimo per Google ar LinkedIn nėra.

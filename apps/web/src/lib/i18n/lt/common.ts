@@ -1,5 +1,10 @@
 /** Lithuanian texts for the common area, keyed by the English text. */
 const lt: Record<string, string> = {
+  "Help": "Pagalba",
+  "Help articles": "Pagalbos straipsniai",
+  "Answers to common questions about Baltic Nexus. The assistant behind the Help button answers from these same articles.": "Atsakymai į dažnus klausimus apie Baltic Nexus. Asistentas, kurį atveria mygtukas „Pagalba“, atsako remdamasis šiais straipsniais.",
+  "The help articles could not be loaded. Try again in a moment.": "Nepavyko įkelti pagalbos straipsnių. Pabandykite dar kartą po akimirkos.",
+  "Open this part of the platform": "Atverti šią platformos dalį",
   // Shared components
   'Loading…': 'Įkeliama…',
   '{n} stars': '{n} žvaigždutės',

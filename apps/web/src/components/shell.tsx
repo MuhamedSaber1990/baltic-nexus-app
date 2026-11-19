@@ -22,7 +22,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const ws = me?.workspaces;
   // Link views and sign-in show no workspace tabs; public information pages show tabs but no sidebar.
   const bare = path === '/login' || path.startsWith('/invite/') || path.startsWith('/feedback/t/') || path.startsWith('/v/');
-  const pageOnly = bare || ['/', '/about', '/privacy', '/terms', '/account', '/onboarding', '/set-password'].includes(path);
+  const pageOnly = bare || ['/', '/about', '/help', '/privacy', '/terms', '/account', '/onboarding', '/set-password'].includes(path);
   const needsSetup = !!me?.user && !me.user.onboarded && !['/onboarding', '/set-password', '/login'].includes(path) && !path.startsWith('/feedback/t/') && !path.startsWith('/v/');
 
   const area = path.startsWith('/dashboard') || path.startsWith('/calendar') || path.startsWith('/feedback') ? 'home'

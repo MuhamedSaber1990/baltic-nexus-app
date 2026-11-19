@@ -227,6 +227,12 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13px; min-width
 .prose h2 { font-size: 19px; margin: 32px 0 8px; }
 .prose h3 { font-size: 15px; margin: 22px 0 6px; }
 .prose ul { padding-left: 20px; }
+.help-toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 8px; }
+.help-toc a { padding: 6px 12px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 13px; text-decoration: none; background: var(--surface); }
+.help section { scroll-margin-top: 80px; }
+.help details { border-bottom: 1px solid var(--line); padding: 10px 0; }
+.help summary { cursor: pointer; font-weight: 500; min-height: 24px; }
+.help details p, .help details ul { margin: 8px 0 4px; color: var(--text-2); }
 .prose li { margin: 4px 0; }
 .prose table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 12px 0; }
 .prose th, .prose td { text-align: left; border-bottom: 1px solid var(--line); padding: 8px 10px; vertical-align: top; }

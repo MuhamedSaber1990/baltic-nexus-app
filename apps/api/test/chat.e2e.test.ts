@@ -53,6 +53,17 @@ afterAll(async () => { await app?.close(); vi.restoreAllMocks(); });
 beforeEach(() => { calls = []; replies = []; llm.pausedUntil = 0; });
 
 describe('Assistant for visitors', () => {
+  it('serves the help articles as a public page, in reading order and in both languages', async () => {
+    const en = (await request(app.getHttpServer()).get('/api/help').expect(200)).body;
+    expect(en).toHaveLength(9);
+    expect(en[0]).toMatchObject({ slug: 'getting-started', url: '/login' });
+    expect(en.every((a: any) => a.title && a.sections.length > 0 && a.sections.every((s: any) => s.heading && s.text))).toBe(true);
+    const lt = (await request(app.getHttpServer()).get('/api/help?locale=lt').expect(200)).body;
+    expect(lt.map((a: any) => a.slug)).toEqual(en.map((a: any) => a.slug));
+    expect(lt[0].title).not.toBe(en[0].title);
+    expect((await request(app.getHttpServer()).get('/api/help?locale=../../etc').expect(200)).body).toHaveLength(9);
+  });
+
   it('answers from the help articles with citations, streamed, and offers visitors no account tools', async () => {
     const visitor = request.agent(app.getHttpServer());
     const id = await start(visitor);

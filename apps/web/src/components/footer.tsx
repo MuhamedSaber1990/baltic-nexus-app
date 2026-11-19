@@ -9,6 +9,7 @@ export function Footer() {
     <footer className="footer">
       <span>© 2026 {site.name}</span>
       <nav aria-label={t('Legal and contact')}>
+        <Link href="/help">{t('Help')}</Link>
         <Link href="/about">{t('About')}</Link>
         <Link href="/privacy">{t('Privacy')}</Link>
         <Link href="/terms">{t('Terms')}</Link>

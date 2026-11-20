@@ -30,6 +30,8 @@ const BULK = new Set(['events.digest', 'feedback.request', 'chat.unread']);
 export function budgetShare(type: string) { return CRITICAL.has(type) ? 1 : BULK.has(type) ? 0.6 : 0.9; }
 /** Bulk mail that waited this long is out of date and is dropped instead of sent. */
 const BULK_STALE_MS = 48 * 3600_000;
+/** Addresses of sample accounts (see seed-showcase.ts). They can never receive email. */
+const SAMPLE_RECIPIENT = '@sample.balticnexus.invalid';
 
 /** Email outbox: rows in PostgreSQL, delivery by a retried job. Uses Mailpit (SMTP) or logs when SMTP_HOST is empty. */
 @Injectable()
@@ -102,6 +104,11 @@ export class MailService implements OnModuleInit {
     const row = await this.prisma.emailNotification.findUnique({ where: { id } });
     if (!row || row.status === 'SENT') return;
     if (row.notBefore && row.notBefore > new Date()) return;
+    // Sample accounts have addresses that do not exist, so nothing is sent to them and no retry or alert follows.
+    if (row.recipient.toLowerCase().endsWith(SAMPLE_RECIPIENT)) {
+      await this.prisma.emailNotification.update({ where: { id }, data: { status: 'FAILED', attempts: 5, lastError: 'Not sent: sample account without a real address' } });
+      return;
+    }
     if (await this.heldByBudget(row)) return;
     const c = config();
     try {

@@ -89,6 +89,18 @@ describe('Daily email budget', () => {
     }
   });
 
+  it('never sends to a sample account, and does not retry or alert', async () => {
+    const { MailService } = await import('../dist/mail/mail.service.js');
+    const mail = app.get(MailService);
+    const before = await prisma.emailNotification.count({ where: { type: 'ops.alert' } });
+    const row = await mail.send({ key: `sample-${Date.now()}`, type: 'connection.request', to: 'Aiste.Sample@sample.balticnexus.invalid', subject: 'Hello', text: 'Hi' });
+    await mail.deliver(row.id);
+    const after = await prisma.emailNotification.findUniqueOrThrow({ where: { id: row.id } });
+    expect(after).toMatchObject({ status: 'FAILED', attempts: 5, sentAt: null });
+    expect(after.lastError).toContain('sample account');
+    expect(await prisma.emailNotification.count({ where: { type: 'ops.alert' } })).toBe(before);
+  });
+
   it('shows admins the outbox with the budget, and nobody else', async () => {
     const admin = await persona(app, prisma, 'outbox-admin', { platformRole: 'ADMIN' });
     const user = await persona(app, prisma, 'outbox-user');

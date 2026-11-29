@@ -93,12 +93,12 @@ describe('Duplicate second opinion', () => {
   }
   const run = async (id: string) => { const { AiDedupJob } = await import('../dist/events/ai-dedup.js'); return app.get(AiDedupJob).run(id); };
 
-  it('merges only when the algorithm and a confident model agree, and never merges a native event away', async () => {
+  it('records the opinion of the model and never merges a pair by itself', async () => {
     reply = () => ok({ same_event: true, confidence: 0.95, reason: 'Same title, time and venue' });
     const strong = await pair(0.84);
-    expect(await run(strong.id)).toBe('merged');
-    // Marked automatic, so the decisions CSV reports it as the second opinion's merge, not an admin's.
-    expect(await prisma.duplicateCandidate.findUnique({ where: { id: strong.id } })).toMatchObject({ status: 'MERGED', automatic: true, reviewedByUserId: null });
+    expect(await run(strong.id)).toBe('recorded');
+    // Even a confident "same" with a high score stays with the admin.
+    expect(await prisma.duplicateCandidate.findUnique({ where: { id: strong.id } })).toMatchObject({ status: 'PENDING', aiVerdict: 'SAME', automatic: false, reviewedByUserId: null });
 
     const weak = await pair(0.74);
     expect(await run(weak.id)).toBe('recorded');

@@ -198,6 +198,9 @@ describe('Go Vilnius visits', () => {
     expect((await member.get(`/api/govilnius/visits/${v.id}`).expect(200)).body.internal.emails.length).toBeGreaterThanOrEqual(2);
 
     await member.post(`/api/govilnius/visits/${v.id}/status`).send({ status: 'COMPLETED' }).expect(201);
+    // A completed visit is final: it cannot go back or be cancelled.
+    expect((await member.post(`/api/govilnius/visits/${v.id}/status`).send({ status: 'PLANNED' })).status).toBe(400);
+    expect((await member.post(`/api/govilnius/visits/${v.id}/status`).send({ status: 'CANCELLED' })).status).toBe(400);
     const survey = await prisma.visitSurvey.findFirstOrThrow({ where: { visitId: v.id } });
     const mail = await prisma.emailNotification.findUniqueOrThrow({ where: { idempotencyKey: `visit-survey:${survey.id}` } });
     const token = /\/v\/survey\/([\w-]+)/.exec(mail.bodyText)![1]!;

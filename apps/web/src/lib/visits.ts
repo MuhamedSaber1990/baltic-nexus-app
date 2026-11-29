@@ -2,6 +2,13 @@
 
 export const SECTORS = ['FINTECH', 'LIFESCI', 'GBS', 'VC', 'OTHER'] as const;
 export const STATUSES = ['RFI_RECEIVED', 'PLANNED', 'IN_PROGRESS', 'AWAITING_FEEDBACK', 'COMPLETED', 'CANCELLED'] as const;
+/** Same rule as the server: forward in the order, or cancel while the visit is open. */
+export function canMove(from: string, to: string): boolean {
+  if (from === 'COMPLETED' || from === 'CANCELLED') return false;
+  if (to === 'CANCELLED') return true;
+  const order: readonly string[] = STATUSES.filter((x) => x !== 'CANCELLED');
+  return order.indexOf(from) >= 0 && order.indexOf(to) > order.indexOf(from);
+}
 export const VISITOR_TYPES = ['COMPANY', 'CONSULTANT', 'INVESTOR'] as const;
 export const KINDS = ['MEETING', 'ACTIVITY', 'FLIGHT', 'HOTEL', 'TRANSPORT', 'MEAL'] as const;
 export const BOOKABLE = ['MEAL', 'HOTEL', 'TRANSPORT'];

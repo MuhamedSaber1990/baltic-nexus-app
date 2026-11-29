@@ -14,6 +14,7 @@ import { cleanDetails, loadLinks } from './visits.agenda.js';
 import { templateSubject, templateText, vipLink, vipToken, type EmailTemplate } from './visit-mail.js';
 import { placeOf, signature } from './host.js';
 import type { CreateVisitBody } from './visits.schemas.js';
+import { canMoveVisit } from './visits.status.js';
 
 const SURVEY_DAYS = 30;
 const loc = (l: string | null | undefined): Locale => (l === 'lt' ? 'lt' : 'en');
@@ -186,6 +187,7 @@ export class VisitsService {
   async changeStatus(u: AuthUser, visitId: string, status: string, note: string | null | undefined) {
     const v = await this.prisma.visit.findUniqueOrThrow({ where: { id: visitId }, include: { institutions: true, delegates: { include: { surveys: { select: { id: true } } } } } });
     if (v.status === status) throw new BadRequestException('The visit already has this status.');
+    if (!canMoveVisit(v.status, status)) throw new BadRequestException('A visit can only move forward, or be cancelled while it is open.');
     await this.prisma.$transaction(async (tx) => {
       await tx.visit.update({ where: { id: visitId }, data: { status: status as typeof v.status } });
       await tx.visitStatusEvent.create({ data: { visitId, status: status as typeof v.status, byId: u.id, note: note ?? null } });

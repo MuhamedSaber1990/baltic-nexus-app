@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { api, useApi } from '@/lib/api';
 import { useFormat, useLocale, useT } from '@/lib/i18n';
 import { emailTypo,
-  asDate, BOOKABLE, BOOKING_LABEL, COST_CATEGORIES, COST_LABEL, EMAIL_LABEL, eurAmount, KIND_LABEL, SECTOR_LABEL, SECTORS, STATUS_LABEL, STATUSES, VISITOR_LABEL, VISITOR_TYPES,
+  asDate, BOOKABLE, canMove, BOOKING_LABEL, COST_CATEGORIES, COST_LABEL, EMAIL_LABEL, eurAmount, KIND_LABEL, SECTOR_LABEL, SECTORS, STATUS_LABEL, STATUSES, VISITOR_LABEL, VISITOR_TYPES,
   type VisitDetail, type VisitMeta,
 } from '@/lib/visits';
 import { useGovCan, useToast } from './providers';
@@ -362,7 +362,7 @@ export function VisitStatusTab({ v, reload }: TabProps) {
       {govCan('visits.edit') && (
         <form className="visit-section visit-form" onSubmit={(e) => { e.preventDefault(); if (next) void run(() => api(`/govilnius/visits/${v.id}/status`, { method: 'POST', json: { status: next, note: note || null } }), t('Status changed')).then((ok) => { if (ok) { setNext(''); setNote(''); } }); }}>
           <div className="formgrid">
-            <Field label={t('Change status')}><select className="field" value={next} onChange={(e) => setNext(e.target.value)}><option value="">—</option>{STATUSES.filter((s) => s !== v.status).map((s) => <option key={s} value={s}>{t(STATUS_LABEL[s]!)}</option>)}</select></Field>
+            <Field label={t('Change status')}><select className="field" value={next} onChange={(e) => setNext(e.target.value)}><option value="">—</option>{STATUSES.filter((s) => canMove(v.status, s)).map((s) => <option key={s} value={s}>{t(STATUS_LABEL[s]!)}</option>)}</select></Field>
             <Field label={t('Note')}><input className="field" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
           </div>
           {next && AUTO[next] && <p className="small muted">{t(AUTO[next])}</p>}

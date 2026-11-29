@@ -20,6 +20,8 @@ const listQuery = z.object({
   lang: many(z.string().max(5)), q: z.string().max(100).optional(), days: z.coerce.number().int().min(1).max(365).optional(),
   /** Date range in Vilnius days, inclusive. */
   from: day, to: day,
+  /** Paging. The list is short, so the default is the whole list; the total is sent in X-Total-Count. */
+  limit: z.coerce.number().int().min(1).max(200).default(200), offset: z.coerce.number().int().min(0).default(0),
 });
 
 /** The UTC moment a Vilnius calendar day starts. */
@@ -61,7 +63,7 @@ export class EventsController {
   meta() { return { cities: EVENT_CITIES, towns: TOWN_NAMES, audiences: AUDIENCES, topics: TOPICS }; }
 
   @Get()
-  async list(@Query(new ZodPipe(listQuery)) q: z.infer<typeof listQuery>, @CurrentUser() u?: AuthUser) {
+  async list(@Query(new ZodPipe(listQuery)) q: z.infer<typeof listQuery>, @Res({ passthrough: true }) res: Response, @CurrentUser() u?: AuthUser) {
     const where: Prisma.EventWhereInput = {
       status: 'PUBLISHED', visibility: 'PUBLIC', mergedIntoId: null, OR: [{ endsAt: { gte: new Date() } }, { endsAt: null, startsAt: { gte: new Date(Date.now() - 6 * 3600_000) } }],
       ...(q.city.length ? { city: { in: q.city } } : {}), ...(q.country ? { country: q.country } : {}), ...(q.format.length ? { format: { in: q.format } } : {}),
@@ -74,7 +76,11 @@ export class EventsController {
       } } : {}),
       ...(q.q ? { AND: [{ OR: [{ title: { contains: q.q, mode: 'insensitive' } }, { organizerName: { contains: q.q, mode: 'insensitive' } }, { venueName: { contains: q.q, mode: 'insensitive' } }] }] } : {}),
     };
-    const events = await this.prisma.event.findMany({ where, orderBy: { startsAt: 'asc' }, take: 200, include: { links: { select: { id: true } } } });
+    const [events, total] = await Promise.all([
+      this.prisma.event.findMany({ where, orderBy: [{ startsAt: 'asc' }, { id: 'asc' }], take: q.limit, skip: q.offset, include: { links: { select: { id: true } } } }),
+      this.prisma.event.count({ where }),
+    ]);
+    res.setHeader('X-Total-Count', String(total));
     const saved = u ? new Set((await this.prisma.eventSave.findMany({ where: { userId: u.id }, select: { eventId: true } })).map((s) => s.eventId)) : undefined;
     return events.map((e) => publicEvent(e, saved));
   }

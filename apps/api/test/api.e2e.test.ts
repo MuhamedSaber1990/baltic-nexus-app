@@ -118,3 +118,18 @@ describe('Source operations', () => {
     expect((await prisma.eventSource.findUnique({ where: { id: a.id } })).status).toBe('REJECTED');
   });
 });
+
+describe('Event list paging', () => {
+  it('pages with limit and offset, reports the total, and refuses invalid values', async () => {
+    const day = new Date(Date.now() + 40 * 86_400_000);
+    const tag = `Paging ${RUN}`;
+    for (const n of [1, 2, 3]) await prisma.event.create({ data: { title: `${tag} ${n}`, startsAt: new Date(day.getTime() + n * 3_600_000), city: 'Vilnius', country: 'Lithuania', status: 'PUBLISHED' } });
+    const all = await request(app.getHttpServer()).get('/api/events').query({ q: tag }).expect(200);
+    expect(all.body.map((e: any) => e.title)).toEqual([`${tag} 1`, `${tag} 2`, `${tag} 3`]);
+    expect(all.headers['x-total-count']).toBe('3');
+    const page = await request(app.getHttpServer()).get('/api/events').query({ q: tag, limit: 2, offset: 1 }).expect(200);
+    expect(page.body.map((e: any) => e.title)).toEqual([`${tag} 2`, `${tag} 3`]);
+    expect(page.headers['x-total-count']).toBe('3');
+    for (const bad of [{ limit: 0 }, { limit: 'abc' }, { limit: 500 }, { offset: -1 }]) await request(app.getHttpServer()).get('/api/events').query(bad).expect(400);
+  });
+});

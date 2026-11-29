@@ -70,7 +70,7 @@ const lt: Record<string, string> = {
   'Search events, organizers or venues': 'Ieškoti renginių, organizatorių ar vietų',
   'Search': 'Paieška',
   '{n} events': 'Renginių: {n}',
-  'TIMES IN LITHUANIAN TIME': 'LAIKAS – LIETUVOS',
+  'TIMES IN LITHUANIAN TIME': 'LAIKAS RODOMAS LIETUVOS LAIKU',
   'No events match these filters. Try fewer filters or a wider date range.': 'Pagal šiuos filtrus renginių nerasta. Pabandykite mažiau filtrų arba platesnį laikotarpį.',
   'No upcoming events listed yet.': 'Artėjančių renginių kol kas nėra.',
   'Startups': 'Startuoliai',

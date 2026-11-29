@@ -2,6 +2,8 @@
 
 A B2B networking, event and foreign-investment visit platform for Lithuania. Investors, businesses, startups, entrepreneurs and anyone curious meet through events, connections, organizations and an anonymous Idea Panel; A host institution and its partner institutions run investor visits in the same system. The whole site, its emails and the visitor agenda are in English and Lithuanian.
 
+**Live site:** [balticnexus.dpdns.org](https://balticnexus.dpdns.org). The event list, event pages, organization pages and the help page are open without an account. The network, the Idea Panel, the visit manager and the admin pages need a signed-in account with the right role, so they are shown in a live demonstration rather than with public demo accounts. Organizations, ideas and visits marked "(sample)" are invented; imported events and their organizer pages are real.
+
 - **Events:** startup, tech and investor events from all of Lithuania, plus online events, collected from approved sources and merged when the same event is listed twice, plus native events run on the platform with free registration, capacity and waitlist, private access codes and email invitations, QR check-in and guest lists.
 - **Network:** profiles, Business Pages for companies, startups and investment firms, people search, connection requests, real-time messages with files, notifications, blocking and reporting.
 - **Meetings and calendar:** one-to-one meetings between connected people, a private calendar subscription link, and a dashboard.

@@ -78,7 +78,7 @@ const SAMPLE_VISITS: { n: number; company: string; sector: Sector; consultant: s
   { n: 4, company: 'Atlas GBS Sourcing', sector: 'GBS', consultant: 'S. Moreau', firm: PLI, inst: ['gv'], start: -8, end: -7, location: GV_OFFICE, status: 'AWAITING_FEEDBACK', rfi: '037', scores: [null, null] },
   { n: 5, company: 'Helix Venture Partners', sector: 'VC', consultant: 'R. Bauer', firm: TOCHI, inst: ['gv', 'kaunas', 'klaipeda'], start: -33, end: -31, location: 'Regiono inovacijų centras (pavyzdys), Kaunas', status: 'COMPLETED', rfi: '021', scores: [9, 10, 6] },
   { n: 6, company: 'Northbridge Capital Partners', sector: 'VC', consultant: 'A. Kovač', firm: PLI, inst: ['gv'], start: 43, end: 44, location: GV_OFFICE, status: 'PLANNED', rfi: '063' },
-  { n: 7, company: 'Cascade Life Sciences Fund', sector: 'LIFESCI', consultant: 'E. Larsen', firm: TOCHI, inst: ['gv', 'il'], start: -75, end: -74, location: 'VU Gyvybės mokslų centras, Saulėtekio al. 7', status: 'COMPLETED', rfi: '014', scores: [7, 9, null] },
+  { n: 7, company: 'Cascade Life Sciences Fund', sector: 'LIFESCI', consultant: 'E. Larsen', firm: TOCHI, inst: ['gv', 'il'], start: -75, end: -74, location: 'Universiteto mokslo centras (pavyzdys), Mokslo al. 7', status: 'COMPLETED', rfi: '014', scores: [7, 9, null] },
   { n: 8, company: 'Vantage GBS Partners', sector: 'GBS', consultant: 'T. Aksoy', firm: PLI, inst: ['gv', 'panevezys'], start: 36, end: 37, location: GV_OFFICE, status: 'PLANNED', rfi: '060' },
   { n: 9, company: 'Solvex Ventures', sector: 'VC', consultant: 'P. Nowak', firm: TOCHI, inst: ['gv', 'il'], start: -102, end: -101, location: 'Technologijų parkas (pavyzdys), Pavyzdžio g. 21', status: 'COMPLETED', rfi: '006', scores: [9, 10, 8] },
 ];

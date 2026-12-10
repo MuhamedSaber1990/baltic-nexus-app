@@ -8,6 +8,7 @@ The long-term setup after the Azure server:
 | Database | Neon, PostgreSQL 17, region Frankfurt |
 | Files | Backblaze B2 bucket, through `STORAGE_DRIVER=s3` |
 | API, job worker and Redis | one 512 MB machine on the Fly.io Free plan, region `fra` |
+| Nightly database backup | GitHub Actions (`.github/workflows/backup.yml`), to the same bucket, kept 14 days |
 
 No data is kept on the machine. The queue's Redis runs inside it and saves nothing: schedules are created again at start, and emails are queued again from the outbox.
 
@@ -28,12 +29,9 @@ Set the secrets. Values are typed or piped, never committed:
 # The database address from Neon: the direct one, not the pooled one, because migrations run at start.
 fly secrets set --stage -a baltic-nexus-api DATABASE_URL='postgresql://...'
 
-# The file bucket and its key from Backblaze.
-fly secrets set --stage -a baltic-nexus-api S3_ENDPOINT='https://s3.<region>.backblazeb2.com' S3_REGION='<region>' \
-  S3_BUCKET='<files bucket>' S3_ACCESS_KEY='...' S3_SECRET_KEY='...'
-
 # Everything else is the same as on the old server, so copy it across without printing it.
-ssh <old server> "grep -E '^(SESSION_SECRET|ADMIN_EMAILS|SMTP_HOST|SMTP_PORT|SMTP_SECURE|SMTP_USER|SMTP_PASS|MAIL_FROM|GROQ_API_KEY|GROQ_MODEL|GROQ_DAILY_BUDGET|CHAT_MODEL)=' /opt/baltic-nexus/deploy/.env.production" \
+# The files bucket is the one the old server already used for its backups (files and backups have different prefixes).
+ssh <old server> "grep -E '^(SESSION_SECRET|ADMIN_EMAILS|SMTP_HOST|SMTP_PORT|SMTP_SECURE|SMTP_USER|SMTP_PASS|MAIL_FROM|S3_ENDPOINT|S3_REGION|S3_BUCKET|S3_ACCESS_KEY|S3_SECRET_KEY|GROQ_API_KEY|GROQ_MODEL|GROQ_DAILY_BUDGET|CHAT_MODEL)=' /opt/baltic-nexus/deploy/.env.production" \
   | fly secrets import --stage -a baltic-nexus-api
 ```
 
@@ -62,6 +60,14 @@ fly deploy --config deploy/fly/fly.toml --dockerfile deploy/fly/Dockerfile --ha=
 ```
 
 Migrations run when the machine starts. Take a database dump first if a migration removes data.
+
+## Backups
+
+`.github/workflows/backup.yml` dumps the database every night at 02:30 UTC and uploads it to `backups/` in the bucket. It needs these repository secrets: `BACKUP_DATABASE_URL` (the Neon address), `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY` and `S3_SECRET_KEY`. Run it by hand from the Actions tab to test it.
+
+To restore: download a dump and run `pg_restore --no-owner --clean --if-exists -d '<database address>' <file>`.
+
+GitHub switches off scheduled workflows in a repository with no activity for 60 days, and sends an email first. Press "Enable workflow" in the Actions tab when that happens.
 
 ## What to watch
 

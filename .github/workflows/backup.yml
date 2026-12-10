@@ -33,8 +33,10 @@ jobs:
             sh -c 'pg_dump "$DATABASE_URL" --format=custom --no-owner --file="/out/'"$file"'"'
           size=$(stat -c%s "$file")
           echo "wrote $file ($size bytes)"
-          # An empty database dumps to a few kilobytes. The real one is several megabytes.
-          test "$size" -gt 500000
+          # Guard against a dump of the wrong or an empty database: the real one has about 70 tables.
+          tables=$(docker run --rm -v "$PWD:/out" postgres:17 pg_restore --list "/out/$file" | grep -c "TABLE DATA")
+          echo "$tables tables"
+          test "$tables" -ge 50 && test "$size" -gt 100000
       - name: Upload and remove copies older than 14 days
         run: |
           rc() { docker run --rm --env-file <(env | grep '^RCLONE_CONFIG_OBJ_') -v "$PWD:/data" rclone/rclone "$@"; }

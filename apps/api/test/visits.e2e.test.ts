@@ -123,15 +123,18 @@ describe('Go Vilnius visits', () => {
   });
 
   it('shares the agenda by link with visible items only, rotates the link and makes a PDF', async () => {
+    // Dates near today: the personal calendar feed only covers the last 30 days and the next year.
+    const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    const [d1, d2, d3] = [day(7), day(8), day(9)];
     const delegate = await persona(app, prisma, 'gv-delegate', { locale: 'lt' });
-    const v = await newVisit([orgA.id], { delegates: [{ name: 'Ona Delegatė', email: delegate.user.email, title: 'CEO' }, { name: 'Guest Visitor', email: `guest-${RUN}@test.local` }] });
+    const v = await newVisit([orgA.id], { delegates: [{ name: 'Ona Delegatė', email: delegate.user.email, title: 'CEO' }, { name: 'Guest Visitor', email: `guest-${RUN}@test.local` }], startDate: d1, endDate: d3 });
     expect(v.delegates.find((d: any) => d.name === 'Ona Delegatė').registered).toBe(true);
-    await lead.post(`/api/govilnius/visits/${v.id}/items`).send({ date: '2026-11-02', startTime: '10:00', title: 'Meeting at Šiaulių bankas', internalNote: 'SECRET-NOTE', linkedOrgId: orgA.id }).expect(201);
-    await lead.post(`/api/govilnius/visits/${v.id}/items`).send({ date: '2026-11-02', startTime: '12:00', title: 'Hidden prep', vipVisible: false }).expect(201);
-    await lead.post(`/api/govilnius/visits/${v.id}/items`).send({ date: '2026-11-03', kind: 'FLIGHT', title: 'Flight home', details: { airline: 'airBaltic', flightNo: 'BT 342', secret: 'x' } }).expect(201);
+    await lead.post(`/api/govilnius/visits/${v.id}/items`).send({ date: d1, startTime: '10:00', title: 'Meeting at Šiaulių bankas', internalNote: 'SECRET-NOTE', linkedOrgId: orgA.id }).expect(201);
+    await lead.post(`/api/govilnius/visits/${v.id}/items`).send({ date: d1, startTime: '12:00', title: 'Hidden prep', vipVisible: false }).expect(201);
+    await lead.post(`/api/govilnius/visits/${v.id}/items`).send({ date: d2, kind: 'FLIGHT', title: 'Flight home', details: { airline: 'airBaltic', flightNo: 'BT 342', secret: 'x' } }).expect(201);
     await lead.post(`/api/govilnius/visits/${v.id}/costs`).send({ category: 'HOTEL', description: 'SECRET-COST', amountEur: 900 }).expect(201);
     await lead.post(`/api/govilnius/visits/${v.id}/tasks`).send({ title: 'SECRET-TASK' }).expect(201);
-    await partner.post(`/api/govilnius/visits/${v.id}/proposals`).send({ date: '2026-11-03', title: 'SECRET-PROPOSAL' }).expect(201);
+    await partner.post(`/api/govilnius/visits/${v.id}/proposals`).send({ date: d2, title: 'SECRET-PROPOSAL' }).expect(201);
 
     expect((await anon().get('/api/vip/not-a-real-token')).status).toBe(404);
     expect((await delegate.agent.get('/api/me/visits').expect(200)).body.map((x: any) => x.id)).not.toContain(v.id);
@@ -146,7 +149,7 @@ describe('Go Vilnius visits', () => {
     const view = (await anon().get(`/api/vip/${token1}`).expect(200)).body;
     const json = JSON.stringify(view);
     for (const secret of ['SECRET-NOTE', 'SECRET-COST', 'SECRET-TASK', 'SECRET-PROPOSAL', 'Hidden prep', 'internalNote']) expect(json).not.toContain(secret);
-    expect(view.days.map((d: any) => d.date)).toEqual(['2026-11-02', '2026-11-03']);
+    expect(view.days.map((d: any) => d.date)).toEqual([d1, d2]);
     expect(view.days[0].items[0]).toMatchObject({ title: 'Meeting at Šiaulių bankas', org: { id: orgA.id, category: 'GOVERNMENT_AGENCY', trustTier: 'UNRATED' } });
     expect(view.days[1].items[0].details).toEqual({ airline: 'airBaltic', flightNo: 'BT 342' });
     expect(view.delegates.map((d: any) => d.name)).toEqual(['Ona Delegatė', 'Guest Visitor']);
@@ -161,8 +164,9 @@ describe('Go Vilnius visits', () => {
     const cal = await anon().get(`/api/vip/${token1}/agenda.ics`).expect(200);
     expect(cal.headers['content-type']).toContain('text/calendar');
     expect(cal.text).toContain('SUMMARY:Meeting at Šiaulių bankas');
-    expect(cal.text).toContain('DTSTART:20261102T080000Z');
-    expect(cal.text).toContain('DTEND:20261102T090000Z');
+    // 10:00 in Vilnius is 08:00 UTC in winter and 07:00 UTC in summer.
+    expect(cal.text).toMatch(new RegExp(`DTSTART:${d1.replaceAll('-', '')}T0[78]0000Z`));
+    expect(cal.text).toMatch(new RegExp(`DTEND:${d1.replaceAll('-', '')}T0[89]0000Z`));
     expect(cal.text.match(/BEGIN:VEVENT/g)).toHaveLength(1);
     for (const secret of ['SECRET', 'Hidden prep', 'Flight home', '@test.local']) expect(cal.text).not.toContain(secret);
 

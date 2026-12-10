@@ -25,7 +25,8 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
         run: |
-          file="baltic-nexus-$(date -u +%Y%m%dT%H%M%SZ).dump"
+          # The name differs from the Azure server's dumps, which go to the same folder while that server still runs.
+          file="baltic-nexus-neon-$(date -u +%Y%m%dT%H%M%SZ).dump"
           echo "FILE=$file" >> "$GITHUB_ENV"
           # The client must be as new as the server (PostgreSQL 17), so it runs from the official image.
           docker run --rm -e DATABASE_URL -v "$PWD:/out" postgres:17 \

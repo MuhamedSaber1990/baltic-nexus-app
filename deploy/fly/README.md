@@ -71,6 +71,8 @@ GitHub switches off scheduled workflows in a repository with no activity for 60 
 
 ## What to watch
 
-- **Fly usage page:** under 5 USD a month. `fly machine list -a baltic-nexus-api` must show one machine.
+- **One machine:** `fly machine list -a baltic-nexus-api` must show one machine, with no volume and no dedicated IPv4 address.
+
+- **Fly usage page:** under 5 USD a month. Outbound traffic counts toward the same total.
 - **Neon compute hours:** the free plan has 100 a month. The host's check uses `/api/health/live`, which does not ask the database, and the two frequent jobs run hourly here (`EVENTS_TICK_MINUTES`, `MAIL_SWEEP_MINUTES`), so the database can sleep between visits.
 - **Memory:** `fly machine status` and the Metrics page. The help assistant searches by words here (`CHAT_EMBEDDINGS=off`), because the embedding model alone needs about 600 MB.

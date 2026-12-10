@@ -51,7 +51,9 @@ fly logs -a baltic-nexus-api
 fly certs add api.balticnexus.dpdns.org -a baltic-nexus-api
 ```
 
-Then point the DNS record `api` at the app as the command says (in Cloudflare: "DNS only", grey cloud). The web app needs no change, because the API address stays the same.
+To get the certificate before any traffic moves, add the `_acme-challenge` CNAME record that `fly certs setup api.balticnexus.dpdns.org` prints, and wait until `fly certs check` says it is issued. Then point `api` at the app with the A and AAAA records from the same command (in Cloudflare: "DNS only", grey cloud). The web app needs no change, because the API address stays the same.
+
+To go back to the old server, set the A record of `api` to the old server's address again and delete the AAAA record. The old server needs `WORKER_ENABLED=true` to run jobs and send email.
 
 ## Later deploys
 

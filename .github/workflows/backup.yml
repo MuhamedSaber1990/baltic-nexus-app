@@ -1,0 +1,42 @@
+name: Backup
+
+# Nightly copy of the Neon database to object storage, for the free hosting setup (deploy/fly/README.md).
+# It does the same as deploy/backup/backup.sh on the Azure server: a custom-format dump, kept for 14 days.
+on:
+  schedule:
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    env:
+      RCLONE_CONFIG_OBJ_TYPE: s3
+      RCLONE_CONFIG_OBJ_PROVIDER: Other
+      RCLONE_CONFIG_OBJ_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
+      RCLONE_CONFIG_OBJ_REGION: ${{ secrets.S3_REGION }}
+      RCLONE_CONFIG_OBJ_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY }}
+      RCLONE_CONFIG_OBJ_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_KEY }}
+      RCLONE_CONFIG_OBJ_FORCE_PATH_STYLE: "true"
+      RCLONE_CONFIG_OBJ_NO_CHECK_BUCKET: "true"
+      TARGET: obj:${{ secrets.S3_BUCKET }}/backups
+    steps:
+      - name: Dump the database
+        env:
+          DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+        run: |
+          file="baltic-nexus-$(date -u +%Y%m%dT%H%M%SZ).dump"
+          echo "FILE=$file" >> "$GITHUB_ENV"
+          # The client must be as new as the server (PostgreSQL 17), so it runs from the official image.
+          docker run --rm -e DATABASE_URL -v "$PWD:/out" postgres:17 \
+            sh -c 'pg_dump "$DATABASE_URL" --format=custom --no-owner --file="/out/'"$file"'"'
+          size=$(stat -c%s "$file")
+          echo "wrote $file ($size bytes)"
+          # An empty database dumps to a few kilobytes. The real one is several megabytes.
+          test "$size" -gt 500000
+      - name: Upload and remove copies older than 14 days
+        run: |
+          rc() { docker run --rm --env-file <(env | grep '^RCLONE_CONFIG_OBJ_') -v "$PWD:/data" rclone/rclone "$@"; }
+          rc copyto "/data/$FILE" "$TARGET/$FILE"
+          rc delete --min-age 14d "$TARGET"
+          rc lsf "$TARGET" | tail -3

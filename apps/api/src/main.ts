@@ -15,7 +15,7 @@ const http = new Logger('HTTP');
 function requestLog(req: Request, res: Response, next: NextFunction) {
   const start = process.hrtime.bigint();
   res.on('finish', () => {
-    if (req.path === '/api/health') return;
+    if (req.path.startsWith('/api/health')) return;
     const ms = Number(process.hrtime.bigint() - start) / 1e6;
     http.log(`${req.method} ${req.path} ${res.statusCode} ${ms.toFixed(0)}ms`);
   });

@@ -33,6 +33,9 @@ const schema = z.object({
   S3_ACCESS_KEY: z.string().default(''),
   S3_SECRET_KEY: z.string().default(''),
   SCHEDULER_ENABLED: bool.default(true),
+  /** How often due event sources are fetched, and how often stuck emails are queued again. A host whose database sleeps when idle sets both higher. */
+  EVENTS_TICK_MINUTES: z.coerce.number().int().min(1).default(15),
+  MAIL_SWEEP_MINUTES: z.coerce.number().int().min(1).default(5),
   // Run jobs in-process instead of through Redis (tests only).
   JOBS_INLINE: bool.default(false),
   // Run the background worker in this process. Turn off to run API-only replicas.

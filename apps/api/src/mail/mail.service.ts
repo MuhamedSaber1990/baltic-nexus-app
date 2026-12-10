@@ -150,5 +150,5 @@ export class AdminMailController {
 @Module({ controllers: [AdminMailController], providers: [MailService], exports: [MailService] })
 export class MailModule implements OnApplicationBootstrap {
   constructor(private readonly queue: QueueService) {}
-  async onApplicationBootstrap() { await this.queue.every('mail-sweep', 'mail.sweep', 5 * 60_000); }
+  async onApplicationBootstrap() { await this.queue.every('mail-sweep', 'mail.sweep', config().MAIL_SWEEP_MINUTES * 60_000); }
 }

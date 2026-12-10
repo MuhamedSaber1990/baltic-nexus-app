@@ -149,3 +149,12 @@ Changing `SESSION_SECRET` signs everyone out and invalidates sign-in codes and d
 ## Capacity
 
 The VM has 2 vCPUs and 4 GB of memory with 2 GB of swap. A load smoke test of 240 requests over a minute from outside answered every request, with a 95th percentile of 125 ms; locally the API served about 1,450 requests a second on the busiest read endpoints (see `scripts/load-smoke.mjs`). The rate limit is 300 requests per minute per IP. If builds on the VM become slow, build the image elsewhere and push it to a registry.
+
+## Free hosting
+
+Everything above describes the Azure server. The same API also runs at no cost on Fly.io with the database on Neon; the steps are in [deploy/fly/README.md](deploy/fly/README.md). What differs there:
+
+- `/api/health/live` is the host's check. It does not ask the database, so the database can sleep when nobody uses the site.
+- `EVENTS_TICK_MINUTES` and `MAIL_SWEEP_MINUTES` are 60 (15 and 5 on Azure). Sign-in emails are still sent at once; an email that failed is tried again within the hour.
+- `CHAT_EMBEDDINGS=off`: the help assistant searches its articles by words, because the embedding model does not fit in 512 MB.
+- Uploaded files go to object storage (`STORAGE_DRIVER=s3`), and the nightly backup runs in GitHub Actions.

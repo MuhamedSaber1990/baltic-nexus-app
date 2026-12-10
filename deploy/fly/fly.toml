@@ -10,6 +10,8 @@ swap_size_mb = 512
   PUBLIC_API_ORIGIN = "https://api.balticnexus.dpdns.org"
   COOKIE_DOMAIN = "balticnexus.dpdns.org"
   REDIS_URL = "redis://127.0.0.1:6379"
+  # Fly adds two addresses to X-Forwarded-For: the visitor, then the app's own Fly address.
+  TRUST_PROXY = "2"
   STORAGE_DRIVER = "s3"
   # The embedding model needs about 600 MB, so the help assistant searches by words here.
   CHAT_EMBEDDINGS = "off"
